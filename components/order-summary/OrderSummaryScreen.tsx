@@ -41,6 +41,12 @@ import {
   PaymentMethod,
 } from "./types";
 import { INITIAL_ORDER_RECORDS } from "./mockOrders";
+import { toOrderSummaryRecord } from "./savedOrders";
+import { useTerminal } from "@/lib/catalog/hooks";
+import { useSavedOrders } from "@/lib/orders/hooks";
+import { UnprintedPapers } from "@/components/receipts/UnprintedPapers";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
+import { UnsentOrders } from "@/components/session/UnsentOrders";
 import { ReceiptModal } from "./ReceiptModal";
 import { KotModal } from "./KotModal";
 import { SettleModal } from "./SettleModal";
@@ -51,7 +57,15 @@ export function OrderSummaryScreen() {
   const router = useRouter();
 
   // Orders State
-  const [data, setData] = useState<OrderSummaryRecord[]>(INITIAL_ORDER_RECORDS);
+  const [demoData, setData] = useState<OrderSummaryRecord[]>(INITIAL_ORDER_RECORDS);
+  // A connected terminal shows the orders stored on it instead of the demo ones
+  const terminal = useTerminal();
+  const savedOrders = useSavedOrders();
+  const isConnected = !!terminal?.registration;
+  const data = useMemo<OrderSummaryRecord[]>(() => {
+    if (!terminal) return [];
+    return isConnected ? (savedOrders ?? []).map(toOrderSummaryRecord) : demoData;
+  }, [terminal, isConnected, savedOrders, demoData]);
   const [activeTab, setActiveTab] = useState<OrderSummaryFilterTab>("All");
   const [globalFilter, setGlobalFilter] = useState<string>("");
   const [sorting, setSorting] = useState<SortingState>([
@@ -234,6 +248,11 @@ export function OrderSummaryScreen() {
                   <ShoppingBag size={11} />
                   <span>Take Away</span>
                 </span>
+              ) : val === "Quick Sales" ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700">
+                  <CreditCard size={11} />
+                  <span>Quick Sales</span>
+                </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-950/50 text-emerald-300 border border-emerald-800/40">
                   <Bike size={11} />
@@ -365,6 +384,9 @@ export function OrderSummaryScreen() {
   const table = useLegacyTable<OrderSummaryRecord>({
     data: filteredData,
     columns,
+    getRowId: (record) => record.id,
+    // Otherwise every saved order would send the list back to page one
+    autoResetPageIndex: false,
     state: {
       globalFilter,
       rowSelection,
@@ -394,7 +416,7 @@ export function OrderSummaryScreen() {
     playClickSound(850);
     setTimeout(() => {
       setIsRefreshing(false);
-      showToast("Order records refreshed from cloud");
+      showToast(isConnected ? "Showing every order on this terminal" : "Order records refreshed from cloud");
     }, 600);
   };
 
@@ -412,6 +434,11 @@ export function OrderSummaryScreen() {
 
     if (target.status !== "Running") {
       showToast(`Order #${target.orderNumber} is already ${target.status.toLowerCase()} and cannot be recalled`);
+      return;
+    }
+
+    if (isConnected) {
+      router.push(`/quick-sales?order=${target.id}`);
       return;
     }
 
@@ -441,6 +468,12 @@ export function OrderSummaryScreen() {
   const handleOpenSettle = () => {
     playClickSound(750);
     if (selectedOrders.length === 0) return;
+    if (isConnected) {
+      // Every saved order is paid on its own, on the payment screen
+      if (selectedOrders.length > 1) showToast("Settle one order at a time");
+      else handleRecall(selectedOrders[0]);
+      return;
+    }
     setIsSettleModalOpen(true);
   };
 
@@ -544,8 +577,9 @@ export function OrderSummaryScreen() {
               Order Summary
             </h1>
             <span className="text-[11px] text-[#22c55e] font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
-              HalalBite Live
+              {isConnected ? <UnsentOrders /> : "HalalBite Live"}
             </span>
+            <ConnectionIndicator />
           </div>
         </div>
 
@@ -582,6 +616,7 @@ export function OrderSummaryScreen() {
 
       {/* Main Container */}
       <main className="flex-1 pt-14 flex flex-col max-w-[1920px] w-full mx-auto">
+        {isConnected && <UnprintedPapers />}
         {/* KPI Stat Strip */}
         {showStatsStrip && (
           <div className="px-4 pt-3 pb-1 border-b border-[#202020] bg-[#141414]/80 backdrop-blur-sm">
@@ -589,7 +624,8 @@ export function OrderSummaryScreen() {
               <div className="bg-[#181818] border border-[#262626] rounded-md p-2.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-neutral-400 uppercase tracking-wider block">
-                    Total Revenue
+                    {/* Saved orders include ones that are not paid yet */}
+                    {isConnected ? "All Orders" : "Total Revenue"}
                   </span>
                   <span className="text-base font-extrabold text-white">
                     ₦{stats.totalRev.toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -771,6 +807,7 @@ export function OrderSummaryScreen() {
               </button>
 
               {/* Void */}
+              {!isConnected && (
               <button
                 type="button"
                 onClick={handleOpenVoid}
@@ -780,6 +817,7 @@ export function OrderSummaryScreen() {
                 <Trash2 size={13} />
                 <span>Void</span>
               </button>
+              )}
 
               {/* Settle */}
               <button
@@ -793,6 +831,7 @@ export function OrderSummaryScreen() {
               </button>
 
               {/* Reprint KOT */}
+              {!isConnected && (
               <button
                 type="button"
                 onClick={handleOpenKot}
@@ -802,6 +841,7 @@ export function OrderSummaryScreen() {
                 <ChefHat size={13} className="text-[#f59e0b]" />
                 <span>Reprint KOT</span>
               </button>
+              )}
             </div>
           </div>
         )}
@@ -958,15 +998,19 @@ export function OrderSummaryScreen() {
         onClose={() => setInspectOrder(null)}
         onRecall={(o) => handleRecall(o)}
         onPrint={(o) => handleOpenPrint(o)}
-        onReprintKot={(o) => {
+        onReprintKot={isConnected ? undefined : (o) => {
           setReceiptTargetOrder(o);
           setIsKotModalOpen(true);
         }}
         onSettle={(o) => {
+          if (isConnected) {
+            handleRecall(o);
+            return;
+          }
           setRowSelection({ [o.id]: true });
           setIsSettleModalOpen(true);
         }}
-        onVoid={(o) => {
+        onVoid={isConnected ? undefined : (o) => {
           setRowSelection({ [o.id]: true });
           setIsVoidModalOpen(true);
         }}
@@ -975,6 +1019,7 @@ export function OrderSummaryScreen() {
       {/* Printable Thermal Receipt Modal */}
       <ReceiptModal
         order={receiptTargetOrder}
+        isSaved={isConnected}
         isOpen={isReceiptModalOpen}
         onClose={() => {
           setIsReceiptModalOpen(false);

@@ -20,6 +20,104 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Offline app shell
+
+The POS can be installed and opens without internet after one successful visit online.
+
+- `pwa/service-worker.js` is the worker template. `npm run build` fills in the list of pages and files and writes `public/sw.js` (generated, not committed). Always build with `npm run build`; `next build` alone does not update the worker.
+- Every page that Next.js renders fully at build time is stored automatically. Pages rendered per request, and all API calls, always use the network. The only thing stored later is product photos (see below).
+- Each build has its own cache. A new version downloads in the background and waits until the cashier chooses **Update now**, or until every POS window is closed.
+- The worker never touches IndexedDB, so updates cannot delete local data.
+- Browsers only allow service workers on `https://` addresses and on `localhost`.
+- `npm run dev` does not use the offline worker, and removes one left over from a production run on the same port.
+
+**Sales are saved on the terminal first and sent to the server when it can be reached.** Until a sale is sent, this browser holds the only copy: do not clear its data while anything is "not sent yet".
+
+### Try it
+
+1. `npm run build && npm run start`, then open http://localhost:3000 in Chrome.
+2. Wait for "HalalBite can now open without internet."
+3. Stop the server with Ctrl+C and refresh. Every screen still opens.
+
+## Menu and tables on the terminal
+
+Until a browser is connected to a restaurant it shows the demo menu, with a **Demo menu** badge. A manager connects it once under **Terminal** on the home screen. After that, Quick Sales and Rooms read the menu and tables from the browser's own database (IndexedDB, through Dexie) and never wait for the network.
+
+- `lib/db/pos-db.ts` is the database schema. Add a new version to change it; never edit a released one.
+- `lib/catalog/sync.ts` asks the server only for changes since the last one it has: at start, when the connection returns, when the window becomes visible, and every 30 seconds. The same answer brings the current stock and the other terminals' open tables.
+- `lib/catalog/store.ts` saves each answer completely or not at all, and ignores answers older than what is stored.
+- Photos are kept in their own cache by `lib/catalog/images.ts`. The image host must allow cross-origin requests; otherwise the photo is only shown online.
+- The terminal's credential is an HttpOnly cookie. Passwords and tokens are never stored where page scripts can read them.
+
+The browser calls `/api/v1` on this site, and Next.js forwards it to the backend. Set `API_ORIGIN` (for example `https://api.example.com`, without a path) **when building**. The default is `http://localhost:8081`.
+
+To run everything locally, start `npm run dev:local` in `halalbite-server` and `npm run dev` here. The local owner account is in the server's `.env.example`.
+
+## Orders, payments and cashiers
+
+A connected terminal asks for a cashier PIN, and saves every order in its own database, online or offline.
+
+- `lib/orders/store.ts` is the only place that writes sales. An order, its items, its payment and the operations for the server are stored in one transaction: all of it or none. The confirmation appears only after that.
+- `lib/orders/totals.ts` calculates every total in whole kobo: discount first, then tax. A saved order keeps its prices and tax rate when the menu or settings change.
+- Order numbers are the terminal's number and its own count, such as `2-15`, so two terminals never share one.
+- `syncQueue` lists what the server still has to be told. Each operation has its own ID and a full copy of what was saved.
+- Cash is confirmed immediately. Card, POS terminal and transfer payments stay **not confirmed**, and block a second payment, because nothing connects the POS to a payment provider yet. The cashier can record that a payment did not go through.
+- `lib/session` handles sign-in. A session ends after 30 minutes without use or 12 hours; five wrong PINs lock sign-in for a minute, then longer. Locking keeps the open ticket.
+- PINs are stored only as slow hashes, but a short PIN can still be guessed by someone who copies the browser's data. A PIN identifies a cashier on a terminal and gives no access to the server.
+
+### Sending sales
+
+`lib/sync/engine.ts` sends the queue in order, and `components/sync/SalesSync.tsx` starts it: when the POS opens, after every sale, when the connection returns, when a tab is shown again, and every 30 seconds. After a failure it waits 2 seconds, then longer, up to 30 seconds.
+
+- An operation counts as sent only when the server's answer names it. If the answer gets lost, the same operation is sent again and the server returns its first answer, so nothing is stored twice.
+- One window sends at a time (Web Locks). Operations left in `PROCESSING` by a crash are sent again.
+- A refused operation becomes `FAILED` and holds back later changes to the same order, but no other sales. **Terminal** shows the reason and a retry button. Unsent sales can never be deleted there.
+- `REQUIRES_RECONCILIATION` means the server stored the sale and flagged something, such as a wrong price, for a manager.
+- A terminal that was disconnected keeps its sales and sends them after a manager reconnects it.
+
+### Stock
+
+Only products that a manager has counted are tracked; the others show no stock. The server keeps the real stock, and a terminal shows an estimate:
+
+- `lib/inventory/stock.ts` takes the server's last figure and subtracts what was sold here and not yet accepted (`inventoryMovements`). The server's figure itself is never edited on a terminal, and an older figure never replaces a newer one.
+- Movements are saved in the same transaction as the order. They are not sent: the server works out its own from the order.
+- Terminals that are offline cannot see each other's sales, so together they can sell more than there is. The server accepts those sales, because they already happened, and flags them.
+- The setting `negativeStockPolicy` decides what a terminal does when its own estimate runs out: `ALLOW` says nothing, `WARN` shows a warning, `BLOCK` refuses to save.
+
+### Tables on several terminals
+
+Rooms shows tables taken on other terminals, as last reported. An order can only be changed on the terminal that made it. When two terminals gave the same table to different guests, both orders are kept, the table turns blue with "2 orders", and either order can be moved to a free table there.
+
+### Receipts
+
+Receipts, unpaid bills and kitchen orders are built from the order stored on the terminal (`lib/receipts`), so printing needs no internet. Printing goes through the browser and works with any printer installed on the computer. Choose the receipt printer and 80 mm paper once in Chrome's print dialog.
+
+- Paper says **PAID** only for a confirmed payment. Otherwise it is a bill that says **NOT PAID** or **NOT CONFIRMED**.
+- `printJobs` records each attempt, separately from the order and its payment. A failed print changes neither. A browser cannot tell whether paper came out, so the POS asks; what did not print is listed in Order Summary.
+- Later prints are marked **COPY 2**, **COPY 3** and so on.
+- To print without the dialog, start Chrome with `--kiosk-printing`. Direct ESC/POS printing is not built.
+
+### Connection
+
+The indicator in every POS header shows **Online**, **Offline**, **Syncing** or **Sync problem**, and opens a summary with a **Sync now** button. `lib/connection/status.ts` asks the server's `/health/ready` every 15 seconds instead of trusting `navigator.onLine`. It also warns when disk space runs low.
+
+### Manager page
+
+**Manager** on the home screen needs a connection and a manager's email and password. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. There a manager can:
+
+- look at flagged sales and mark them as checked;
+- settle card and transfer payments. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;
+- see double-booked tables, count stock, read its history, and see what each terminal sent;
+- set the text on receipts and what happens when stock runs out.
+
+No screen can delete a sale that was not sent.
+
+Add cashiers under **Terminal**. The kitchen display and dashboard still show demo data.
+
+## Tests
+
+The tests use the real backend with an empty local database, from `../halalbite-server` (or `HALALBITE_SERVER_DIR`). Run `npm run build` in both projects, then `npm run test:e2e` here. They run in your installed Chrome and take the server away for real instead of simulating it.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

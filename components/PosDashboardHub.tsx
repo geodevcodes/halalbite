@@ -14,7 +14,9 @@ import {
   PlusCircle,
   Repeat,
   BarChart3,
+  MonitorCog,
   Moon,
+  ShieldCheck,
   Store,
   CheckCircle2,
   X
@@ -29,10 +31,13 @@ import {
 } from "react-icons/fa6";
 import { MdTableRestaurant } from "react-icons/md";
 import { SupportModal } from "./SupportModal";
+import { ConnectionIndicator } from "./sync/ConnectionIndicator";
+import { UnsentOrders } from "./session/UnsentOrders";
 
 interface PosDashboardHubProps {
   onLogout: () => void;
   cashierName?: string;
+  restaurantName?: string;
 }
 
 interface HubItem {
@@ -47,7 +52,11 @@ interface HubSection {
   items: HubItem[];
 }
 
-export function PosDashboardHub({ onLogout, cashierName = "Admin" }: PosDashboardHubProps) {
+export function PosDashboardHub({
+  onLogout,
+  cashierName = "Admin",
+  restaurantName = "Halal Bite Demo",
+}: PosDashboardHubProps) {
   const router = useRouter();
   const [activeToast, setActiveToast] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<string>("01:24 PM");
@@ -124,6 +133,18 @@ export function PosDashboardHub({ onLogout, cashierName = "Admin" }: PosDashboar
           label: "Kitchen",
           icon: <Refrigerator size={26} />,
           action: () => router.push("/kitchen"),
+        },
+        {
+          id: "terminal",
+          label: "Terminal",
+          icon: <MonitorCog size={26} />,
+          action: () => router.push("/terminal"),
+        },
+        {
+          id: "manager",
+          label: "Manager",
+          icon: <ShieldCheck size={26} />,
+          action: () => router.push("/manager"),
         },
       ],
     },
@@ -287,7 +308,7 @@ export function PosDashboardHub({ onLogout, cashierName = "Admin" }: PosDashboar
       <header className="fixed top-0 left-0 right-0 z-30 bg-[#121212] border-b border-[#232323] px-6 py-2.5 flex items-center justify-between">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-bold text-white tracking-tight leading-tight">
-            Halal Bite Demo
+            {restaurantName}
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
             Saturday, 7 November 2026
@@ -296,6 +317,7 @@ export function PosDashboardHub({ onLogout, cashierName = "Admin" }: PosDashboar
 
         {/* Top Right Buttons */}
         <div className="flex items-center gap-2">
+          <ConnectionIndicator align="right" />
           <button
             onClick={() => triggerAction("Theme Toggled")}
             className="w-9 h-9 rounded-md bg-[#252525] hover:bg-[#303030] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-sm"
@@ -376,9 +398,7 @@ export function PosDashboardHub({ onLogout, cashierName = "Admin" }: PosDashboar
           <span>|</span>
           <span>{currentTime}</span>
           <span>|</span>
-          <span className="text-emerald-500 font-bold" title="Cloud Synced / Offline Ready">
-            ☁
-          </span>
+          <UnsentOrders />
           <span>|</span>
           <span>1.4.24</span>
         </div>

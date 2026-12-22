@@ -1,3 +1,4 @@
+import { CashierGate } from "@/components/session/CashierGate";
 import { SalesRoomScreen } from "@/components/sales-room/SalesRoomScreen";
 import type { Metadata } from "next";
 
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function SalesRoomPage() {
-  return <SalesRoomScreen />;
+  return <CashierGate><SalesRoomScreen /></CashierGate>;
 }

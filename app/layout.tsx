@@ -1,6 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { CatalogSync } from "@/components/catalog/CatalogSync";
+import { PrintHost } from "@/components/receipts/PrintHost";
+import { ConnectionMonitor } from "@/components/sync/ConnectionMonitor";
+import { SalesSync } from "@/components/sync/SalesSync";
+import { PwaManager } from "@/components/pwa/PwaManager";
 // import TanstackProvider from "@/providers/tanstack-providers";
 // import { ThemeProvider } from "@/providers/theme-provider";
 
@@ -18,6 +23,19 @@ export const metadata: Metadata = {
   title: "HalalBite POS - Offline Restaurant Management System",
   description:
     "High-speed offline-first Restaurant POS Management System for touch terminals and desktops.",
+  applicationName: "HalalBite POS",
+  appleWebApp: {
+    capable: true,
+    title: "HalalBite",
+    statusBarStyle: "black",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#121212",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -34,7 +52,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             enableSystem
             disableTransitionOnChange
           > */}
-            <div className="desktop-app">{children}</div>
+            <div className="desktop-app">
+              {children}
+              <CatalogSync />
+              <SalesSync />
+              <ConnectionMonitor />
+              <PrintHost />
+              <PwaManager />
+            </div>
           {/* </ThemeProvider> */}
         {/* </TanstackProvider> */}
         <section

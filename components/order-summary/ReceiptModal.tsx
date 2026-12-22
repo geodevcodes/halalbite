@@ -1,31 +1,79 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import { X, Printer, CheckCircle2 } from "lucide-react";
+import { ReceiptPaper } from "@/components/receipts/ReceiptPaper";
+import { toMinor } from "@/lib/orders/totals";
+import { useReceipt } from "@/lib/receipts/hooks";
+import { printOrder, printReceipt } from "@/lib/receipts/print";
+import { formatMoney, type Receipt } from "@/lib/receipts/receipt";
 import { OrderSummaryRecord } from "./types";
 
 interface ReceiptModalProps {
   order: OrderSummaryRecord | null;
+  /** Stored on this terminal, not part of the demo. */
+  isSaved: boolean;
   isOpen: boolean;
   onClose: () => void;
   onPrinted?: (orderId: string) => void;
 }
 
+const naira = (amount: number) => formatMoney(toMinor(amount), "NGN");
+
+function toDemoReceipt(order: OrderSummaryRecord): Receipt {
+  const totals: [string, string][] = [["Subtotal", naira(order.subtotal)]];
+  if (order.discount) totals.push(["Discount", `-${naira(order.discount)}`]);
+  totals.push(["VAT", naira(order.tax)]);
+  return {
+    kind: "RECEIPT",
+    title: "Demo receipt",
+    restaurantName: "HalalBite POS",
+    address: "Authentic 100% Halal Dining\nVictoria Island, Lagos",
+    phone: "+234 812 000 7860",
+    footer:
+      "*** THANK YOU FOR DINING WITH US ***\n100% Halal Certified Food • Jazakallah Khair",
+    orderNumber: String(order.orderNumber),
+    orderType: order.orderType,
+    tableName: order.roomTable || null,
+    customerName: order.customer,
+    customerPhone: order.customerPhone ?? "",
+    date: order.time,
+    cashierName: order.waiter,
+    items: order.items.map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      unitPrice: naira(item.unitPrice),
+      total: naira(item.totalPrice),
+    })),
+    totals,
+    total: naira(order.netAmount),
+    payment: [
+      ["Payment", order.paymentMethod],
+      ["Status", order.status],
+    ],
+    copy: 1,
+  };
+}
+
 export function ReceiptModal({
   order,
+  isSaved,
   isOpen,
   onClose,
   onPrinted,
 }: ReceiptModalProps) {
-  const receiptRef = useRef<HTMLDivElement>(null);
+  const savedReceipt = useReceipt(isSaved && order ? order.id : null);
 
   if (!isOpen || !order) return null;
+
+  const receipt = isSaved ? savedReceipt : toDemoReceipt(order);
 
   const handlePrint = () => {
     if (onPrinted) {
       onPrinted(order.id);
     }
-    window.print();
+    if (isSaved) void printOrder(order.id, "RECEIPT");
+    else if (receipt) printReceipt({ receipt });
   };
 
   return (
@@ -50,120 +98,7 @@ export function ReceiptModal({
 
         {/* Thermal Receipt Paper Canvas */}
         <div className="p-6 overflow-y-auto flex justify-center bg-[#101010]">
-          <div
-            ref={receiptRef}
-            className="w-full max-w-[320px] bg-white text-black p-5 rounded font-mono text-xs shadow-md border border-neutral-300"
-            style={{ fontFamily: "'Courier New', Courier, monospace" }}
-          >
-            {/* Store Header */}
-            <div className="text-center pb-3 border-b border-dashed border-neutral-400">
-              <div className="text-base font-black tracking-wider uppercase text-neutral-900">
-                HalalBite POS
-              </div>
-              <div className="text-[11px] text-neutral-600 mt-0.5">
-                Authentic 100% Halal Dining
-              </div>
-              <div className="text-[10px] text-neutral-500 mt-0.5">
-                Victoria Island, Lagos • Tel: +234 812 000 7860
-              </div>
-            </div>
-
-            {/* Order Meta */}
-            <div className="py-2.5 border-b border-dashed border-neutral-400 text-[11px] space-y-1">
-              <div className="flex justify-between font-bold">
-                <span>ORDER #{order.orderNumber}</span>
-                <span className="uppercase">{order.orderType}</span>
-              </div>
-              {order.roomTable && (
-                <div className="flex justify-between text-neutral-700">
-                  <span>Table / Room:</span>
-                  <span>{order.roomTable}</span>
-                </div>
-              )}
-              {order.customer && (
-                <div className="flex justify-between text-neutral-700">
-                  <span>Customer:</span>
-                  <span className="font-semibold">{order.customer}</span>
-                </div>
-              )}
-              {order.customerPhone && (
-                <div className="flex justify-between text-neutral-700">
-                  <span>Phone:</span>
-                  <span>{order.customerPhone}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-neutral-600 text-[10px]">
-                <span>Date:</span>
-                <span>{order.time}</span>
-              </div>
-              <div className="flex justify-between text-neutral-600 text-[10px]">
-                <span>Server / Cashier:</span>
-                <span>{order.waiter}</span>
-              </div>
-            </div>
-
-            {/* Line Items */}
-            <div className="py-2.5 border-b border-dashed border-neutral-400 space-y-2">
-              <div className="flex justify-between text-[10px] font-bold text-neutral-500 uppercase">
-                <span>Item</span>
-                <span>Qty x Price</span>
-                <span>Total</span>
-              </div>
-              {order.items.map((item) => (
-                <div key={item.id} className="text-[11px]">
-                  <div className="font-medium text-neutral-900 leading-tight">
-                    {item.name}
-                  </div>
-                  <div className="flex justify-between text-neutral-600 text-[10px]">
-                    <span>
-                      {item.quantity} x ₦{item.unitPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                    </span>
-                    <span className="font-semibold text-neutral-900">
-                      ₦{item.totalPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  {item.notes && (
-                    <div className="text-[9px] text-neutral-500 italic pl-1">
-                      * {item.notes}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Totals */}
-            <div className="py-2.5 space-y-1 text-[11px] border-b border-dashed border-neutral-400">
-              <div className="flex justify-between text-neutral-600">
-                <span>Subtotal:</span>
-                <span>₦{order.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>VAT (0%):</span>
-                <span>₦{order.tax.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between text-sm font-black text-neutral-900 pt-1 border-t border-neutral-200">
-                <span>NET TOTAL:</span>
-                <span>₦{order.netAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between text-[10px] text-neutral-600 pt-1">
-                <span>Status:</span>
-                <span className="font-semibold uppercase">{order.status}</span>
-              </div>
-              {order.status === "Settled" && (
-                <div className="flex justify-between text-[10px] text-neutral-600">
-                  <span>Payment:</span>
-                  <span className="font-semibold">{order.paymentMethod}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="pt-3 text-center text-[10px] text-neutral-500 space-y-1">
-              <div>*** THANK YOU FOR DINING WITH US ***</div>
-              <div className="text-[9px]">100% Halal Certified Food • Jazakallah Khair</div>
-              <div className="text-[8px] text-neutral-400">Powered by HalalBite Cloud POS</div>
-            </div>
-          </div>
+          {receipt && <ReceiptPaper receipt={receipt} />}
         </div>
 
         {/* Modal Actions */}

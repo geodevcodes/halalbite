@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,17 @@ import {
   Utensils
 } from "lucide-react";
 import { MdOutlineTableRestaurant } from "react-icons/md";
+import { useOtherTerminalsTables, useRestaurantTables } from "@/lib/catalog/hooks";
+import { syncCatalog } from "@/lib/catalog/sync";
+import type { LocalOpenTable } from "@/lib/db/pos-db";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
+import { printOrder } from "@/lib/receipts/print";
+import { TerminalBadge } from "@/components/terminal/TerminalBadge";
+import { useOpenOrders, type SavedOrder } from "@/lib/orders/hooks";
+import { customerLabel } from "@/lib/orders/labels";
+import { fromMinor } from "@/lib/orders/totals";
+import { useCashier } from "@/lib/session/hooks";
+import { MoveOrder, OtherOrdersNotice } from "./TableActions";
 
 type SalesRoomTab = "dine-in" | "take-away" | "delivery";
 
@@ -22,16 +33,21 @@ interface TableData {
   id: string;
   name: string;
   status: "occupied" | "vacant" | "printed" | "multiple";
-  orderNumber?: number;
+  /** Set for saved orders, which are opened by ID. */
+  savedOrderId?: string;
+  orderNumber?: number | string;
   itemCount?: number;
   timeAgo?: string;
   amount?: number;
   customerName?: string;
+  /** Orders at this table on other terminals. */
+  others?: LocalOpenTable[];
 }
 
 interface TakeAwayOrder {
   id: string;
-  orderNumber: number;
+  savedOrderId?: string;
+  orderNumber: number | string;
   timestamp: string;
   customer: string;
   amount: number;
@@ -41,7 +57,8 @@ interface TakeAwayOrder {
 
 interface DeliveryOrder {
   id: string;
-  orderNumber: number;
+  savedOrderId?: string;
+  orderNumber: number | string;
   timestamp: string;
   customerName: string;
   phone: string;
@@ -50,7 +67,60 @@ interface DeliveryOrder {
   isPrinted?: boolean;
 }
 
+// Shown until this browser is registered as a restaurant's terminal
+const DEMO_TABLES: TableData[] = [
+  {
+    id: "t1",
+    name: "T 1",
+    status: "occupied",
+    orderNumber: 14,
+    itemCount: 2,
+    timeAgo: "just now",
+    amount: 7500.0,
+    customerName: "Dine-in Guests",
+  },
+  {
+    id: "t2",
+    name: "T 2",
+    status: "vacant",
+  },
+  {
+    id: "t3",
+    name: "T 3",
+    status: "vacant",
+  },
+  {
+    id: "t4",
+    name: "T 4",
+    status: "vacant",
+  },
+];
+
+const formatTimestamp = (time: number) => {
+  const date = new Date(time);
+  return `${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}, ${date.toLocaleDateString()}`;
+};
+
+function formatAge(time: number): string {
+  const minutes = Math.floor((Date.now() - time) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+const toListEntry = ({ order }: SavedOrder) => ({
+  id: order.localId,
+  savedOrderId: order.localId,
+  orderNumber: order.number,
+  timestamp: formatTimestamp(order.createdAt),
+  amount: fromMinor(order.totalMinor),
+  tax: fromMinor(order.taxMinor),
+});
+
 export function SalesRoomScreen() {
+  const cashier = useCashier();
+  const openOrders = useOpenOrders();
+  const otherTables = useOtherTerminalsTables();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<SalesRoomTab>("dine-in");
   const [currentTime, setCurrentTime] = useState<string>("10:24 AM");
@@ -61,37 +131,45 @@ export function SalesRoomScreen() {
   const [isNewDeliveryModalOpen, setIsNewDeliveryModalOpen] = useState<boolean>(false);
   const [deliveryCustomer, setDeliveryCustomer] = useState({ name: "", phone: "" });
 
-  // Mock tables matching Screenshot 1
-  const [tables] = useState<TableData[]>([
-    {
-      id: "t1",
-      name: "T 1",
-      status: "occupied",
-      orderNumber: 14,
-      itemCount: 2,
-      timeAgo: "just now",
-      amount: 7500.0,
-      customerName: "Dine-in Guests",
-    },
-    {
-      id: "t2",
-      name: "T 2",
-      status: "vacant",
-    },
-    {
-      id: "t3",
-      name: "T 3",
-      status: "vacant",
-    },
-    {
-      id: "t4",
-      name: "T 4",
-      status: "vacant",
-    },
-  ]);
+  const restaurantTables = useRestaurantTables();
+  const tables = useMemo<TableData[]>(() => {
+    if (restaurantTables === "loading") return [];
+    if (restaurantTables === "demo") return DEMO_TABLES;
+    return restaurantTables.map(({ id, name }) => {
+      const saved = openOrders?.find(({ order }) => order.tableId === id);
+      const others = (otherTables ?? []).filter((t) => t.tableId === id);
+      if (!saved) {
+        const [other] = others;
+        if (!other) return { id, name, status: "vacant" };
+        return {
+          id,
+          name,
+          status: others.length > 1 ? "multiple" : "occupied",
+          orderNumber: other.orderNumber,
+          itemCount: other.itemCount,
+          timeAgo: formatAge(other.placedAt),
+          amount: fromMinor(other.totalMinor),
+          others,
+        };
+      }
+      return {
+        id,
+        name,
+        status: others.length > 0 ? "multiple" : "occupied",
+        others,
+        savedOrderId: saved.order.localId,
+        orderNumber: saved.order.number,
+        itemCount: saved.items.reduce((sum, item) => sum + item.quantity, 0),
+        timeAgo: formatAge(saved.order.createdAt),
+        amount: fromMinor(saved.order.totalMinor),
+      };
+    });
+    // currentTime keeps the ages up to date.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restaurantTables, openOrders, otherTables, currentTime]);
 
   // Mock Take Away orders matching Screenshot 2
-  const [takeAwayOrders] = useState<TakeAwayOrder[]>([
+  const [demoTakeAwayOrders] = useState<TakeAwayOrder[]>([
     {
       id: "ta-11",
       orderNumber: 11,
@@ -122,7 +200,7 @@ export function SalesRoomScreen() {
   ]);
 
   // Mock Delivery orders matching Screenshot 3
-  const [deliveryOrders] = useState<DeliveryOrder[]>([
+  const [demoDeliveryOrders] = useState<DeliveryOrder[]>([
     {
       id: "del-9",
       orderNumber: 9,
@@ -144,6 +222,28 @@ export function SalesRoomScreen() {
       isPrinted: true,
     },
   ]);
+
+  const isDemo = restaurantTables === "demo";
+  const ordersOfType = (type: "Take Away" | "Delivery") =>
+    (openOrders ?? []).filter(({ order }) => order.type === type);
+  const takeAwayOrders: TakeAwayOrder[] = isDemo
+    ? demoTakeAwayOrders
+    : ordersOfType("Take Away").map((saved) => ({
+        ...toListEntry(saved),
+        customer: customerLabel(saved.order),
+      }));
+  const deliveryOrders: DeliveryOrder[] = isDemo
+    ? demoDeliveryOrders
+    : ordersOfType("Delivery").map((saved) => ({
+        ...toListEntry(saved),
+        customerName: saved.order.customerName || "Delivery Customer",
+        phone: saved.order.customerPhone || "No phone",
+      }));
+
+  // Other terminals may have taken a table since the last regular check
+  useEffect(() => {
+    void syncCatalog();
+  }, []);
 
   // Keep live time updated
   useEffect(() => {
@@ -184,11 +284,17 @@ export function SalesRoomScreen() {
     setActiveTab(tab);
   };
 
+  const startOrderAt = (table: TableData) => {
+    const tableId = isDemo ? "" : `&tableId=${table.id}`;
+    router.push(
+      `/quick-sales?mode=dine-in&table=${encodeURIComponent(table.name)}${tableId}`
+    );
+  };
+
   const handleTableClick = (table: TableData) => {
     playBeep(850, 0.04);
     if (table.status === "vacant") {
-      // Start order on vacant table
-      router.push(`/quick-sales?mode=dine-in&table=${encodeURIComponent(table.name)}`);
+      startOrderAt(table);
     } else {
       setSelectedTable(table);
     }
@@ -250,6 +356,8 @@ export function SalesRoomScreen() {
               Delivery
             </button>
           </div>
+          <TerminalBadge />
+          <ConnectionIndicator />
         </div>
 
         {/* Top Right Action Button */}
@@ -282,7 +390,8 @@ export function SalesRoomScreen() {
         {activeTab === "dine-in" && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
             {tables.map((table) => {
-              const isOccupied = table.status === "occupied";
+              const isMultiple = table.status === "multiple";
+              const isOccupied = table.status === "occupied" || isMultiple;
               return (
                 <div
                   key={table.id}
@@ -310,7 +419,13 @@ export function SalesRoomScreen() {
                       {isOccupied && (
                         <div className="flex flex-col items-center leading-none mt-0.5">
                           <span className="text-[10px] text-zinc-300 font-medium flex items-center gap-0.5">
-                            #{table.orderNumber} | <ShoppingCart size={8} /> {table.itemCount}
+                            {isMultiple ? (
+                              `${(table.others?.length ?? 0) + (table.savedOrderId ? 1 : 0)} orders`
+                            ) : (
+                              <>
+                                #{table.orderNumber} | <ShoppingCart size={8} /> {table.itemCount}
+                              </>
+                            )}
                           </span>
                           <span className="text-[9px] text-zinc-400 flex items-center gap-0.5 mt-0.5">
                             <Clock size={8} /> {table.timeAgo}
@@ -323,7 +438,11 @@ export function SalesRoomScreen() {
                   {/* Bottom Colored Status Strip matching Screenshot 1 */}
                   <div
                     className={`h-1.5 w-full ${
-                      isOccupied ? "bg-[#f0534e]" : "bg-[#66bb6a]"
+                      isMultiple
+                        ? "bg-[#3b82f6]"
+                        : isOccupied
+                          ? "bg-[#f0534e]"
+                          : "bg-[#66bb6a]"
                     }`}
                   />
                 </div>
@@ -457,7 +576,9 @@ export function SalesRoomScreen() {
         {/* Right: Cashier & Time */}
         <div className="flex items-center gap-2 text-[11px]">
           <span>Cashier :</span>
-          <span className="text-white font-medium">Admin</span>
+          <span className="text-white font-medium">
+            {cashier.status === "signed-in" ? cashier.name : "Admin"}
+          </span>
           <span>|</span>
           <span className="font-mono">{currentTime}</span>
         </div>
@@ -496,26 +617,62 @@ export function SalesRoomScreen() {
               </div>
             </div>
 
+            {!!selectedTable.others?.length && (
+              <OtherOrdersNotice
+                others={selectedTable.others}
+                isShared={!!selectedTable.savedOrderId}
+              />
+            )}
+
             <div className="flex flex-col gap-2 pt-2">
+              {!isDemo && !selectedTable.savedOrderId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTable(null);
+                    startOrderAt(selectedTable);
+                  }}
+                  className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs transition-colors cursor-pointer"
+                >
+                  Start another order at this table
+                </button>
+              )}
+              {(isDemo || selectedTable.savedOrderId) && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTable(null);
-                  router.push(`/quick-sales?mode=dine-in&table=${encodeURIComponent(selectedTable.name)}`);
+                  router.push(
+                    selectedTable.savedOrderId
+                      ? `/quick-sales?order=${selectedTable.savedOrderId}`
+                      : `/quick-sales?mode=dine-in&table=${encodeURIComponent(selectedTable.name)}`
+                  );
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Utensils size={14} /> Open in POS / Add Items
               </button>
+              )}
+              {selectedTable.savedOrderId && (
+                <MoveOrder
+                  orderId={selectedTable.savedOrderId}
+                  freeTables={tables.filter((t) => t.status === "vacant")}
+                  onMoved={() => setSelectedTable(null)}
+                />
+              )}
+              {(isDemo || selectedTable.savedOrderId) && (
               <button
                 type="button"
                 onClick={() => {
-                  window.print();
+                  if (selectedTable.savedOrderId) {
+                    void printOrder(selectedTable.savedOrderId, "RECEIPT");
+                  } else window.print();
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Printer size={14} /> Print Bill
               </button>
+              )}
             </div>
           </div>
         </div>
@@ -560,7 +717,9 @@ export function SalesRoomScreen() {
                 type="button"
                 onClick={() => {
                   setSelectedOrder(null);
-                  if ("customer" in selectedOrder) {
+                  if (selectedOrder.savedOrderId) {
+                    router.push(`/quick-sales?order=${selectedOrder.savedOrderId}`);
+                  } else if ("customer" in selectedOrder) {
                     router.push(
                       `/quick-sales?mode=takeaway&customer=${encodeURIComponent(selectedOrder.customer)}&order=${selectedOrder.orderNumber}`
                     );
@@ -577,7 +736,9 @@ export function SalesRoomScreen() {
               <button
                 type="button"
                 onClick={() => {
-                  window.print();
+                  if (selectedOrder.savedOrderId) {
+                    void printOrder(selectedOrder.savedOrderId, "RECEIPT");
+                  } else window.print();
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -628,7 +789,11 @@ export function SalesRoomScreen() {
                 type="button"
                 onClick={() => {
                   setIsNewDeliveryModalOpen(false);
-                  router.push(`/quick-sales?mode=delivery&customer=${encodeURIComponent(deliveryCustomer.name || "Delivery Customer")}`);
+                  router.push(
+                    `/quick-sales?mode=delivery&customer=${encodeURIComponent(deliveryCustomer.name || "Delivery Customer")}` +
+                      (deliveryCustomer.phone ? `&phone=${encodeURIComponent(deliveryCustomer.phone)}` : "")
+                  );
+                  setDeliveryCustomer({ name: "", phone: "" });
                 }}
                 className="px-4 py-1.5 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold cursor-pointer"
               >

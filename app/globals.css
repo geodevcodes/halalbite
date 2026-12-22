@@ -63,6 +63,32 @@ body {
   }
 }
 
+/* The paper of a receipt; see components/receipts/PrintHost.tsx. */
+.print-area {
+  display: none;
+}
+
+@media print {
+  body[data-printing="receipt"] {
+    background: white;
+    min-height: 0;
+  }
+
+  body[data-printing="receipt"] > :not(.print-area) {
+    display: none !important;
+  }
+
+  body[data-printing="receipt"] > .print-area {
+    display: block;
+  }
+
+  /* The printer's own margins are enough on 80 mm paper. */
+  .print-area .receipt-paper {
+    max-width: 72mm;
+    padding: 2mm;
+  }
+}
+
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-8px); }

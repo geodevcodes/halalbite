@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useRef, startTransition } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -20,20 +20,153 @@ import {
   Utensils
 } from "lucide-react";
 import { CategoryType, MenuItem, OrderItem } from "./types";
-import { initialMenuItems } from "./menuData";
 import { PaymentScreen } from "./PaymentScreen";
+import { useMenu, type Menu } from "@/lib/catalog/hooks";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
+import { printOrder } from "@/lib/receipts/print";
+import { TerminalBadge } from "@/components/terminal/TerminalBadge";
+import { db, type LocalOrder, type OrderType } from "@/lib/db/pos-db";
+import { useSavedOrder, type SavedOrder } from "@/lib/orders/hooks";
+import { customerLabel } from "@/lib/orders/labels";
+import { saveTicket, type Tender } from "@/lib/orders/store";
+import { calculateTotals, fromMinor, toMinor } from "@/lib/orders/totals";
+import { PendingPayment } from "./PendingPayment";
+import { describeSaveError } from "./saveError";
 
 export function QuickSalesScreen() {
-  const [activeCategory, setActiveCategory] = useState<CategoryType>("All");
+  const menu = useMenu();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get("order");
+  const savedOrder = useSavedOrder(orderId);
+  const [ticketCount, setTicketCount] = useState<number>(0);
+
+  if (menu === "loading" || savedOrder === undefined) {
+    return (
+      <div className="h-screen w-screen bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">
+        Loading Quick Sales...
+      </div>
+    );
+  }
+  if (menu === "not-downloaded") {
+    return (
+      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+        <p>The menu has not finished downloading to this terminal.</p>
+        <Link href="/terminal" className="text-orange-400 font-semibold">
+          Open terminal settings
+        </Link>
+      </div>
+    );
+  }
+  if (menu.source === "demo") return <OrderEntry menu={menu} order={null} />;
+
+  if (orderId && !savedOrder) {
+    return (
+      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+        <p>This order is not on this terminal.</p>
+        <Link href="/quick-sales" className="text-orange-400 font-semibold">
+          Start a new order
+        </Link>
+      </div>
+    );
+  }
+
+  // The key starts an empty ticket for every sale, table and saved order. Menu
+  // updates keep the open ticket, with the prices it was started with.
+  return (
+    <Ticket
+      key={`${searchParams}#${ticketCount}`}
+      menu={menu}
+      order={savedOrder}
+      onFinished={(next) => {
+        // Together, so the finished order does not flash up again in between.
+        startTransition(() => {
+          setTicketCount((count) => count + 1);
+          if (next) router.push(next);
+        });
+      }}
+    />
+  );
+}
+
+/** Shows what can be done with an order, judged when it is opened. */
+function Ticket(props: OrderEntryProps & { onFinished: (next?: string) => void }) {
+  const currentStatus = props.order?.order.status;
+  const [status, setStatus] = useState(currentStatus);
+  // The payment failed, so the order can be paid again. Changes in the other
+  // direction come from this ticket itself, which shows its own confirmation.
+  if (status === "AWAITING_PAYMENT" && currentStatus === "OPEN") {
+    setStatus("OPEN");
+  }
+  // A manager confirmed the payment while this was open.
+  if (status === "AWAITING_PAYMENT" && currentStatus === "PAID") {
+    setStatus("PAID");
+  }
+  if (props.order && status === "AWAITING_PAYMENT") {
+    return <PendingPayment saved={props.order} />;
+  }
+  if (props.order && status === "PAID") {
+    return (
+      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+        <p>Order #{props.order.order.number} is already paid.</p>
+        <Link href="/quick-sales" className="text-orange-400 font-semibold">
+          Start a new order
+        </Link>
+      </div>
+    );
+  }
+  return <OrderEntry {...props} />;
+}
+
+interface OrderEntryProps {
+  menu: Menu;
+  /** The saved order being changed or paid, or null for a new one. */
+  order: SavedOrder | null;
+  /** Ends this ticket after it is saved. The demo has nothing to save. */
+  onFinished?: (next?: string) => void;
+}
+
+function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
+  // What was on screen when the ticket opened. Later changes made in another
+  // window are refused when saving instead of appearing under the cashier.
+  const [opened] = useState<SavedOrder | null>(openedOrder);
+  const [ticketId] = useState<string>(
+    () => opened?.order.localId ?? crypto.randomUUID()
+  );
+  const isDemo = menu.source === "demo";
+  // Items keep the price they were added at, even if the menu changes later.
+  const [catalogRevision] = useState(menu.revision);
+  const [selectedCategory, setActiveCategory] = useState<CategoryType>("All");
+  // Falls back to "All" if a menu update removes the selected category.
+  const activeCategory = menu.categories.includes(selectedCategory)
+    ? selectedCategory
+    : "All";
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [orderItems, setOrderItems] = useState<OrderItem[]>([
-    // Pre-populated with item from user screenshot
-    {
-      menuItem: initialMenuItems[0], // Jollof Rice and Chicken
-      quantity: 1,
-    },
-  ]);
-  const [orderNumber, setOrderNumber] = useState<number>(8);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>(
+    // The demo starts with one item on the ticket (Jollof Rice and Chicken)
+    isDemo
+      ? [{ menuItem: menu.items[0], quantity: 1 }]
+      : (opened?.items ?? []).map((item) => ({
+          menuItem: {
+            id: item.productId,
+            name: item.name,
+            category: "",
+            price: fromMinor(item.unitPriceMinor),
+          },
+          quantity: item.quantity,
+        }))
+  );
+  const [demoOrderNumber, setOrderNumber] = useState<number>(8);
+  const [discountBps, setDiscountBps] = useState<number>(
+    opened?.order.discountBps ?? 0
+  );
+  const [finished, setFinished] = useState<LocalOrder | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const isSavingRef = useRef<boolean>(false);
+  const orderNumber: string | number = isDemo
+    ? demoOrderNumber
+    : (finished?.number ?? opened?.order.number ?? "New");
 
   // Read URL query parameters reactively
   const searchParams = useSearchParams();
@@ -68,8 +201,21 @@ export function QuickSalesScreen() {
   const [customOrderType, setCustomOrderType] = useState<string | null>(null);
   const [customCustomerName, setCustomCustomerName] = useState<string | null>(null);
 
-  const orderType = customOrderType ?? urlOrderType;
-  const customerName = customCustomerName ?? urlCustomerName;
+  const orderType = customOrderType ?? opened?.order.type ?? urlOrderType;
+  const isTableOrder = orderType === "Dine In";
+  const details = {
+    type: orderType as OrderType,
+    tableId: isTableOrder
+      ? (opened?.order.tableId ?? searchParams.get("tableId"))
+      : null,
+    tableName: isTableOrder ? (opened?.order.tableName ?? paramTable) : null,
+    customerName:
+      customCustomerName ?? opened?.order.customerName ?? paramCustomer ?? "",
+    customerPhone: opened?.order.customerPhone ?? paramPhone ?? "",
+  };
+  const customerName = isDemo
+    ? (customCustomerName ?? urlCustomerName)
+    : customerLabel(details);
 
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState<boolean>(false);
   const [customerInput, setCustomerInput] = useState<string>("");
@@ -104,7 +250,7 @@ export function QuickSalesScreen() {
 
   // Filtered menu items
   const filteredItems = useMemo(() => {
-    return initialMenuItems.filter((item) => {
+    return menu.items.filter((item) => {
       const matchesCategory =
         activeCategory === "All" || item.category === activeCategory;
       const matchesSearch = item.name
@@ -112,19 +258,12 @@ export function QuickSalesScreen() {
         .includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [menu.items, activeCategory, searchQuery]);
 
   // Group items by category when "All" is active
   const groupedCategories = useMemo(() => {
-    const categories: CategoryType[] = [
-      "Breakfast",
-      "Burgers",
-      "Drinks",
-      "Soups",
-      "Pasta",
-      "Main Course",
-      "BBQ",
-    ];
+    // Sections appear in the order the menu lists them
+    const categories = [...new Set(filteredItems.map((i) => i.category))];
     return categories
       .map((cat) => ({
         category: cat,
@@ -177,17 +316,40 @@ export function QuickSalesScreen() {
     setOrderItems([]);
   };
 
-  // Financial Calculations
-  const subTotal = useMemo(() => {
-    return orderItems.reduce(
-      (sum, item) => sum + item.menuItem.price * item.quantity,
-      0
-    );
-  }, [orderItems]);
+  // Financial Calculations. A saved order keeps the tax rate it was made with.
+  const pricing = opened?.order ?? menu.pricing;
+  const lines = orderItems.map(({ menuItem, quantity }) => ({
+    productId: menuItem.id,
+    name: menuItem.name,
+    unitPriceMinor: toMinor(menuItem.price),
+    quantity,
+  }));
+  const totals = calculateTotals(lines, pricing, discountBps);
+  const subTotal = fromMinor(totals.subtotalMinor);
+  const discount = fromMinor(totals.discountMinor);
+  const tax = fromMinor(totals.taxMinor);
+  const grandTotal = fromMinor(totals.totalMinor);
+  const handlePrint = (kind: "RECEIPT" | "KITCHEN") => {
+    if (isDemo) window.print();
+    else void printOrder(ticketId, kind);
+  };
 
-  const tax = 0.0;
-  const grandTotal = subTotal + tax;
   const hasItems = orderItems.length > 0;
+
+  // Only what this ticket adds: the rest of a saved order already left the stock
+  const shortages =
+    finished || isSaving || menu.stockPolicy === "ALLOW"
+      ? []
+      : lines.flatMap(({ productId, name, quantity }) => {
+          const left = menu.items.find((item) => item.id === productId)?.stock;
+          const taken =
+            opened?.items.find((item) => item.productId === productId)
+              ?.quantity ?? 0;
+          const added = quantity - taken;
+          return left !== undefined && added > 0 && added > left
+            ? [`${name} (${Math.max(left, 0)} left)`]
+            : [];
+        });
 
   // Format currency helper
   const formatCurrency = (val: number) => {
@@ -196,9 +358,62 @@ export function QuickSalesScreen() {
 
   const isRoomsOrder = orderType !== "Quick Sales";
 
+  const saveOrder = (tender: Tender | null) =>
+    saveTicket(
+      db,
+      {
+        ...details,
+        localId: ticketId,
+        baseVersion: opened?.order.version ?? null,
+        catalogRevision,
+        pricing: {
+          taxRateBps: pricing.taxRateBps,
+          pricesIncludeTax: pricing.pricesIncludeTax,
+        },
+        discountBps,
+        lines,
+      },
+      tender
+    );
+
+  /** Shows the confirmation only after the sale is stored. */
+  const saveThen = async (tender: Tender | null, onSaved: () => void) => {
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      const { order } = await saveOrder(tender);
+      setFinished(order);
+      playBeep(1100, 0.1);
+      onSaved();
+    } catch (error) {
+      setSaveError(describeSaveError(error));
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
+    }
+  };
+
+  const startNextOrder = () => {
+    if (onFinished) {
+      // The next order is not for the same table, order or customer.
+      if (opened || searchParams.has("tableId")) onFinished("/quick-sales");
+      else if (paramCustomer) onFinished(`/quick-sales?mode=${paramMode}`);
+      else onFinished();
+      return;
+    }
+    setOrderItems([]);
+    setOrderNumber((prev) => prev + 1);
+  };
+
   // Handle Order button for Rooms (Dine In / Take Away / Delivery)
   const handlePlaceOrder = () => {
     if (!hasItems) return;
+    if (!isDemo) {
+      void saveThen(null, () => setOrderPlacedSuccess(true));
+      return;
+    }
     playBeep(1100, 0.1);
     setOrderPlacedSuccess(true);
   };
@@ -206,6 +421,12 @@ export function QuickSalesScreen() {
   // Quick Pay by Cash (1-click completion for Quick Sales)
   const handleQuickPayCash = () => {
     if (!hasItems) return;
+    if (!isDemo) {
+      void saveThen({ method: "CASH", tenderedMinor: totals.totalMinor }, () =>
+        setQuickPaySuccess(true)
+      );
+      return;
+    }
     playBeep(1100, 0.1);
     setQuickPaySuccess(true);
   };
@@ -219,28 +440,24 @@ export function QuickSalesScreen() {
         customerName={customerName}
         items={orderItems}
         subTotal={subTotal}
+        discount={discount}
         tax={tax}
         grandTotal={grandTotal}
+        onPay={
+          isDemo
+            ? undefined
+            : (method, tenderedMinor) => saveOrder({ method, tenderedMinor })
+        }
         onBack={() => setIsPaymentViewOpen(false)}
         onPaymentComplete={() => {
           setIsPaymentViewOpen(false);
-          setOrderItems([]);
-          setOrderNumber((prev) => prev + 1);
+          startNextOrder();
         }}
       />
     );
   }
 
-  const categoriesList: CategoryType[] = [
-    "All",
-    "Breakfast",
-    "Soups",
-    "Pasta",
-    "Main Course",
-    "Burgers",
-    "Drinks",
-    "BBQ",
-  ];
+  const categoriesList: CategoryType[] = ["All", ...menu.categories];
 
   return (
     <div className="h-screen w-screen bg-[#121212] text-white flex flex-col select-none overflow-hidden">
@@ -264,6 +481,8 @@ export function QuickSalesScreen() {
             </Link>
             <span className="text-zinc-600 font-light">/</span>
             <span className="text-xs text-zinc-400 font-medium hidden sm:inline">{orderType}</span>
+            <TerminalBadge />
+            <ConnectionIndicator />
           </div>
 
           {/* Search bar (together with the header, positioned right before right panel divider) */}
@@ -286,7 +505,7 @@ export function QuickSalesScreen() {
         <div className="w-80 sm:w-96 h-full border-l border-[#232323] px-3.5 flex items-center justify-between bg-[#121212] shrink-0">
           <div>
             <h2 className="text-sm font-bold text-white tracking-tight leading-tight">
-              Order # {orderNumber}
+              {orderNumber === "New" ? "New order" : `Order # ${orderNumber}`}
             </h2>
             <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
               <span className="truncate max-w-[120px] text-zinc-200 font-medium" title={customerName}>
@@ -321,7 +540,11 @@ export function QuickSalesScreen() {
             <button
               type="button"
               onClick={() => {
-                setCustomerInput(customerName === "Cash Customer" ? "" : customerName);
+                setCustomerInput(
+                  isDemo
+                    ? customerName === "Cash Customer" ? "" : customerName
+                    : details.customerName
+                );
                 setOrderTypeInput(orderType);
                 setIsCustomerModalOpen(true);
               }}
@@ -391,7 +614,8 @@ export function QuickSalesScreen() {
                       <MenuItemCard
                         key={item.id}
                         item={item}
-                        onAdd={() => handleAddItem(item)}
+                        canOversell={menu.stockPolicy !== "BLOCK"}
+                      onAdd={() => handleAddItem(item)}
                       />
                     ))}
                   </div>
@@ -409,7 +633,8 @@ export function QuickSalesScreen() {
                   <MenuItemCard
                     key={item.id}
                     item={item}
-                    onAdd={() => handleAddItem(item)}
+                    canOversell={menu.stockPolicy !== "BLOCK"}
+                      onAdd={() => handleAddItem(item)}
                   />
                 ))}
               </div>
@@ -486,8 +711,33 @@ export function QuickSalesScreen() {
                 <span>Sub Total</span>
                 <span className="font-mono text-white">{formatCurrency(subTotal)}</span>
               </div>
+              {(menu.pricing.maxDiscountBps > 0 || discountBps > 0) && (
+                <div className="flex items-center justify-between text-zinc-400">
+                  <label className="flex items-center gap-1.5">
+                    Discount
+                    <input
+                      type="number"
+                      min={0}
+                      max={menu.pricing.maxDiscountBps / 100}
+                      step={0.5}
+                      value={discountBps / 100}
+                      onChange={(e) => {
+                        const bps = Math.round(Number(e.target.value) * 100);
+                        const max = Math.max(
+                          menu.pricing.maxDiscountBps,
+                          opened?.order.discountBps ?? 0
+                        );
+                        setDiscountBps(Math.min(Math.max(bps || 0, 0), max));
+                      }}
+                      className="w-14 h-6 px-1.5 rounded border border-[#2a2a2a] bg-[#181818] text-white text-right focus:outline-none focus:border-orange-500"
+                    />
+                    %
+                  </label>
+                  <span className="font-mono text-white">-{formatCurrency(discount)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-zinc-400">
-                <span>Tax</span>
+                <span>{pricing.pricesIncludeTax ? "Tax (included)" : "Tax"}</span>
                 <span className="font-mono text-white">{formatCurrency(tax)}</span>
               </div>
               <div className="flex justify-between text-sm font-bold text-white pt-1 border-t border-[#232323]">
@@ -496,12 +746,23 @@ export function QuickSalesScreen() {
               </div>
             </div>
 
+            {shortages.length > 0 && (
+              <p role="status" className="text-xs text-amber-300">
+                Not enough in stock: {shortages.join(", ")}
+              </p>
+            )}
+            {saveError && (
+              <p role="alert" className="text-xs text-red-400">
+                {saveError}
+              </p>
+            )}
+
             {/* Bottom 2 Action Buttons (Always visible; faded and disabled if no items) */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
                 onClick={isRoomsOrder ? handlePlaceOrder : handleQuickPayCash}
-                disabled={!hasItems}
+                disabled={!hasItems || isSaving}
                 className={`py-2.5 px-3 rounded-[3px] border border-[#16a34a] flex flex-col items-center justify-center transition-all ${
                   hasItems
                     ? "bg-[#132219] hover:bg-[#183022] active:bg-[#111e16] text-[#16a34a] cursor-pointer shadow-sm opacity-100"
@@ -601,7 +862,9 @@ export function QuickSalesScreen() {
                   setCustomOrderType(orderTypeInput);
                   setCustomCustomerName(
                     customerInput.trim() ||
-                      (orderTypeInput === "Take Away"
+                      (!isDemo
+                        ? ""
+                        : orderTypeInput === "Take Away"
                         ? "Take Away Customer"
                         : orderTypeInput === "Delivery"
                         ? "Delivery Customer"
@@ -634,7 +897,7 @@ export function QuickSalesScreen() {
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => handlePrint("RECEIPT")}
                 className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer size={14} /> Print
@@ -643,8 +906,7 @@ export function QuickSalesScreen() {
                 type="button"
                 onClick={() => {
                   setQuickPaySuccess(false);
-                  setOrderItems([]);
-                  setOrderNumber((prev) => prev + 1);
+                  startNextOrder();
                 }}
                 className="flex-1 py-2 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold text-xs cursor-pointer"
               >
@@ -666,7 +928,8 @@ export function QuickSalesScreen() {
               <h3 className="text-base font-bold text-white">Order Placed Successfully!</h3>
               <p className="text-xs text-zinc-400">
                 Order #{orderNumber} for <strong className="text-white">{customerName}</strong> has been saved to{" "}
-                <span className="text-orange-400 font-semibold">{orderType}</span> and sent to kitchen.
+                <span className="text-orange-400 font-semibold">{orderType}</span>
+                {isDemo ? " and sent to kitchen." : "."}
               </p>
             </div>
             <div className="bg-[#141414] rounded-lg p-2.5 text-xs text-zinc-400 font-mono flex justify-between border border-zinc-800">
@@ -677,7 +940,7 @@ export function QuickSalesScreen() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => handlePrint("KITCHEN")}
                   className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Printer size={14} /> Print KOT
@@ -686,8 +949,7 @@ export function QuickSalesScreen() {
                   type="button"
                   onClick={() => {
                     setOrderPlacedSuccess(false);
-                    setOrderItems([]);
-                    setOrderNumber((prev) => prev + 1);
+                    startNextOrder();
                   }}
                   className="flex-1 py-2 rounded-lg bg-[#252525] hover:bg-[#303030] text-zinc-200 text-xs font-medium cursor-pointer"
                 >
@@ -698,7 +960,8 @@ export function QuickSalesScreen() {
                 type="button"
                 onClick={() => {
                   setOrderPlacedSuccess(false);
-                  router.push("/sales-room");
+                  if (onFinished) onFinished("/sales-room");
+                  else router.push("/sales-room");
                 }}
                 className="w-full py-2 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
               >
@@ -713,11 +976,27 @@ export function QuickSalesScreen() {
 }
 
 // Subcomponent: Menu Item Card matching user screenshot
-function MenuItemCard({ item, onAdd }: { item: MenuItem; onAdd: () => void }) {
+function MenuItemCard({
+  item,
+  canOversell,
+  onAdd,
+}: {
+  item: MenuItem;
+  canOversell: boolean;
+  onAdd: () => void;
+}) {
+  const isOutOfStock = item.stock !== undefined && item.stock <= 0;
+  const isUnavailable =
+    item.isAvailable === false || (isOutOfStock && !canOversell);
   return (
     <div
-      onClick={onAdd}
-      className="relative aspect-square rounded-[3px] overflow-hidden border border-[#2a2a2a] bg-[#222222] hover:border-orange-500/60 transition-all active:scale-[0.97] cursor-pointer group shadow-sm flex flex-col justify-between p-2 select-none"
+      onClick={isUnavailable ? undefined : onAdd}
+      aria-disabled={isUnavailable}
+      className={`relative aspect-square rounded-[3px] overflow-hidden border border-[#2a2a2a] bg-[#222222] transition-all group shadow-sm flex flex-col justify-between p-2 select-none ${
+        isUnavailable
+          ? "opacity-40 cursor-not-allowed"
+          : "hover:border-orange-500/60 active:scale-[0.97] cursor-pointer"
+      }`}
       style={
         item.image
           ? {
@@ -755,6 +1034,19 @@ function MenuItemCard({ item, onAdd }: { item: MenuItem; onAdd: () => void }) {
         <span className="text-[11px] sm:text-xs font-semibold text-white leading-tight line-clamp-2 drop-shadow">
           {item.name}
         </span>
+        {(item.isAvailable === false || item.stock !== undefined) && (
+          <span
+            className={`block text-[10px] font-bold ${
+              isUnavailable || isOutOfStock ? "text-amber-300" : "text-zinc-300"
+            }`}
+          >
+            {item.isAvailable === false
+              ? "Unavailable"
+              : isOutOfStock
+                ? "Out of stock"
+                : `${item.stock} left`}
+          </span>
+        )}
       </div>
     </div>
   );

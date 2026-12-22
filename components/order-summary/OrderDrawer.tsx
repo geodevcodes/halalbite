@@ -22,9 +22,11 @@ interface OrderDrawerProps {
   onClose: () => void;
   onRecall: (order: OrderSummaryRecord) => void;
   onPrint: (order: OrderSummaryRecord) => void;
-  onReprintKot: (order: OrderSummaryRecord) => void;
+  /** Left out where kitchen tickets are not available. */
+  onReprintKot?: (order: OrderSummaryRecord) => void;
   onSettle: (order: OrderSummaryRecord) => void;
-  onVoid: (order: OrderSummaryRecord) => void;
+  /** Left out where voiding is not available. */
+  onVoid?: (order: OrderSummaryRecord) => void;
 }
 
 export function OrderDrawer({
@@ -194,9 +196,19 @@ export function OrderDrawer({
                 ₦{order.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </span>
             </div>
+            {!!order.discount && (
+              <div className="flex justify-between text-neutral-400">
+                <span>Discount:</span>
+                <span className="text-neutral-200">
+                  -₦{order.discount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-neutral-400">
-              <span>Tax / VAT (0%):</span>
-              <span className="text-neutral-200">₦0.00</span>
+              <span>Tax / VAT:</span>
+              <span className="text-neutral-200">
+                ₦{order.tax.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              </span>
             </div>
             <div className="flex justify-between text-neutral-400">
               <span>Payment Tender:</span>
@@ -245,16 +257,18 @@ export function OrderDrawer({
               <span>Print</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => onReprintKot(order)}
-              className="px-2 py-2 rounded bg-[#252525] hover:bg-[#303030] text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-[#333]"
-            >
-              <ChefHat size={13} className="text-[#f59e0b]" />
-              <span>KOT</span>
-            </button>
+            {onReprintKot && (
+              <button
+                type="button"
+                onClick={() => onReprintKot(order)}
+                className="px-2 py-2 rounded bg-[#252525] hover:bg-[#303030] text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-[#333]"
+              >
+                <ChefHat size={13} className="text-[#f59e0b]" />
+                <span>KOT</span>
+              </button>
+            )}
 
-            {isRunning ? (
+            {isRunning && onVoid ? (
               <button
                 type="button"
                 onClick={() => onVoid(order)}

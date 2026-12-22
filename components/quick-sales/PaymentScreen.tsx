@@ -1,17 +1,34 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { ChevronLeft, CreditCard, Delete, CheckCircle2, Printer, RotateCcw } from "lucide-react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { ChevronLeft, CreditCard, Delete, CheckCircle2, Clock, Printer, RotateCcw } from "lucide-react";
+import type { LocalOrder, LocalPayment, PaymentMethod } from "@/lib/db/pos-db";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
+import { printOrder } from "@/lib/receipts/print";
+import { fromMinor, toMinor } from "@/lib/orders/totals";
+import { describeSaveError } from "./saveError";
 import { OrderItem } from "./types";
 
+const OTHER_METHODS = {
+  Card: "CARD",
+  Transfer: "TRANSFER",
+  "POS Terminal": "POS_TERMINAL",
+} as const satisfies Record<string, PaymentMethod>;
+
 interface PaymentScreenProps {
-  orderNumber: number;
+  orderNumber: string | number;
   orderType?: string;
   customerName?: string;
   items: OrderItem[];
   subTotal: number;
+  discount?: number;
   tax: number;
   grandTotal: number;
+  /** Saves the sale. The demo has no database and leaves this out. */
+  onPay?: (
+    method: PaymentMethod,
+    tenderedMinor: number
+  ) => Promise<{ order: LocalOrder; payment: LocalPayment | null }>;
   onBack: () => void;
   onPaymentComplete: () => void;
 }
@@ -22,8 +39,10 @@ export function PaymentScreen({
   customerName = "Cash Customer",
   items,
   subTotal,
+  discount = 0,
   tax,
   grandTotal,
+  onPay,
   onBack,
   onPaymentComplete,
 }: PaymentScreenProps) {
@@ -32,6 +51,14 @@ export function PaymentScreen({
   const [paidAmount, setPaidAmount] = useState<number>(0);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState<boolean>(false);
   const [otherMethod, setOtherMethod] = useState<"Card" | "Transfer" | "POS Terminal">("Card");
+
+  // Set once the sale is stored; everything shown afterwards comes from it
+  const [saved, setSaved] = useState<{ order: LocalOrder; payment: LocalPayment } | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const isSavingRef = useRef<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const isUnconfirmed = saved !== null && saved.payment.status !== "CONFIRMED";
+  const shownNumber = saved?.order.number ?? orderNumber;
 
   // Format currency helper
   const formatCurrency = (val: number) => {
@@ -108,13 +135,40 @@ export function PaymentScreen({
 
   // Confirm payment
   const handleConfirmPayment = useCallback(() => {
+    // What the cashier typed counts, even if OK was not pressed
+    const typed = parseFloat(tenderInput);
+    const tendered =
+      activeTab === "cash" && typed > 0 ? typed : paidAmount || grandTotal;
+
+    if (onPay) {
+      if (isSavingRef.current) return;
+      isSavingRef.current = true;
+      setIsSaving(true);
+      setError(null);
+      const method = activeTab === "cash" ? "CASH" : OTHER_METHODS[otherMethod];
+      onPay(method, toMinor(tendered))
+        .then(({ order, payment }) => {
+          if (!payment) throw new Error("The payment was not stored");
+          playBeep(1200, 0.12);
+          setPaidAmount(fromMinor(payment.tenderedMinor));
+          setSaved({ order, payment });
+          setIsSuccessModalOpen(true);
+        })
+        .catch((cause) => setError(describeSaveError(cause)))
+        .finally(() => {
+          isSavingRef.current = false;
+          setIsSaving(false);
+        });
+      return;
+    }
+
     playBeep(1200, 0.12);
     // If cashier didn't explicitly type tender, auto-tender exact amount
     if (paidAmount === 0 && grandTotal > 0) {
       setPaidAmount(grandTotal);
     }
     setIsSuccessModalOpen(true);
-  }, [paidAmount, grandTotal, playBeep]);
+  }, [tenderInput, activeTab, otherMethod, paidAmount, grandTotal, onPay, playBeep]);
 
   // Keyboard shortcut listener
   useEffect(() => {
@@ -161,7 +215,8 @@ export function PaymentScreen({
       {/* LEFT COLUMN: Order Receipt & Totals */}
       <div className="w-full md:w-[360px] lg:w-[400px] border-r border-[#242424] bg-[#121212] flex flex-col justify-between p-5 shrink-0">
         <div className="space-y-4">
-          {/* Back button */}
+          {/* Back button and connection */}
+          <div className="flex items-center justify-between">
           <button
             onClick={onBack}
             className="text-[#f97316] font-semibold text-sm flex items-center gap-1 hover:text-orange-400 transition-colors cursor-pointer"
@@ -169,11 +224,13 @@ export function PaymentScreen({
             <ChevronLeft size={18} />
             <span>Back</span>
           </button>
+          {onPay && <ConnectionIndicator align="right" />}
+          </div>
 
           {/* Order Header */}
           <div className="space-y-1">
             <h2 className="text-base font-bold text-white tracking-tight">
-              Order # #{orderNumber}
+              {orderNumber === "New" ? "New order" : `Order # #${orderNumber}`}
             </h2>
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span className="truncate max-w-[200px] text-zinc-200 font-medium">{customerName}</span>
@@ -206,6 +263,12 @@ export function PaymentScreen({
             <span>Sub Total</span>
             <span className="font-mono text-zinc-200">{formatCurrency(subTotal)}</span>
           </div>
+          {discount > 0 && (
+            <div className="flex justify-between text-zinc-400">
+              <span>Discount</span>
+              <span className="font-mono text-zinc-200">-{formatCurrency(discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-zinc-400">
             <span>Tax</span>
             <span className="font-mono text-zinc-200">{formatCurrency(tax)}</span>
@@ -233,9 +296,16 @@ export function PaymentScreen({
             )}
           </div>
 
+          {error && (
+            <p role="alert" className="text-xs text-red-400">
+              {error}
+            </p>
+          )}
+
           {/* Confirm Payment Button */}
           <button
             onClick={handleConfirmPayment}
+            disabled={isSaving}
             className="w-full mt-3 py-3 rounded-[3px] bg-[#0daa2b] hover:bg-[#0c9827] active:bg-[#0a8221] text-black font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg"
           >
             <CreditCard size={18} />
@@ -312,6 +382,11 @@ export function PaymentScreen({
               <div className="pt-2 text-xs text-zinc-400">
                 Method selected: <strong className="text-white">{otherMethod}</strong>. Click{" "}
                 <span className="text-emerald-400 font-bold">Confirm Payment</span> on the left to process.
+                {onPay && (
+                  <p className="pt-2 text-amber-300">
+                    The order will wait as not paid until this payment is confirmed.
+                  </p>
+                )}
               </div>
             </div>
           ) : (
@@ -449,18 +524,30 @@ export function PaymentScreen({
       {isSuccessModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
-              <CheckCircle2 size={32} />
+            <div
+              className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
+                isUnconfirmed
+                  ? "bg-amber-500/20 text-amber-300"
+                  : "bg-emerald-500/20 text-emerald-400"
+              }`}
+            >
+              {isUnconfirmed ? <Clock size={32} /> : <CheckCircle2 size={32} />}
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">Payment Successful!</h3>
-              <p className="text-xs text-zinc-400">Order #{orderNumber} has been closed and saved locally.</p>
+              <h3 className="text-lg font-bold text-white">
+                {isUnconfirmed ? "Payment Not Confirmed Yet" : "Payment Successful!"}
+              </h3>
+              <p className="text-xs text-zinc-400">
+                {isUnconfirmed
+                  ? `Order #${shownNumber} is saved as waiting for payment. Find it in Order Summary.`
+                  : `Order #${shownNumber} has been closed and saved locally.`}
+              </p>
             </div>
 
             <div className="bg-[#141414] rounded-lg p-3 text-xs space-y-1.5 border border-zinc-800 font-mono text-left">
               <div className="flex justify-between">
-                <span className="text-zinc-400">Paid:</span>
+                <span className="text-zinc-400">{isUnconfirmed ? "Not confirmed:" : "Paid:"}</span>
                 <span className="text-white font-bold">{formatCurrency(paidAmount)}</span>
               </div>
               <div className="flex justify-between">
@@ -479,11 +566,12 @@ export function PaymentScreen({
               <button
                 type="button"
                 onClick={() => {
-                  window.print();
+                  if (saved) void printOrder(saved.order.localId, "RECEIPT");
+                  else window.print();
                 }}
                 className="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Printer size={14} /> Print Receipt
+                <Printer size={14} /> {isUnconfirmed ? "Print Bill" : "Print Receipt"}
               </button>
               <button
                 type="button"

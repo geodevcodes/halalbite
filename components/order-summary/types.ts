@@ -1,4 +1,4 @@
-export type OrderType = "Dine In" | "Take Away" | "Delivery";
+export type OrderType = "Quick Sales" | "Dine In" | "Take Away" | "Delivery";
 export type OrderStatus = "Running" | "Settled" | "Voided";
 export type PaymentMethod = "Cash" | "Card" | "Transfer" | "Unpaid";
 
@@ -13,7 +13,7 @@ export interface OrderItem {
 
 export interface OrderSummaryRecord {
   id: string;
-  orderNumber: number;
+  orderNumber: number | string;
   time: string; // e.g. "07, Saturday 05:03 PM"
   rawTimestamp: string;
   orderType: OrderType;
@@ -25,9 +25,11 @@ export interface OrderSummaryRecord {
   status: OrderStatus;
   netAmount: number; // e.g. 11500.00
   tax: number;
+  discount?: number;
   subtotal: number;
   items: OrderItem[];
-  paymentMethod: PaymentMethod;
+  /** A method, or a note such as "Card (not confirmed)". */
+  paymentMethod: string;
   voidReason?: string;
   kotPrintedCount: number;
   receiptPrintedCount: number;

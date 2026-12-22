@@ -1,3 +1,4 @@
+import { CashierGate } from "@/components/session/CashierGate";
 import { Suspense } from "react";
 import { OrderSummaryScreen } from "@/components/order-summary/OrderSummaryScreen";
 
@@ -15,7 +16,7 @@ export default function OrderSummaryPage() {
         </div>
       }
     >
-      <OrderSummaryScreen />
+      <CashierGate><OrderSummaryScreen /></CashierGate>
     </Suspense>
   );
 }
