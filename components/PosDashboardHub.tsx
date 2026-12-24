@@ -197,16 +197,6 @@ export function PosDashboardHub({
           icon: <Printer size={26} />,
         },
         {
-          id: "taxes",
-          label: "Taxes",
-          icon: <Percent size={26} />,
-        },
-        {
-          id: "modifier-group",
-          label: "Modifier Group",
-          icon: <PlusCircle size={26} />,
-        },
-        {
           id: "price-levels",
           label: "Price Levels",
           icon: <PlusCircle size={26} />,
