@@ -14,7 +14,8 @@ import {
   togglePlated,
 } from "@/lib/kitchen/store";
 import { saveTicket, type Ticket } from "@/lib/orders/store";
-import { rangeOfDays, readLocalReport } from "@/lib/reports/local";
+import { readLocalReport } from "@/lib/reports/local";
+import { rangeOf } from "@/lib/reports/period";
 
 const HOUR = 60 * 60_000;
 const NOON = new Date(2026, 10, 7, 12).getTime();
@@ -175,7 +176,7 @@ test("the report counts paid orders on their day and lists the rest as waiting",
   await sell(db, NOON - 26 * HOUR, { lines: [line("p1", 1)] }, true);
   await sell(db, NOON - 23 * HOUR, {}, true); // yesterday, but later than now
 
-  const today = await readLocalReport(db, rangeOfDays(1, NOON));
+  const today = await readLocalReport(db, rangeOf(1, NOON));
   expect(today).toMatchObject({
     salesMinor: 400_000, orderCount: 2, previousSalesMinor: 100_000, previousOrderCount: 1,
     waitingMinor: 200_000, waitingCount: 1, cashMinor: 400_000, electronicMinor: 0, averagePrepMs: null,
@@ -185,7 +186,7 @@ test("the report counts paid orders on their day and lists the rest as waiting",
   expect(today!.points).toHaveLength(12);
   expect(today!.points[10]).toMatchObject({ amountMinor: 200_000, orderCount: 1 });
 
-  const week = await readLocalReport(db, rangeOfDays(7, NOON));
+  const week = await readLocalReport(db, rangeOf(7, NOON));
   expect(week).toMatchObject({ orderCount: 4, salesMinor: 700_000 });
   expect(week!.points).toHaveLength(7);
 });
@@ -203,7 +204,7 @@ test("a card payment nobody confirmed is never counted as a sale", async () => {
     { method: "CARD", tenderedMinor: 0 },
     NOON,
   );
-  expect(await readLocalReport(db, rangeOfDays(1, NOON + 1))).toMatchObject({
+  expect(await readLocalReport(db, rangeOf(1, NOON + 1))).toMatchObject({
     salesMinor: 0, orderCount: 0, electronicMinor: 0, waitingMinor: 100_000,
   });
 });

@@ -1,5 +1,9 @@
 import { asManager, request, signInManager } from "@/lib/catalog/api";
 import { WrongRestaurantError } from "@/lib/catalog/sync";
+import type {
+  TransactionFilter,
+  TransactionPage,
+} from "@/lib/transactions/transactions";
 import type { ReportRange, SalesReport } from "@/lib/reports/sales-report";
 import type { PosDatabase, PaymentMethod, LocalSettings } from "@/lib/db/pos-db";
 
@@ -136,6 +140,19 @@ export function createManagerApi(accessToken: string) {
     },
     salesReport: ({ from, to, days }: ReportRange) =>
       get<SalesReport>(`/reports/sales?from=${from}&to=${to}&days=${days}`),
+    /** Newest first. Pass the cursor of the previous page to continue. */
+    transactions: (
+      { from, to }: Pick<ReportRange, "from" | "to">,
+      { method, outcome, search }: TransactionFilter,
+      cursor?: string,
+    ) => {
+      const query = new URLSearchParams({ from: `${from}`, to: `${to}` });
+      if (method) query.set("method", method);
+      if (outcome) query.set("outcome", outcome);
+      if (search.trim()) query.set("search", search.trim());
+      if (cursor) query.set("cursor", cursor);
+      return get<TransactionPage>(`/payments?${query}`);
+    },
     devices: () => get<Device[]>("/devices"),
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),

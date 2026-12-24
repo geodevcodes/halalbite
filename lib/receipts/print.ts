@@ -1,12 +1,16 @@
+import type { ReactNode } from "react";
 import { db, type LocalPrintJob } from "@/lib/db/pos-db";
 import type { Receipt } from "./receipt";
 import { startPrintJob } from "./store";
 
-export interface PrintRequest {
-  receipt: Receipt;
-  /** The stored order. Left out by the demo, which stores nothing. */
-  job?: { id: number; orderId: string };
-}
+export type PrintRequest =
+  | {
+      receipt: Receipt;
+      /** The stored order. Left out by the demo, which stores nothing. */
+      job?: { id: number; orderId: string };
+    }
+  /** Any other paper, such as a report. It is not kept. */
+  | { paper: ReactNode; receipt?: undefined; job?: undefined };
 
 let print: ((request: PrintRequest) => void) | null = null;
 
@@ -18,6 +22,8 @@ export function setPrinter(printer: typeof print) {
 export function printReceipt(request: PrintRequest) {
   print?.(request);
 }
+
+export const printPaper = (paper: ReactNode) => print?.({ paper });
 
 /** Prints a stored order. Makes no request, so it works without internet. */
 export async function printOrder(

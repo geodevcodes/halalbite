@@ -16,6 +16,8 @@ const SCREENS = [
   "/order-summary",
   "/kitchen",
   "/dashboard",
+  "/transactions",
+  "/sales-report",
   "/terminal",
   "/manager",
 ];
@@ -66,6 +68,14 @@ for (const { name, width, height } of TABLETS) {
       await page.goto(`${server.url}/dashboard`);
       await expect(page.getByText("Recent Invoices")).toBeVisible();
       expect(await cutOff(page), "dashboard").toEqual([]);
+      await page.goto(`${server.url}/transactions`);
+      await page.getByRole("button", { name: /^Open order/ }).first().tap();
+      await expect(page.getByRole("button", { name: "Print receipt" })).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "transactions").toEqual([]);
+      await page.goto(`${server.url}/sales-report`);
+      await expect(page.getByRole("region", { name: "Items sold" })).toBeVisible();
+      await page.getByRole("button", { name: "Dates", exact: true }).tap();
+      expect(await cutOff(page), "sales report").toEqual([]);
     });
 
     test("the menu can be managed by touch", async ({ page, server }) => {

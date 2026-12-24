@@ -6,20 +6,13 @@ import {
   type SalesReport,
 } from "./sales-report";
 
-/** Today and the days before it, by this device's clock. */
-export function rangeOfDays(days: number, now = Date.now()): ReportRange {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - (days - 1));
-  return { from: start.getTime(), to: now, days };
-}
-
 /** This terminal's own sales. Works offline. Null if it is not connected. */
 export async function readLocalReport(
   db: PosDatabase,
   range: ReportRange,
 ): Promise<SalesReport | null> {
-  if (!(await db.terminal.get("current"))) return null;
+  const terminal = await db.terminal.get("current");
+  if (!terminal) return null;
   const { from, to, days } = range;
   const between = (start: number, end: number) =>
     db.orders.where("createdAt").between(start, end, true, false).toArray();
@@ -55,7 +48,14 @@ export async function readLocalReport(
         customerName: order.customerName,
         isPaid: order.status === "PAID",
         method: methods.get(order.localId) ?? null,
+        subtotalMinor: order.subtotalMinor,
+        discountMinor: order.discountMinor,
+        taxMinor: order.taxMinor,
         totalMinor: order.totalMinor,
+        cashierId: order.cashierId,
+        cashierName: order.cashierName,
+        deviceId: order.deviceId,
+        deviceName: terminal.deviceName,
         placedAt: order.createdAt,
         items: itemsByOrder.get(order.localId) ?? [],
         prepMs: startedAt && doneAt ? doneAt - startedAt : null,

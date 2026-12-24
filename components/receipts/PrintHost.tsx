@@ -14,6 +14,8 @@ import { ReceiptPaper } from "./ReceiptPaper";
 
 const NOTICE_MS = 15_000;
 
+type ReceiptRequest = Extract<PrintRequest, { receipt: object }>;
+
 /**
  * Prints one paper at a time through the browser, so it works with every
  * printer installed on the computer. While printing, globals.css hides the app
@@ -22,7 +24,7 @@ const NOTICE_MS = 15_000;
 export function PrintHost() {
   const [request, setRequest] = useState<PrintRequest | null>(null);
   const [notice, setNotice] = useState<{
-    request: PrintRequest;
+    request: ReceiptRequest;
     hasFailed: boolean;
   } | null>(null);
   const printed = useRef<PrintRequest | null>(null);
@@ -67,7 +69,11 @@ export function PrintHost() {
       {request &&
         createPortal(
           <div className="print-area">
-            <ReceiptPaper receipt={request.receipt} />
+            {request.receipt ? (
+              <ReceiptPaper receipt={request.receipt} />
+            ) : (
+              request.paper
+            )}
           </div>,
           document.body,
         )}
@@ -98,7 +104,7 @@ function PrintNotice({
   onAnswer,
   onClose,
 }: {
-  request: PrintRequest;
+  request: ReceiptRequest;
   hasFailed: boolean;
   onAnswer: (didPrint: boolean) => void;
   onClose: () => void;

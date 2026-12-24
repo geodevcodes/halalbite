@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db/pos-db";
 import type { ManagerApi } from "@/lib/manager/api";
-import { readLocalReport, rangeOfDays } from "./local";
-import type { SalesReport } from "./sales-report";
+import { readLocalReport } from "./local";
+import { type Period, rangeOf } from "./period";
+import type { ReportRange, SalesReport } from "./sales-report";
 
 const REFRESH_MS = 60_000;
 
@@ -13,33 +14,38 @@ const REFRESH_MS = 60_000;
  * This terminal's sales, updated with every sale and once a minute. Undefined
  * while loading, null when the terminal is not connected.
  */
-export function useLocalReport(days: number) {
+export function useLocalReport(period: Period) {
   const [tick, setTick] = useState<number>(0);
   useEffect(() => {
     const interval = setInterval(() => setTick((t) => t + 1), REFRESH_MS);
     return () => clearInterval(interval);
   }, []);
   const result = useLiveQuery(
-    async () => ({
-      days,
-      report: await readLocalReport(db, rangeOfDays(days)),
-      currency: (await db.settings.get("current"))?.currency ?? "NGN",
-    }),
-    [days, tick],
+    async () => {
+      const range = rangeOf(period);
+      return {
+        period,
+        range,
+        report: await readLocalReport(db, range),
+        currency: (await db.settings.get("current"))?.currency ?? "NGN",
+      };
+    },
+    [period, tick],
   );
   // Right after a change, the hook still returns the previous range.
-  return result?.days === days ? result : undefined;
+  return result?.period === period ? result : undefined;
 }
 
 /** All terminals' sales from the server, once a minute, for a manager. */
 export function useRestaurantReport(
   api: ManagerApi | null,
-  days: number,
+  period: Period,
   onError: (error: unknown) => void,
 ) {
   const [result, setResult] = useState<{
     api: ManagerApi;
-    days: number;
+    period: Period;
+    range: ReportRange;
     report: SalesReport;
     loadedAt: number;
   } | null>(null);
@@ -47,12 +53,13 @@ export function useRestaurantReport(
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const report = await api.salesReport(rangeOfDays(days));
-      setResult({ api, days, report, loadedAt: Date.now() });
+      const range = rangeOf(period);
+      const report = await api.salesReport(range);
+      setResult({ api, period, range, report, loadedAt: Date.now() });
     } catch (error) {
       onError(error);
     }
-  }, [api, days, onError]);
+  }, [api, period, onError]);
 
   useEffect(() => {
     // Not directly, so that nothing is set while the effect runs.
@@ -64,6 +71,6 @@ export function useRestaurantReport(
     };
   }, [load]);
 
-  const isCurrent = result?.api === api && result?.days === days;
+  const isCurrent = result?.api === api && result?.period === period;
   return { result: isCurrent ? result : null, reload: load };
 }

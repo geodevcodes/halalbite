@@ -8,6 +8,8 @@ const SCREENS = [
   "/order-summary",
   "/kitchen",
   "/dashboard",
+  "/transactions",
+  "/sales-report",
   "/terminal",
   "/manager",
 ];
@@ -169,6 +171,15 @@ test("pop-ups are readable in light mode", async ({ page, server }) => {
   await check("dashboard");
   await page.getByRole("button", { name: "All terminals" }).click();
   await check("dashboard sign-in");
+
+  await page.goto(`${server.url}/transactions`);
+  await expect(page.getByRole("button", { name: /^Open order/ }).first()).toBeVisible();
+  await check("transactions");
+  await page.getByRole("button", { name: /^Open order/ }).first().click();
+  await check("transaction details");
+  await page.goto(`${server.url}/sales-report`);
+  await expect(page.getByRole("region", { name: "Items sold" })).toBeVisible();
+  await check("sales report");
 });
 
 test("a connected terminal is readable in light mode, also offline", async ({ page, server }) => {

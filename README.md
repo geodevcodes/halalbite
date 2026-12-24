@@ -129,6 +129,13 @@ Add cashiers under **Terminal**.
 
 After the cashier PIN, **Dashboard** shows the sales of this terminal, also offline. **All terminals** needs a connection and a manager's sign-in. A sale counts once it is paid, on the day the order was made. `lib/reports/sales-report.ts` must stay equal to `src/reports/sales-report.ts` in the server.
 
+### Transactions and Sales Report
+
+Both show this terminal's own records after the cashier PIN, also offline. **All terminals** needs a connection and a manager's sign-in. One look covers at most 31 days.
+
+- **Transactions** lists payments by when they were made. Only confirmed ones are **Paid**; the rest are **Not confirmed** or **Failed**. A receipt can be printed again on the terminal that made the order. `lib/transactions/transactions.ts` filters and searches the same way as `payments.service.ts` in the server.
+- **Sales Report** uses the same figures as the Dashboard, so an order counts on the day it was made. **Print** puts it on the receipt printer.
+
 ## Tests
 
 The tests use the real backend with an empty local database, from `../halalbite-server` (or `HALALBITE_SERVER_DIR`). Run `npm run build` in both projects, then `npm run test:e2e` here. They run in your installed Chrome and take the server away for real instead of simulating it.

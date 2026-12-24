@@ -23,6 +23,8 @@ const SCREENS = [
   { path: "/kitchen", text: "to see its kitchen orders" },
   { path: "/kitchen-display", text: "to see its kitchen orders" },
   { path: "/dashboard", text: "to see its sales" },
+  { path: "/transactions", text: "to see its transactions" },
+  { path: "/sales-report", text: "to see its sales" },
   { path: "/manager", text: "Connect this terminal to a restaurant first" },
 ];
 

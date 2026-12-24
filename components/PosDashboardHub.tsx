@@ -155,6 +155,7 @@ export function PosDashboardHub({
           id: "transactions",
           label: "Transactions",
           icon: <Receipt size={26} />,
+          action: () => router.push("/transactions"),
         },
       ],
     },
@@ -165,6 +166,7 @@ export function PosDashboardHub({
           id: "sales-report",
           label: "Sales Report",
           icon: <Repeat size={26} />,
+          action: () => router.push("/sales-report"),
         },
         {
           id: "x-report",

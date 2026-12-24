@@ -397,6 +397,7 @@ export class PosDatabase extends Dexie {
       });
     this.version(5).stores({ printJobs: "++id, orderId" });
     this.version(6).stores({ kitchenOrders: "orderId", kitchenTickets: "orderId" });
+    this.version(7).stores({ payments: "localId, orderId, syncStatus, createdAt" });
   }
 }
 
