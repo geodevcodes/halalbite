@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openPos, test, unique } from "./pos";
+import { openPos, readStored, test, unique } from "./pos";
 
 // Everyday selling with a connection, and with the service worker active.
 
@@ -42,7 +42,14 @@ test("a table order can be placed from Rooms", async ({ page, server, manager })
 });
 
 test("a kitchen ticket can be completed", async ({ page, server }) => {
+  await openPos(page, server);
+  await page.getByText("Fried rice").first().click();
+  await page.getByRole("button", { name: "Quick Pay" }).click();
+  await expect(page.getByText("Cash Payment Recorded!")).toBeVisible();
+  const { orders } = await readStored(page);
   await page.goto(`${server.url}/kitchen`);
-  await page.getByRole("button", { name: /done|ready|complete/i }).last().click();
+  const ticket = page.getByRole("group", { name: `Order ${orders[0].number}`, exact: true });
+  await ticket.getByRole("button", { name: "Start" }).click();
+  await ticket.getByRole("button", { name: "Mark Done" }).click();
   await expect(page.getByText(/marked Ready & Plated!/)).toBeVisible();
 });

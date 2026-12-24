@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { CatalogSync } from "@/components/catalog/CatalogSync";
+import { KitchenSync } from "@/components/kitchen/KitchenSync";
 import { PrintHost } from "@/components/receipts/PrintHost";
 import { ConnectionMonitor } from "@/components/sync/ConnectionMonitor";
 import { SalesSync } from "@/components/sync/SalesSync";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {children}
               <CatalogSync />
               <SalesSync />
+              <KitchenSync />
               <ConnectionMonitor />
               <PrintHost />
               <PwaManager />

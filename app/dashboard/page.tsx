@@ -1,4 +1,5 @@
 import { DashboardAnalyticsScreen } from "@/components/dashboard/DashboardAnalyticsScreen";
+import { CashierGate } from "@/components/session/CashierGate";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardAnalyticsScreen />;
+  return <CashierGate><DashboardAnalyticsScreen /></CashierGate>;
 }

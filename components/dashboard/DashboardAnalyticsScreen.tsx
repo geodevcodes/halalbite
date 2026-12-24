@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,57 +13,100 @@ import {
   CreditCard,
   Banknote,
   Clock,
+  Hourglass,
   Sparkles,
   ChevronRight,
-  ShieldCheck,
 } from "lucide-react";
 import { FaMotorcycle } from "react-icons/fa6";
+import {
+  ManagerSignInForm,
+  useManagerSession,
+} from "@/components/manager/ManagerSignIn";
+import { describeError } from "@/components/manager/shared";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ApiError } from "@/lib/catalog/api";
+import { PAYMENT_METHOD_LABELS } from "@/lib/orders/labels";
+import { formatMoney } from "@/lib/receipts/receipt";
+import { useLocalReport, useRestaurantReport } from "@/lib/reports/hooks";
+import type { SalesReport } from "@/lib/reports/sales-report";
 
-type Timeframe = "today" | "week" | "month";
+const TIMEFRAMES = [
+  { days: 1, label: "Today", before: "yesterday at this time" },
+  { days: 7, label: "7 days", before: "the 7 days before" },
+  { days: 30, label: "30 days", before: "the 30 days before" },
+];
 
-interface HourlyPoint {
-  hour: number;
-  label: string;
-  sales: number;
-  orders: number;
+type Scope = "terminal" | "restaurant";
+
+const CATEGORY_COLORS = ["#ffd600", "#10b981", "#f97316", "#0ea5e9", "#a855f7"];
+const OTHER_COLOR = "#a1a1aa";
+
+const CHANNEL_COLORS: Record<string, string> = {
+  "Dine In": "#3b82f6",
+  "Take Away": "#f59e0b",
+  Delivery: "#10b981",
+  "Quick Sales": "#f97316",
+};
+
+const percent = (part: number, whole: number) =>
+  whole > 0 ? Math.round((part / whole) * 100) : 0;
+
+/** The largest categories; the rest becomes one. */
+function pickCategories({ categories }: SalesReport) {
+  const total = categories.reduce((sum, c) => sum + c.amountMinor, 0);
+  const shown = categories
+    .slice(0, CATEGORY_COLORS.length)
+    .map((category, index) => ({ ...category, color: CATEGORY_COLORS[index] }));
+  const rest = categories
+    .slice(CATEGORY_COLORS.length)
+    .reduce((sum, c) => sum + c.amountMinor, 0);
+  if (rest > 0) {
+    shown.push({ name: "All others", amountMinor: rest, color: OTHER_COLOR });
+  }
+  return {
+    total,
+    slices: shown.map((c) => ({
+      ...c,
+      share: total > 0 ? c.amountMinor / total : 0,
+    })),
+  };
 }
 
-interface CategorySale {
-  name: string;
-  amount: number;
-  color: string;
-  percentage: number;
+/** Round steps for the scale, at most five, that reach the highest value. */
+function scaleFor(highest: number, smallestStep: number) {
+  const rough = Math.max(highest / 4, smallestStep);
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find((n) => n * power >= rough)! * power;
+  const count = Math.max(1, Math.ceil(highest / step));
+  return Array.from({ length: count + 1 }, (_, index) => index * step);
 }
 
-interface TopItem {
-  id: string;
-  name: string;
-  category: string;
-  quantity: number;
-  revenue: number;
-  percentage: number;
-}
-
-interface RecentInvoice {
-  id: string;
-  orderNumber: number;
-  time: string;
-  customer: string;
-  channel: "Dine In" | "Take Away" | "Delivery";
-  channelColor: string;
-  items: string;
-  amount: number;
-  paymentMethod: "Cash" | "Card" | "Transfer";
-  status: "Paid" | "Refunded";
-}
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 export function DashboardAnalyticsScreen() {
-  const [timeframe, setTimeframe] = useState<Timeframe>("today");
-  const [metricView, setMetricView] = useState<"sales" | "orders">("sales");
-  const [hoveredPoint, setHoveredPoint] = useState<HourlyPoint | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [days, setDays] = useState<number>(1);
+  const [scope, setScope] = useState<Scope>("terminal");
+  const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const { api, message, signIn, signOut, expire } = useManagerSession();
+
+  const handleError = useCallback(
+    (cause: unknown) => {
+      if (cause instanceof ApiError && cause.status === 401) expire();
+      else setError(describeError(cause));
+    },
+    [expire],
+  );
+  const local = useLocalReport(days);
+  const restaurant = useRestaurantReport(
+    scope === "restaurant" ? api : null,
+    days,
+    handleError,
+  );
 
   // Web Audio click beep
   const playBeep = useCallback((freq = 750, duration = 0.035) => {
@@ -89,266 +132,63 @@ export function DashboardAnalyticsScreen() {
     }
   }, []);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     playBeep(900, 0.05);
+    setError(null);
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 600);
+    // This terminal's own figures are always current.
+    if (scope === "restaurant") await restaurant.reload();
+    setIsRefreshing(false);
   };
 
-  // Dynamic KPI Metrics matching Screenshot 1
-  const kpiData = useMemo(() => {
-    if (timeframe === "today") {
-      return {
-        sales: 3500.0,
-        salesChange: -94,
-        invoices: 1,
-        invoicesChange: -83,
-        dineIn: 0.0,
-        dineInShare: 0,
-        delivery: 0.0,
-        deliveryShare: 0,
-        takeaway: 3500.0,
-        takeawayShare: 100,
-        avgTicket: 3500.0,
-      };
-    } else if (timeframe === "week") {
-      return {
-        sales: 148500.0,
-        salesChange: +14.2,
-        invoices: 42,
-        invoicesChange: +9.5,
-        dineIn: 84200.0,
-        dineInShare: 57,
-        delivery: 41800.0,
-        deliveryShare: 28,
-        takeaway: 22500.0,
-        takeawayShare: 15,
-        avgTicket: 3535.7,
-      };
-    } else {
-      return {
-        sales: 642000.0,
-        salesChange: +22.8,
-        invoices: 184,
-        invoicesChange: +18.0,
-        dineIn: 365000.0,
-        dineInShare: 57,
-        delivery: 178000.0,
-        deliveryShare: 28,
-        takeaway: 99000.0,
-        takeawayShare: 15,
-        avgTicket: 3489.1,
-      };
-    }
-  }, [timeframe]);
+  const chooseScope = (next: Scope) => {
+    playBeep(700, 0.03);
+    setError(null);
+    setScope(next);
+  };
 
-  // Hourly curve points matching Screenshot curve (peaking around 14:00 at ~3500)
-  const hourlyData: HourlyPoint[] = useMemo(() => {
-    if (timeframe === "today") {
-      return [
-        { hour: 1, label: "1:00", sales: 0, orders: 0 },
-        { hour: 4, label: "4:00", sales: 0, orders: 0 },
-        { hour: 7, label: "7:00", sales: 0, orders: 0 },
-        { hour: 10, label: "10:00", sales: 50, orders: 0 },
-        { hour: 12, label: "12:00", sales: 280, orders: 0 },
-        { hour: 14, label: "14:00", sales: 3500, orders: 1 },
-        { hour: 16, label: "16:00", sales: 180, orders: 0 },
-        { hour: 19, label: "19:00", sales: 40, orders: 0 },
-        { hour: 22, label: "22:00", sales: 0, orders: 0 },
-      ];
-    } else {
-      return [
-        { hour: 1, label: "1:00", sales: 0, orders: 0 },
-        { hour: 4, label: "4:00", sales: 0, orders: 0 },
-        { hour: 7, label: "7:00", sales: 6200, orders: 3 },
-        { hour: 10, label: "10:00", sales: 18500, orders: 7 },
-        { hour: 12, label: "12:00", sales: 38200, orders: 12 },
-        { hour: 14, label: "14:00", sales: 45000, orders: 14 },
-        { hour: 16, label: "16:00", sales: 21500, orders: 8 },
-        { hour: 19, label: "19:00", sales: 28000, orders: 9 },
-        { hour: 22, label: "22:00", sales: 4200, orders: 2 },
-      ];
-    }
-  }, [timeframe]);
+  const { before } = TIMEFRAMES.find((t) => t.days === days)!;
+  const report = scope === "terminal" ? local?.report : restaurant.result?.report;
 
-  // Category sales breakdown
-  const categorySales: CategorySale[] = useMemo(() => {
-    if (timeframe === "today") {
-      return [
-        {
-          name: "Breakfast",
-          amount: 3500.0,
-          color: "#ffd600",
-          percentage: 100,
-        },
-      ];
-    } else {
-      return [
-        {
-          name: "Breakfast",
-          amount: 56200.0,
-          color: "#ffd600",
-          percentage: 38,
-        },
-        {
-          name: "Main Course",
-          amount: 42000.0,
-          color: "#10b981",
-          percentage: 28,
-        },
-        { name: "Burgers", amount: 26500.0, color: "#f97316", percentage: 18 },
-        { name: "Drinks", amount: 15400.0, color: "#0ea5e9", percentage: 10 },
-        { name: "BBQ", amount: 8400.0, color: "#a855f7", percentage: 6 },
-      ];
-    }
-  }, [timeframe]);
+  const pill = (isActive: boolean) =>
+    `px-3 py-1 rounded-[3px] transition-all cursor-pointer whitespace-nowrap ${
+      isActive
+        ? "bg-brand-deep text-white font-semibold shadow-sm"
+        : "text-zinc-400 hover:text-ink"
+    }`;
 
-  // Top selling menu items
-  const topItems: TopItem[] = [
-    {
-      id: "1",
-      name: "Jollof Rice and Chicken",
-      category: "Breakfast",
-      quantity: 1,
-      revenue: 3500.0,
-      percentage: 100,
-    },
-    {
-      id: "2",
-      name: "Fried Rice Special",
-      category: "Breakfast",
-      quantity: 0,
-      revenue: 0.0,
-      percentage: 0,
-    },
-    {
-      id: "3",
-      name: "Classic Halal Beef Burger",
-      category: "Burgers",
-      quantity: 0,
-      revenue: 0.0,
-      percentage: 0,
-    },
-    {
-      id: "4",
-      name: "Orange with Mango Mix Juice",
-      category: "Drinks",
-      quantity: 0,
-      revenue: 0.0,
-      percentage: 0,
-    },
-  ];
-
-  // Recent Invoices Feed
-  const recentInvoices: RecentInvoice[] = [
-    {
-      id: "inv-15",
-      orderNumber: 15,
-      time: "01:24 PM",
-      customer: "Cash Customer",
-      channel: "Take Away",
-      channelColor: "#f59e0b",
-      items: "1× Jollof Rice and Chicken",
-      amount: 3500.0,
-      paymentMethod: "Cash",
-      status: "Paid",
-    },
-    {
-      id: "inv-14",
-      orderNumber: 14,
-      time: "10:24 AM",
-      customer: "Table T 1",
-      channel: "Dine In",
-      channelColor: "#3b82f6",
-      items: "2× Dine-in Specials",
-      amount: 7500.0,
-      paymentMethod: "Card",
-      status: "Paid",
-    },
-    {
-      id: "inv-13",
-      orderNumber: 13,
-      time: "10:16 AM",
-      customer: "Cash Customer",
-      channel: "Take Away",
-      channelColor: "#f59e0b",
-      items: "3× Platters & Drinks",
-      amount: 18800.0,
-      paymentMethod: "Cash",
-      status: "Paid",
-    },
-    {
-      id: "inv-10",
-      orderNumber: 10,
-      time: "10:15 AM",
-      customer: "Abdullah (08133642798)",
-      channel: "Delivery",
-      channelColor: "#10b981",
-      items: "1× Burger with Chicken Chips",
-      amount: 4000.0,
-      paymentMethod: "Transfer",
-      status: "Paid",
-    },
-  ];
-
-  // SVG Area Chart Calculations
-  const chartHeight = 220;
-  const chartWidth = 620;
-  const padding = { top: 20, right: 25, bottom: 35, left: 45 };
-
-  const maxVal = Math.max(
-    4000,
-    ...hourlyData.map((d) =>
-      metricView === "sales" ? d.sales : d.orders * 3000,
-    ),
-  );
-
-  const points = hourlyData.map((d, i) => {
-    const val = metricView === "sales" ? d.sales : d.orders * 3000;
-    const x =
-      padding.left +
-      (i / (hourlyData.length - 1)) *
-        (chartWidth - padding.left - padding.right);
-    const y =
-      chartHeight -
-      padding.bottom -
-      (val / maxVal) * (chartHeight - padding.top - padding.bottom);
-    return { x, y, data: d };
-  });
-
-  // Build SVG path string with smooth bezier curves
-  const pathD = useMemo(() => {
-    if (points.length === 0) return "";
-    let d = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 0; i < points.length - 1; i++) {
-      const p0 = points[i];
-      const p1 = points[i + 1];
-      const cpX = (p0.x + p1.x) / 2;
-      d += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
-    }
-    return d;
-  }, [points]);
-
-  const areaD = useMemo(() => {
-    if (points.length === 0) return "";
-    const bottomY = chartHeight - padding.bottom;
-    const firstX = points[0].x;
-    const lastX = points[points.length - 1].x;
-    return `${pathD} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
-  }, [pathD, points, padding.bottom]);
-
-  // Donut chart path calculations
-  const donutSize = 180;
-  const strokeWidth = 26;
-  const radius = (donutSize - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
+  let content: ReactNode;
+  if (local?.report === null) {
+    content = (
+      <div className="py-24 flex flex-col items-center gap-3 text-center text-zinc-400 text-xs">
+        <p>Connect this terminal to your restaurant to see its sales.</p>
+        <Link href="/terminal" className="text-orange-400 font-semibold">
+          Connect terminal
+        </Link>
+      </div>
+    );
+  } else if (scope === "restaurant" && !api) {
+    content = <ManagerSignInForm message={message} onSignedIn={signIn} />;
+  } else if (!report || !local) {
+    content = !error && (
+      <p className="py-24 text-center text-zinc-400 text-xs">Loading sales...</p>
+    );
+  } else {
+    content = (
+      <Report
+        key={`${scope} ${days}`}
+        report={report}
+        days={days}
+        before={before}
+        currency={local.currency}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none overflow-x-hidden">
       {/* Top Header Bar */}
-      <header className="fixed top-0 left-0 right-0 h-14 bg-panel border-b border-line px-5 flex items-center justify-between z-30">
+      <header className="fixed top-0 left-0 right-0 h-14 bg-panel border-b border-line px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -360,56 +200,30 @@ export function DashboardAnalyticsScreen() {
           <div>
             <h1 className="text-base sm:text-lg font-bold text-ink tracking-tight flex items-center gap-2">
               <span>Dashboard</span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <ShieldCheck size={11} /> Offline DB Synced
-              </span>
             </h1>
           </div>
+          <ConnectionIndicator />
         </div>
 
         {/* Timeframe selector & Actions */}
         <div className="flex items-center gap-2">
           {/* Timeframe pill selector */}
           <div className="flex items-center bg-subtle border border-line-strong rounded-[4px] p-0.5 text-xs font-medium">
-            <button
-              onClick={() => {
-                playBeep(700, 0.03);
-                setTimeframe("today");
-              }}
-              className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
-                timeframe === "today"
-                  ? "bg-brand-deep text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-ink"
-              }`}
-            >
-              Today
-            </button>
-            <button
-              onClick={() => {
-                playBeep(700, 0.03);
-                setTimeframe("week");
-              }}
-              className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
-                timeframe === "week"
-                  ? "bg-brand-deep text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-ink"
-              }`}
-            >
-              Week
-            </button>
-            <button
-              onClick={() => {
-                playBeep(700, 0.03);
-                setTimeframe("month");
-              }}
-              className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
-                timeframe === "month"
-                  ? "bg-brand-deep text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-ink"
-              }`}
-            >
-              Month
-            </button>
+            {TIMEFRAMES.map((timeframe) => (
+              <button
+                key={timeframe.days}
+                type="button"
+                aria-pressed={days === timeframe.days}
+                onClick={() => {
+                  playBeep(700, 0.03);
+                  setError(null);
+                  setDays(timeframe.days);
+                }}
+                className={pill(days === timeframe.days)}
+              >
+                {timeframe.label}
+              </button>
+            ))}
           </div>
 
           <ThemeToggle className="rounded-[4px]!" />
@@ -429,8 +243,8 @@ export function DashboardAnalyticsScreen() {
           {/* Print report button */}
           <button
             onClick={() => window.print()}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-control hover:bg-control-strong text-zinc-300 hover:text-ink text-xs font-medium transition-colors cursor-pointer border border-zinc-800"
-            title="Print Daily Z-Report"
+            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-control hover:bg-control-strong text-zinc-300 hover:text-ink text-xs font-medium transition-colors cursor-pointer border border-zinc-800"
+            title="Print these figures"
           >
             <Printer size={13} />
             <span>Print Report</span>
@@ -440,7 +254,131 @@ export function DashboardAnalyticsScreen() {
 
       {/* Main Content Body */}
       <main className="flex-1 pt-[72px] pb-12 px-5 max-w-7xl w-full mx-auto space-y-5">
-        {/* ROW 1: 4 KPI Cards (Matching User's Reference Screenshot) */}
+        {local?.report !== null && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <div className="flex items-center bg-subtle border border-line-strong rounded-[4px] p-0.5 font-medium">
+              <button
+                type="button"
+                aria-pressed={scope === "terminal"}
+                onClick={() => chooseScope("terminal")}
+                className={pill(scope === "terminal")}
+              >
+                This terminal
+              </button>
+              <button
+                type="button"
+                aria-pressed={scope === "restaurant"}
+                onClick={() => chooseScope("restaurant")}
+                className={pill(scope === "restaurant")}
+              >
+                All terminals
+              </button>
+            </div>
+            <p className="text-zinc-400">
+              {scope === "terminal"
+                ? "Sales made on this terminal, sent or not."
+                : restaurant.result
+                  ? `Sales the server has received, at ${new Date(restaurant.result.loadedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
+                  : "Sales the server has received from every terminal."}
+            </p>
+            {scope === "restaurant" && api && (
+              <button
+                type="button"
+                onClick={signOut}
+                className="font-semibold text-zinc-300 hover:text-ink cursor-pointer"
+              >
+                Sign out
+              </button>
+            )}
+          </div>
+        )}
+        {error && scope === "restaurant" && api && (
+          <p role="alert" className="text-xs text-amber-300">
+            {error}
+          </p>
+        )}
+        {content}
+      </main>
+    </div>
+  );
+}
+
+function Report({
+  report,
+  days,
+  before,
+  currency,
+}: {
+  report: SalesReport;
+  days: number;
+  /** What the change is measured against. */
+  before: string;
+  currency: string;
+}) {
+  const [metricView, setMetricView] = useState<"sales" | "orders">("sales");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+
+  const money = (minor: number) => formatMoney(minor, currency);
+  const amountOf = (type: string) =>
+    report.salesByType.find((entry) => entry.type === type)?.amountMinor ?? 0;
+  const { slices, total: categoryTotal } = pickCategories(report);
+  const activeSlice = slices.find((slice) => slice.name === activeCategory);
+  const mostSold = report.topItems[0]?.quantity ?? 0;
+
+  // SVG Area Chart Calculations
+  const chartHeight = 220;
+  const chartWidth = 620;
+  const padding = { top: 20, right: 25, bottom: 35, left: 45 };
+  const plotHeight = chartHeight - padding.top - padding.bottom;
+  const plotWidth = chartWidth - padding.left - padding.right;
+
+  const isHourly = days === 1;
+  const pointLabel = (at: number) =>
+    isHourly
+      ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : new Date(at).toLocaleDateString([], { day: "numeric", month: "short" });
+  const values = report.points.map((point) =>
+    metricView === "sales" ? point.amountMinor / 100 : point.orderCount,
+  );
+  const levels = scaleFor(Math.max(0, ...values), 1);
+  const top = levels[levels.length - 1];
+  const yOf = (value: number) =>
+    chartHeight - padding.bottom - (value / top) * plotHeight;
+  // Today's line stops at the current hour.
+  const slots = isHourly ? 24 : Math.max(report.points.length, 2);
+  const points = report.points.map((data, index) => ({
+    x: padding.left + (index / (slots - 1)) * plotWidth,
+    y: yOf(values[index]),
+    data,
+  }));
+  const hovered = hoveredIndex === null ? undefined : points[hoveredIndex];
+  const labelEvery = Math.ceil(slots / 10);
+  const busiest = report.points.reduce(
+    (best, point) => (point.amountMinor > best.amountMinor ? point : best),
+    report.points[0],
+  );
+
+  // Build SVG path string with smooth bezier curves
+  let pathD = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const cpX = (p0.x + p1.x) / 2;
+    pathD += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
+  }
+  const bottomY = chartHeight - padding.bottom;
+  const areaD = `${pathD} L ${points[points.length - 1].x} ${bottomY} L ${points[0].x} ${bottomY} Z`;
+
+  // Donut chart path calculations
+  const donutSize = 180;
+  const strokeWidth = 26;
+  const radius = (donutSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <div className="space-y-5">
+        {/* ROW 1: 4 KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* Card 1: Sales */}
           <div className="p-4 rounded-xl bg-card border border-line-strong hover:border-orange-500/40 transition-all flex flex-col justify-between shadow-sm group">
@@ -448,27 +386,18 @@ export function DashboardAnalyticsScreen() {
               <span className="text-sm font-bold text-ink group-hover:text-orange-400 transition-colors">
                 Sales
               </span>
-              <span
-                className={`text-xs font-semibold flex items-center gap-0.5 ${
-                  kpiData.salesChange >= 0
-                    ? "text-emerald-400"
-                    : "text-rose-500"
-                }`}
-              >
-                {kpiData.salesChange >= 0 ? (
-                  <TrendingUp size={12} />
-                ) : (
-                  <TrendingDown size={12} />
-                )}
-                <span>{Math.abs(kpiData.salesChange)}%</span>
-              </span>
+              <Trend
+                now={report.salesMinor}
+                previous={report.previousSalesMinor}
+                before={before}
+              />
             </div>
             <div className="flex items-center gap-3 mt-3">
               <div className="w-10 h-10 rounded-full bg-[#ff9800] text-black flex items-center justify-center shrink-0 shadow-md">
                 <ShoppingCart size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
-                {kpiData.sales.toFixed(2)}
+              <div className="text-base sm:text-xl font-bold font-mono text-ink tracking-tight break-words min-w-0">
+                {money(report.salesMinor)}
               </div>
             </div>
           </div>
@@ -479,27 +408,18 @@ export function DashboardAnalyticsScreen() {
               <span className="text-sm font-bold text-ink group-hover:text-red-400 transition-colors">
                 Invoices
               </span>
-              <span
-                className={`text-xs font-semibold flex items-center gap-0.5 ${
-                  kpiData.invoicesChange >= 0
-                    ? "text-emerald-400"
-                    : "text-rose-500"
-                }`}
-              >
-                {kpiData.invoicesChange >= 0 ? (
-                  <TrendingUp size={12} />
-                ) : (
-                  <TrendingDown size={12} />
-                )}
-                <span>{Math.abs(kpiData.invoicesChange)}%</span>
-              </span>
+              <Trend
+                now={report.orderCount}
+                previous={report.previousOrderCount}
+                before={before}
+              />
             </div>
             <div className="flex items-center gap-3 mt-3">
               <div className="w-10 h-10 rounded-full bg-[#f44336] text-white flex items-center justify-center shrink-0 shadow-md">
                 <FileText size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
-                {kpiData.invoices}
+              <div className="text-base sm:text-xl font-bold font-mono text-ink tracking-tight break-words min-w-0">
+                {report.orderCount}
               </div>
             </div>
           </div>
@@ -511,15 +431,15 @@ export function DashboardAnalyticsScreen() {
                 Dine In
               </span>
               <span className="text-xs font-semibold text-zinc-400">
-                {kpiData.dineInShare > 0 ? `${kpiData.dineInShare}%` : "0%"}
+                {percent(amountOf("Dine In"), report.salesMinor)}%
               </span>
             </div>
             <div className="flex items-center gap-3 mt-3">
               <div className="w-10 h-10 rounded-full bg-[#2196f3] text-white flex items-center justify-center shrink-0 shadow-md">
                 <Utensils size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
-                {kpiData.dineIn.toFixed(2)}
+              <div className="text-base sm:text-xl font-bold font-mono text-ink tracking-tight break-words min-w-0">
+                {money(amountOf("Dine In"))}
               </div>
             </div>
           </div>
@@ -531,15 +451,15 @@ export function DashboardAnalyticsScreen() {
                 Delivery
               </span>
               <span className="text-xs font-semibold text-zinc-400">
-                {kpiData.deliveryShare > 0 ? `${kpiData.deliveryShare}%` : "0%"}
+                {percent(amountOf("Delivery"), report.salesMinor)}%
               </span>
             </div>
             <div className="flex items-center gap-3 mt-3">
               <div className="w-10 h-10 rounded-full bg-[#4caf50] text-white flex items-center justify-center shrink-0 shadow-md">
                 <FaMotorcycle size={18} />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
-                {kpiData.delivery.toFixed(2)}
+              <div className="text-base sm:text-xl font-bold font-mono text-ink tracking-tight break-words min-w-0">
+                {money(amountOf("Delivery"))}
               </div>
             </div>
           </div>
@@ -556,7 +476,9 @@ export function DashboardAnalyticsScreen() {
                   Sales
                 </h3>
                 <p className="text-[11px] text-zinc-400">
-                  Hourly revenue velocity • Peak rush at 14:00
+                  {isHourly ? "Paid orders per hour" : "Paid orders per day"}
+                  {busiest.amountMinor > 0 &&
+                    ` • Busiest: ${pointLabel(busiest.at)}`}
                 </p>
               </div>
 
@@ -623,13 +545,9 @@ export function DashboardAnalyticsScreen() {
                 </defs>
 
                 {/* Horizontal gridlines */}
-                {[0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000].map(
+                {levels.map(
                   (level) => {
-                    const y =
-                      chartHeight -
-                      padding.bottom -
-                      (level / 4000) *
-                        (chartHeight - padding.top - padding.bottom);
+                    const y = yOf(level);
                     return (
                       <g key={level}>
                         <line
@@ -649,7 +567,7 @@ export function DashboardAnalyticsScreen() {
                           textAnchor="end"
                           fontFamily="monospace"
                         >
-                          {level}
+                          {compact.format(level)}
                         </text>
                       </g>
                     );
@@ -673,8 +591,8 @@ export function DashboardAnalyticsScreen() {
                 {/* Data points & X-axis labels */}
                 {points.map((pt, i) => (
                   <g key={i}>
-                    {/* X-axis hour tick */}
-                    <text
+                    {/* X-axis tick */}
+                    {i % labelEvery === 0 && <text
                       x={pt.x}
                       y={chartHeight - 10}
                       fill="var(--color-neutral-500)"
@@ -682,56 +600,51 @@ export function DashboardAnalyticsScreen() {
                       textAnchor="middle"
                       fontFamily="monospace"
                     >
-                      {pt.data.hour}
-                    </text>
+                      {isHourly
+                        ? new Date(pt.data.at).getHours()
+                        : pointLabel(pt.data.at)}
+                    </text>}
 
                     {/* Circular Interactive Point */}
                     <circle
                       cx={pt.x}
                       cy={pt.y}
                       r={
-                        hoveredPoint?.hour === pt.data.hour
+                        hoveredIndex === i
                           ? 5
-                          : pt.data.sales > 0
+                          : pt.data.orderCount > 0
                             ? 3.5
                             : 2
                       }
                       className="transition-all cursor-pointer"
-                      fill={pt.data.sales > 0 ? "#ff9800" : "var(--line-bold)"}
+                      fill={pt.data.orderCount > 0 ? "#ff9800" : "var(--line-bold)"}
                       stroke="var(--card)"
                       strokeWidth="1.5"
-                      onMouseEnter={() => setHoveredPoint(pt.data)}
-                      onMouseLeave={() => setHoveredPoint(null)}
+                      onClick={() => setHoveredIndex(i)}
+                      onMouseEnter={() => setHoveredIndex(i)}
+                      onMouseLeave={() => setHoveredIndex(null)}
                     />
                   </g>
                 ))}
               </svg>
 
               {/* Hover Tooltip */}
-              {hoveredPoint && (
+              {hovered && (
                 <div
-                  className="absolute z-20 bg-panel border border-orange-500/50 text-ink p-2 rounded-lg text-xs shadow-xl pointer-events-none transform -translate-x-1/2 -translate-y-full"
+                  className="absolute z-20 bg-panel border border-orange-500/50 text-ink p-2 rounded-lg text-xs shadow-xl pointer-events-none transform -translate-x-1/2 -translate-y-full whitespace-nowrap"
                   style={{
-                    left: `${
-                      ((hourlyData.findIndex(
-                        (h) => h.hour === hoveredPoint.hour,
-                      ) /
-                        (hourlyData.length - 1)) *
-                        (chartWidth - padding.left - padding.right) +
-                        padding.left) /
-                      (chartWidth / 100)
-                    }%`,
+                    left: `${(hovered.x / chartWidth) * 100}%`,
                     top: "30%",
                   }}
                 >
                   <div className="font-bold text-orange-400">
-                    {hoveredPoint.label}
+                    {pointLabel(hovered.data.at)}
                   </div>
                   <div className="font-mono text-ink">
-                    ₦{hoveredPoint.sales.toFixed(2)}
+                    {money(hovered.data.amountMinor)}
                   </div>
                   <div className="text-[10px] text-zinc-400">
-                    {hoveredPoint.orders} order(s)
+                    {hovered.data.orderCount} order(s)
                   </div>
                 </div>
               )}
@@ -742,10 +655,10 @@ export function DashboardAnalyticsScreen() {
           <div className="lg:col-span-4 p-5 rounded-xl bg-card border border-line-strong flex flex-col justify-between shadow-sm">
             <div>
               <h3 className="text-sm font-bold text-ink tracking-tight">
-                Total Sales
+                Sales by Category
               </h3>
               <p className="text-[11px] text-zinc-400">
-                Category revenue breakdown
+                Menu prices, before discounts and tax
               </p>
             </div>
 
@@ -768,14 +681,14 @@ export function DashboardAnalyticsScreen() {
                   />
 
                   {/* Slices */}
-                  {categorySales.map((cat, i) => {
+                  {slices.map((cat, i) => {
                     const strokeDasharray = `${
-                      (cat.percentage / 100) * circumference
+                      cat.share * circumference
                     } ${circumference}`;
-                    const strokeDashoffset = -categorySales
+                    const strokeDashoffset = -slices
                       .slice(0, i)
                       .reduce(
-                        (sum, c) => sum + (c.percentage / 100) * circumference,
+                        (sum, c) => sum + c.share * circumference,
                         0,
                       );
 
@@ -790,7 +703,6 @@ export function DashboardAnalyticsScreen() {
                         strokeWidth={strokeWidth}
                         strokeDasharray={strokeDasharray}
                         strokeDashoffset={strokeDashoffset}
-                        strokeLinecap="round"
                         className="transition-all duration-300 cursor-pointer hover:opacity-90"
                         onMouseEnter={() => setActiveCategory(cat.name)}
                         onMouseLeave={() => setActiveCategory(null)}
@@ -799,21 +711,24 @@ export function DashboardAnalyticsScreen() {
                   })}
                 </svg>
 
-                {/* Donut Cutout Center Text matching Screenshot */}
+                {/* Donut Cutout Center Text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
                   <span className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
-                    {kpiData.sales.toFixed(2)}
+                    {money(activeSlice?.amountMinor ?? categoryTotal)}
                   </span>
                   <span className="text-[10px] text-zinc-400 mt-0.5">
-                    {activeCategory || "3500"}
+                    {activeSlice?.name ?? "All categories"}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Category Legend matching Screenshot */}
+            {/* Category Legend */}
             <div className="pt-2 border-t border-line space-y-1.5">
-              {categorySales.map((cat) => (
+              {slices.length === 0 && (
+                <p className="text-xs text-zinc-400">No sales in this time.</p>
+              )}
+              {slices.map((cat) => (
                 <div
                   key={cat.name}
                   className="flex items-center justify-between text-xs cursor-pointer hover:text-ink transition-colors"
@@ -831,9 +746,9 @@ export function DashboardAnalyticsScreen() {
                   </div>
                   <div className="font-mono text-zinc-400">
                     <span className="text-ink font-semibold mr-1.5">
-                      ₦{cat.amount.toFixed(2)}
+                      {money(cat.amountMinor)}
                     </span>
-                    <span>({cat.percentage}%)</span>
+                    <span>({Math.round(cat.share * 100)}%)</span>
                   </div>
                 </div>
               ))}
@@ -856,8 +771,11 @@ export function DashboardAnalyticsScreen() {
             </div>
 
             <div className="space-y-3 pt-1">
-              {topItems.map((item, idx) => (
-                <div key={item.id} className="space-y-1 text-xs">
+              {report.topItems.length === 0 && (
+                <p className="text-xs text-zinc-400">No sales in this time.</p>
+              )}
+              {report.topItems.map((item, idx) => (
+                <div key={idx} className="space-y-1 text-xs">
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2 truncate">
                       <span className="w-5 h-5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px] flex items-center justify-center shrink-0">
@@ -866,16 +784,19 @@ export function DashboardAnalyticsScreen() {
                       <span className="font-medium text-ink truncate">
                         {item.name}
                       </span>
+                      <span className="text-zinc-400 shrink-0">
+                        × {item.quantity}
+                      </span>
                     </div>
                     <span className="font-mono font-bold text-zinc-200 shrink-0 ml-2">
-                      ₦{item.revenue.toFixed(2)}
+                      {money(item.amountMinor)}
                     </span>
                   </div>
                   {/* Progress Bar */}
                   <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
-                      style={{ width: `${item.percentage}%` }}
+                      style={{ width: `${percent(item.quantity, mostSold)}%` }}
                     />
                   </div>
                 </div>
@@ -891,14 +812,14 @@ export function DashboardAnalyticsScreen() {
                   Recent Invoices
                 </h3>
                 <p className="text-[11px] text-zinc-400">
-                  Real-time cashier settlement log
+                  The latest paid orders
                 </p>
               </div>
               <Link
-                href="/sales-room"
+                href="/order-summary"
                 className="text-xs text-orange-400 hover:text-orange-300 font-medium flex items-center gap-0.5"
               >
-                <span>View Rooms</span>
+                <span>Order Summary</span>
                 <ChevronRight size={14} />
               </Link>
             </div>
@@ -915,37 +836,51 @@ export function DashboardAnalyticsScreen() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {recentInvoices.map((inv) => (
+                  {report.recent.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-2.5 text-zinc-400">
+                        No sales in this time.
+                      </td>
+                    </tr>
+                  )}
+                  {report.recent.map((inv) => (
                     <tr
                       key={inv.id}
                       className="hover:bg-zinc-800/30 transition-colors"
                     >
                       <td className="py-2.5 font-bold font-mono text-ink">
-                        #{inv.orderNumber}
+                        #{inv.number}
                         <div className="text-[10px] text-zinc-500 font-normal">
-                          {inv.time}
+                          {new Date(inv.placedAt).toLocaleString([], {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </div>
                       </td>
                       <td className="py-2.5">
                         <span
                           className="px-2 py-0.5 rounded text-[10px] font-semibold border"
                           style={{
-                            backgroundColor: `${inv.channelColor}15`,
-                            color: `color-mix(in srgb, ${inv.channelColor} var(--accent-text-mix), black)`,
-                            borderColor: `${inv.channelColor}30`,
+                            backgroundColor: `${CHANNEL_COLORS[inv.type] ?? OTHER_COLOR}15`,
+                            color: `color-mix(in srgb, ${CHANNEL_COLORS[inv.type] ?? OTHER_COLOR} var(--accent-text-mix), black)`,
+                            borderColor: `${CHANNEL_COLORS[inv.type] ?? OTHER_COLOR}30`,
                           }}
                         >
-                          {inv.channel}
+                          {inv.type}
                         </span>
                       </td>
                       <td className="py-2.5 text-zinc-300 truncate max-w-[120px]">
-                        {inv.customer}
+                        {inv.tableName
+                          ? `Table ${inv.tableName}`
+                          : inv.customerName || "Walk-in"}
                       </td>
                       <td className="py-2.5 text-zinc-400 font-medium">
-                        {inv.paymentMethod}
+                        {PAYMENT_METHOD_LABELS[inv.method]}
                       </td>
                       <td className="py-2.5 font-mono font-bold text-right text-emerald-400">
-                        ₦{inv.amount.toFixed(2)}
+                        {money(inv.totalMinor)}
                       </td>
                     </tr>
                   ))}
@@ -957,15 +892,15 @@ export function DashboardAnalyticsScreen() {
 
         {/* ROW 4: Shift Balancing & POS Register Status Bar */}
         <div className="p-4 rounded-xl bg-gradient-to-r from-raised via-card to-card border border-line-strong flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-center gap-2">
               <Banknote size={15} className="text-amber-400" />
               <div>
                 <span className="text-[10px] text-zinc-400 block leading-tight">
-                  Cash Drawer Float
+                  Paid in Cash
                 </span>
                 <span className="font-mono font-bold text-ink">
-                  ₦35,000.00
+                  {money(report.cashMinor)}
                 </span>
               </div>
             </div>
@@ -974,10 +909,22 @@ export function DashboardAnalyticsScreen() {
               <CreditCard size={15} className="text-blue-400" />
               <div>
                 <span className="text-[10px] text-zinc-400 block leading-tight">
-                  Electronic Payments
+                  Card and Transfer, Confirmed
                 </span>
                 <span className="font-mono font-bold text-ink">
-                  ₦11,500.00
+                  {money(report.electronicMinor)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Hourglass size={15} className="text-rose-400" />
+              <div>
+                <span className="text-[10px] text-zinc-400 block leading-tight">
+                  Not Paid or Not Confirmed ({report.waitingCount})
+                </span>
+                <span className="font-mono font-bold text-ink">
+                  {money(report.waitingMinor)}
                 </span>
               </div>
             </div>
@@ -988,7 +935,11 @@ export function DashboardAnalyticsScreen() {
                 <span className="text-[10px] text-zinc-400 block leading-tight">
                   Avg Kitchen Prep
                 </span>
-                <span className="font-mono font-bold text-ink">9 mins</span>
+                <span className="font-mono font-bold text-ink">
+                  {report.averagePrepMs === null
+                    ? "Not measured yet"
+                    : `${Math.max(1, Math.round(report.averagePrepMs / 60_000))} mins`}
+                </span>
               </div>
             </div>
           </div>
@@ -1003,7 +954,32 @@ export function DashboardAnalyticsScreen() {
             </Link>
           </div>
         </div>
-      </main>
     </div>
+  );
+}
+
+/** The change since the time before. Shows nothing without a comparison. */
+function Trend({
+  now,
+  previous,
+  before,
+}: {
+  now: number;
+  previous: number;
+  before: string;
+}) {
+  if (previous === 0) return null;
+  const change = Math.round(((now - previous) / previous) * 100);
+  const isUp = change >= 0;
+  return (
+    <span
+      title={`Compared with ${before}`}
+      className={`text-xs font-semibold flex items-center gap-0.5 ${
+        isUp ? "text-emerald-400" : "text-rose-500"
+      }`}
+    >
+      {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+      <span>{Math.abs(change)}%</span>
+    </span>
   );
 }

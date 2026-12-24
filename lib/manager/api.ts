@@ -1,5 +1,6 @@
 import { asManager, request, signInManager } from "@/lib/catalog/api";
 import { WrongRestaurantError } from "@/lib/catalog/sync";
+import type { ReportRange, SalesReport } from "@/lib/reports/sales-report";
 import type { PosDatabase, PaymentMethod, LocalSettings } from "@/lib/db/pos-db";
 
 export interface FlaggedSale {
@@ -133,6 +134,8 @@ export function createManagerApi(accessToken: string) {
         UPLOAD_TIMEOUT_MS,
       );
     },
+    salesReport: ({ from, to, days }: ReportRange) =>
+      get<SalesReport>(`/reports/sales?from=${from}&to=${to}&days=${days}`),
     devices: () => get<Device[]>("/devices"),
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),

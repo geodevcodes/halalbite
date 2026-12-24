@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,12 +23,40 @@ import {
   ShoppingBag,
 } from "lucide-react";
 
-import {
-  KitchenTicket,
-  KitchenStation,
-} from "./types";
-import { INITIAL_KITCHEN_TICKETS } from "./mockKitchenTickets";
+import { ReceiptPaper } from "@/components/receipts/ReceiptPaper";
+import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useTerminal } from "@/lib/catalog/hooks";
+import { db } from "@/lib/db/pos-db";
+import { useKitchen, useKitchenSync } from "@/lib/kitchen/hooks";
+import { syncKitchen, type KitchenSyncResult } from "@/lib/kitchen/run";
+import {
+  finishTicket,
+  recallTicket,
+  startCooking,
+  togglePlated,
+  type KitchenItem,
+  type KitchenTicket,
+} from "@/lib/kitchen/store";
+import { printOrder, printReceipt } from "@/lib/receipts/print";
+import { buildKitchenPaper } from "@/lib/receipts/receipt";
+
+const ALL_CATEGORIES = "All categories";
+const LATE_AFTER_MINUTES = 15;
+
+const REFRESH_RESULTS: Record<KitchenSyncResult, string> = {
+  synced: "Orders from all terminals are up to date",
+  offline: "No connection. Showing the orders stored on this device",
+  revoked: "This terminal was disconnected. A manager has to reconnect it",
+  "not-registered": "Connect this terminal first",
+  error: "The orders could not be updated. Please try again",
+};
+
+const formatWait = (minutes: number) =>
+  minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+const formatTime = (time: number) =>
+  new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // External clock store for live elapsed time updates (cached to avoid infinite render loop)
 let currentClock = 0;
@@ -65,9 +93,37 @@ function getClockServerSnapshot() {
 }
 
 export function KitchenDisplayScreen() {
-  const [tickets, setTickets] = useState<KitchenTicket[]>(INITIAL_KITCHEN_TICKETS);
+  const kitchen = useKitchen();
+  useKitchenSync();
+
+  if (kitchen === undefined) {
+    return (
+      <div className="h-dvh w-full bg-page flex items-center justify-center text-zinc-500 text-xs">
+        Loading kitchen orders...
+      </div>
+    );
+  }
+  if (kitchen === "not-connected") {
+    return (
+      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-400 text-xs">
+        <ThemeToggle className="absolute! top-3 right-3" />
+        <p>Connect this terminal to your restaurant to see its kitchen orders.</p>
+        <Link href="/terminal" className="text-orange-400 font-semibold">
+          Connect terminal
+        </Link>
+        <Link href="/" className="text-zinc-300 font-semibold">
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
+  return <KitchenBoard tickets={kitchen} />;
+}
+
+function KitchenBoard({ tickets }: { tickets: KitchenTicket[] }) {
+  const restaurantName = useTerminal()?.registration?.restaurantName ?? "";
   const [activeTab, setActiveTab] = useState<"open" | "completed">("open");
-  const [selectedStation, setSelectedStation] = useState<KitchenStation>("All Stations");
+  const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORIES);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -168,39 +224,56 @@ export function KitchenDisplayScreen() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
-  // Filter open vs completed
+  // Oldest first while open, newest first once completed
   const openTickets = useMemo(() => {
-    return tickets.filter((t) => t.status === "queued" || t.status === "cooking");
+    return tickets.filter((t) => t.status !== "completed");
   }, [tickets]);
 
   const completedTickets = useMemo(() => {
-    return tickets.filter((t) => t.status === "completed");
+    return tickets.filter((t) => t.status === "completed").reverse();
   }, [tickets]);
+
+  // Ring for orders that were not waiting before, but not for the first ones.
+  const knownOrders = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const waiting = openTickets.filter((t) => t.status === "queued");
+    const known = knownOrders.current;
+    if (known && waiting.some((t) => !known.has(t.orderId))) {
+      playKitchenBell("done");
+    }
+    knownOrders.current = new Set(waiting.map((t) => t.orderId));
+  }, [openTickets, playKitchenBell]);
+
+  const categories = useMemo(() => {
+    const names = tickets.flatMap((t) => t.items.flatMap((i) => i.category ?? []));
+    // The chosen one stays, even after its last order is gone.
+    names.push(selectedCategory);
+    return [...new Set(names)].filter((name) => name !== ALL_CATEGORIES).sort();
+  }, [tickets, selectedCategory]);
 
   // Visible tickets according to tab, station, and search
   const visibleTickets = useMemo(() => {
     const list = activeTab === "open" ? openTickets : completedTickets;
     return list.filter((t) => {
-      // Station filter
-      if (selectedStation !== "All Stations") {
-        const hasStationItem = t.items.some((i) => i.station === selectedStation);
-        if (!hasStationItem) return false;
+      // Category filter
+      if (selectedCategory !== ALL_CATEGORIES) {
+        if (!t.items.some((i) => i.category === selectedCategory)) return false;
       }
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchesOrder = String(t.orderNumber).includes(q);
-        const matchesTable = t.roomTable?.toLowerCase().includes(q) ?? false;
-        const matchesType = t.orderType.toLowerCase().includes(q);
+        const matchesOrder = t.order.number.includes(q);
+        const matchesTable = t.order.tableName?.toLowerCase().includes(q) ?? false;
+        const matchesType = t.order.type.toLowerCase().includes(q);
         const matchesItem = t.items.some((i) => i.name.toLowerCase().includes(q));
-        const matchesCustomer = t.customerName?.toLowerCase().includes(q) ?? false;
+        const matchesCustomer = t.order.customerName.toLowerCase().includes(q);
         if (!matchesOrder && !matchesTable && !matchesType && !matchesItem && !matchesCustomer) {
           return false;
         }
       }
       return true;
     });
-  }, [activeTab, openTickets, completedTickets, selectedStation, searchQuery]);
+  }, [activeTab, openTickets, completedTickets, selectedCategory, searchQuery]);
 
   // Counts
   const counts = useMemo(() => {
@@ -212,86 +285,51 @@ export function KitchenDisplayScreen() {
     };
   }, [openTickets, completedTickets]);
 
-  // Actions
-  const handleStartCooking = (ticketId: string, orderNum: number) => {
+  // Actions. Each is saved on this device first, and sent afterwards.
+  const save = async (step: Promise<void>, message?: string) => {
+    try {
+      await step;
+      if (message) showToast(message);
+      void syncKitchen();
+    } catch (error) {
+      console.error("The kitchen ticket could not be saved:", error);
+      showToast("That could not be saved on this device. Please try again");
+    }
+  };
+
+  const handleStartCooking = ({ orderId, order }: KitchenTicket) => {
     playKitchenBell("start");
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            status: "cooking",
-            startedAt: Date.now(),
-          };
-        }
-        return t;
-      })
-    );
-    showToast(`Order #${orderNum} cooking started!`);
+    void save(startCooking(db, orderId), `Order #${order.number} cooking started!`);
   };
 
-  const handleMarkDone = (ticketId: string, orderNum: number) => {
+  const handleMarkDone = (ticket: KitchenTicket) => {
     playKitchenBell("done");
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            status: "completed",
-            completedAt: Date.now(),
-            items: t.items.map((i) => ({ ...i, isReady: true })),
-          };
-        }
-        return t;
-      })
-    );
-    showToast(`Order #${orderNum} marked Ready & Plated!`);
+    void save(finishTicket(db, ticket), `Order #${ticket.order.number} marked Ready & Plated!`);
   };
 
-  const handleRecallToKitchen = (ticketId: string, orderNum: number) => {
+  const handleRecallToKitchen = ({ orderId, order }: KitchenTicket) => {
     playKitchenBell("chime");
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            status: "cooking",
-            completedAt: undefined,
-          };
-        }
-        return t;
-      })
-    );
-    showToast(`Order #${orderNum} recalled back to Kitchen!`);
+    void save(recallTicket(db, orderId), `Order #${order.number} recalled back to Kitchen!`);
   };
 
-  const handleToggleItemReady = (ticketId: string, itemId: string) => {
+  const handleToggleItemReady = (ticket: KitchenTicket, item: KitchenItem) => {
     playKitchenBell("chime");
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            items: t.items.map((it) => {
-              if (it.id === itemId) {
-                return { ...it, isReady: !it.isReady };
-              }
-              return it;
-            }),
-          };
-        }
-        return t;
-      })
-    );
+    void save(togglePlated(db, ticket, item));
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
     playKitchenBell("chime");
-    setTimeout(() => {
-      setIsRefreshing(false);
-      showToast("Kitchen tickets updated from POS");
-    }, 500);
+    showToast(REFRESH_RESULTS[await syncKitchen()]);
+    setIsRefreshing(false);
+  };
+
+  const handlePrint = ({ orderId, order }: KitchenTicket) => {
+    void db.orders.get(orderId).then((own) => {
+      // Only this terminal's own orders have a record of what was printed.
+      if (own) return printOrder(orderId, "KITCHEN");
+      printReceipt({ receipt: buildKitchenPaper(order, restaurantName) });
+    });
   };
 
   // Helper to calculate elapsed minutes
@@ -319,14 +357,15 @@ export function KitchenDisplayScreen() {
               Kitchen Display
             </h1>
             <span className="hidden lg:inline text-[11px] text-success font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
-              HalalBite KDS
+              {restaurantName}
             </span>
+            <ConnectionIndicator />
           </div>
         </div>
 
         {/* Right Header Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Open (6) Pill Button (Green when active) */}
+          {/* Open Pill Button (Green when active) */}
           <button
             type="button"
             onClick={() => {
@@ -343,7 +382,7 @@ export function KitchenDisplayScreen() {
             <span>({counts.open})</span>
           </button>
 
-          {/* Completed (2) Pill Button */}
+          {/* Completed Pill Button */}
           <button
             type="button"
             onClick={() => {
@@ -360,20 +399,22 @@ export function KitchenDisplayScreen() {
             <span>({counts.completed})</span>
           </button>
 
-          {/* All Stations Dropdown */}
+          {/* Category Dropdown */}
           <div className="relative">
             <select
-              value={selectedStation}
+              aria-label="Category"
+              value={selectedCategory}
               onChange={(e) => {
                 playKitchenBell("chime");
-                setSelectedStation(e.target.value as KitchenStation);
+                setSelectedCategory(e.target.value);
               }}
               className="bg-raised text-ink px-2.5 py-1.5 rounded-[4px] border border-line-bold text-xs font-medium cursor-pointer focus:outline-none focus:border-brand-deep"
             >
-              <option value="All Stations">All Stations</option>
-              <option value="Kitchen Main (Hot Food)">Kitchen Main (Hot Food)</option>
-              <option value="Grill & BBQ">Grill & BBQ</option>
-              <option value="Dessert & Drinks">Dessert & Drinks</option>
+              {[ALL_CATEGORIES, ...categories].map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -438,7 +479,7 @@ export function KitchenDisplayScreen() {
           <div className="flex items-center gap-1.5 text-neutral-400">
             <Clock size={12} className="text-amber-400" />
             <span>Target Prep:</span>
-            <strong className="text-success">≤ 15 mins</strong>
+            <strong className="text-success">≤ {LATE_AFTER_MINUTES} mins</strong>
           </div>
         </div>
 
@@ -466,12 +507,16 @@ export function KitchenDisplayScreen() {
               const isCooking = ticket.status === "cooking";
               const isCompleted = ticket.status === "completed";
               const isQueued = ticket.status === "queued";
-              const elapsedMins = getElapsedMinutes(ticket.createdAt);
-              const isLate = elapsedMins > 15;
+              const elapsedMins = getElapsedMinutes(ticket.waitingSince);
+              const { order } = ticket;
+              const timeString = formatTime(order.placedAt);
+              const isLate = elapsedMins > LATE_AFTER_MINUTES;
 
               return (
                 <div
-                  key={ticket.id}
+                  key={ticket.orderId}
+                  role="group"
+                  aria-label={`Order ${order.number}`}
                   className={`flex flex-col rounded-lg overflow-hidden border shadow-lg transition-all duration-150 ${
                     isCooking
                       ? "border-[#ff7800]/50 ring-1 ring-[#ff7800]/30 bg-card"
@@ -493,13 +538,13 @@ export function KitchenDisplayScreen() {
                     {/* Top Row: Order Title & Red Time Pill + Icon */}
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-sm sm:text-base tracking-tight leading-none">
-                        Order #{ticket.orderNumber}
+                        Order #{order.number}
                       </span>
 
                       <div className="flex items-center gap-1.5">
-                        {/* Red Time Badge Pill (e.g. 10:12, 10:15, 10:16) */}
+                        {/* When the order was taken */}
                         <span className="bg-[#ef4444] light:bg-red-600 text-white font-bold text-[11px] px-2 py-0.5 rounded leading-none shadow-xs">
-                          {ticket.timeString}
+                          {timeString}
                         </span>
 
                         {/* Top-Right Icon */}
@@ -515,7 +560,7 @@ export function KitchenDisplayScreen() {
                             type="button"
                             onClick={() => setPreviewKotTicket(ticket)}
                             className="w-5 h-5 flex items-center justify-center text-black hover:opacity-75 transition-opacity"
-                            title="Reprint KOT Slip"
+                            title="Print kitchen order"
                           >
                             <Printer size={16} />
                           </button>
@@ -523,16 +568,16 @@ export function KitchenDisplayScreen() {
                       </div>
                     </div>
 
-                    {/* Sub Row: 10:12 • KOT - 01 */}
+                    {/* Sub Row: who took the order */}
                     <div className="flex items-center justify-between text-[11px] font-semibold mt-1 opacity-90">
                       <span>
-                        {ticket.timeString} • {ticket.kotNumber}
+                        {ticket.isReopened ? "Items added" : `Taken by ${order.cashierName}`}
                       </span>
 
                       {/* Live elapsed badge */}
                       {isCooking && (
                         <span className="text-[10px] font-bold bg-black/25 text-white px-1.5 py-0.2 rounded">
-                          {elapsedMins}m in prep
+                          {formatWait(elapsedMins)} in prep
                         </span>
                       )}
                       {isQueued && (
@@ -541,7 +586,7 @@ export function KitchenDisplayScreen() {
                             isLate ? "bg-red-950 text-red-200" : "bg-black/20 light:bg-black/10 text-[#262626]"
                           }`}
                         >
-                          {elapsedMins}m ago
+                          {formatWait(elapsedMins)} ago
                         </span>
                       )}
                       {isCompleted && (
@@ -552,15 +597,15 @@ export function KitchenDisplayScreen() {
                     </div>
                   </div>
 
-                  {/* Channel Strip: Delivery / Take Away / Dine In - T 1 | Printer one */}
+                  {/* Channel Strip: Delivery / Take Away / Dine In - T 1 | Terminal */}
                   <div className="px-3 py-1.5 bg-panel border-b border-line flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 font-bold text-ink">
-                      {ticket.orderType === "Delivery" ? (
+                      {order.type === "Delivery" ? (
                         <>
                           <Bike size={13} className="text-success" />
                           <span>Delivery</span>
                         </>
-                      ) : ticket.orderType === "Take Away" ? (
+                      ) : order.type === "Take Away" ? (
                         <>
                           <ShoppingBag size={13} className="text-amber-400" />
                           <span>Take Away</span>
@@ -568,30 +613,35 @@ export function KitchenDisplayScreen() {
                       ) : (
                         <>
                           <Utensils size={13} className="text-sky-400" />
-                          <span>{ticket.roomTable || "Dine In"}</span>
+                          <span>
+                            {order.tableName ? `${order.type} - ${order.tableName}` : order.type}
+                          </span>
                         </>
                       )}
                     </div>
 
                     <span className="text-neutral-400 text-[11px] font-mono">
-                      {ticket.printerStation}
+                      {order.deviceName}
                     </span>
                   </div>
 
                   {/* Line Items List */}
                   <div className="p-3 flex-1 flex flex-col gap-2 min-h-[90px] bg-card">
                     {ticket.items.map((item) => {
-                      const isItemReady = Boolean(item.isReady);
+                      const isItemReady = item.isReady;
                       return (
-                        <div
+                        <button
                           key={item.id}
-                          onClick={() => handleToggleItemReady(ticket.id, item.id)}
-                          className={`flex items-start justify-between p-1.5 rounded cursor-pointer transition-all border ${
+                          type="button"
+                          aria-pressed={isItemReady}
+                          disabled={isCompleted}
+                          onClick={() => handleToggleItemReady(ticket, item)}
+                          className={`flex w-full items-start justify-between p-1.5 rounded text-left enabled:cursor-pointer transition-all border ${
                             isItemReady
                               ? "bg-neutral-900/40 border-neutral-800 opacity-40 line-through"
                               : "bg-bar hover:bg-control border-line-strong"
                           }`}
-                          title="Click to mark item plated"
+                          title={isCompleted ? undefined : "Tap to mark item plated"}
                         >
                           <div className="flex items-start gap-2.5">
                             <span className="font-extrabold text-sm text-ink shrink-0">
@@ -605,9 +655,9 @@ export function KitchenDisplayScreen() {
                               >
                                 {item.name}
                               </div>
-                              {item.notes && (
+                              {item.madeBefore > 0 && (
                                 <div className="text-[10px] text-amber-400 font-medium mt-0.5 italic">
-                                  * {item.notes}
+                                  * {item.madeBefore} already made
                                 </div>
                               )}
                             </div>
@@ -623,22 +673,15 @@ export function KitchenDisplayScreen() {
                               <div className="w-4 h-4 rounded-full border border-neutral-600 hover:border-[#22c55e]" />
                             )}
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
 
-                  {/* Customer Banner (if Delivery/Takeaway customer specified) */}
-                  {ticket.customerName && (
-                    <div className="px-3 py-1 bg-inset border-t border-line text-[10px] text-neutral-400 flex items-center justify-between">
-                      <span className="truncate max-w-[140px]">
-                        Guest: <strong className="text-neutral-200">{ticket.customerName}</strong>
-                      </span>
-                      {ticket.customerPhone && (
-                        <span className="font-mono text-neutral-400">
-                          {ticket.customerPhone}
-                        </span>
-                      )}
+                  {/* Customer Banner */}
+                  {order.customerName && (
+                    <div className="px-3 py-1 bg-inset border-t border-line text-[10px] text-neutral-400 truncate">
+                      Guest: <strong className="text-neutral-200">{order.customerName}</strong>
                     </div>
                   )}
 
@@ -647,7 +690,7 @@ export function KitchenDisplayScreen() {
                     {isCooking && (
                       <button
                         type="button"
-                        onClick={() => handleMarkDone(ticket.id, ticket.orderNumber)}
+                        onClick={() => handleMarkDone(ticket)}
                         className="w-full py-2.5 rounded-[4px] bg-[#0daa2b] hover:bg-[#0c9827] active:scale-[0.98] text-black font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
                       >
                         <Check size={16} className="stroke-[3]" />
@@ -658,7 +701,7 @@ export function KitchenDisplayScreen() {
                     {isQueued && (
                       <button
                         type="button"
-                        onClick={() => handleStartCooking(ticket.id, ticket.orderNumber)}
+                        onClick={() => handleStartCooking(ticket)}
                         className="w-full py-2.5 rounded-[4px] bg-[#ff7800] hover:bg-[#ea6d00] active:scale-[0.98] text-black font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
                       >
                         <Play size={15} className="fill-current" />
@@ -669,7 +712,7 @@ export function KitchenDisplayScreen() {
                     {isCompleted && (
                       <button
                         type="button"
-                        onClick={() => handleRecallToKitchen(ticket.id, ticket.orderNumber)}
+                        onClick={() => handleRecallToKitchen(ticket)}
                         className="w-full py-2 rounded-[4px] bg-info-soft hover:bg-info-soft-strong text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw size={13} />
@@ -691,14 +734,14 @@ export function KitchenDisplayScreen() {
             </h2>
             <p className="text-xs text-neutral-500 mt-1 max-w-sm">
               {activeTab === "open"
-                ? "The kitchen is completely caught up! New orders placed in Quick Sales or Rooms will pop up immediately."
-                : "Finished tickets will be archived here for reference."}
+                ? "The kitchen is completely caught up! New orders from every terminal show up here by themselves."
+                : "Finished orders of the last 24 hours are kept here."}
             </p>
           </div>
         )}
       </main>
 
-      {/* Reprint KOT Modal Preview */}
+      {/* Print Preview */}
       {previewKotTicket && (
         <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className="bg-card border border-line-strong rounded-lg max-w-sm w-full shadow-2xl flex flex-col overflow-hidden">
@@ -706,7 +749,7 @@ export function KitchenDisplayScreen() {
               <div className="flex items-center gap-2">
                 <Printer size={16} className="text-amber-500" />
                 <h3 className="text-ink font-bold text-xs">
-                  Reprint KOT Ticket • #{previewKotTicket.orderNumber}
+                  Print kitchen order • #{previewKotTicket.order.number}
                 </h3>
               </div>
               <button
@@ -719,62 +762,9 @@ export function KitchenDisplayScreen() {
             </div>
 
             <div className="p-5 flex justify-center bg-inset light:bg-control">
-              <div
-                className="w-full max-w-[280px] paper bg-white text-black p-4 rounded font-mono text-xs shadow-md border border-neutral-300"
-                style={{ fontFamily: "'Courier New', Courier, monospace" }}
-              >
-                <div className="text-center font-black text-sm pb-1 border-b-2 border-black">
-                  *** KITCHEN ORDER TICKET ***
-                </div>
-                <div className="text-center text-[10px] text-neutral-600 mb-2">
-                  HalalBite • {previewKotTicket.printerStation}
-                </div>
-
-                <div className="py-1.5 border-b border-dashed border-neutral-400 text-[11px] space-y-0.5">
-                  <div className="flex justify-between font-bold">
-                    <span>ORDER #{previewKotTicket.orderNumber}</span>
-                    <span>{previewKotTicket.kotNumber}</span>
-                  </div>
-                  <div className="flex justify-between text-neutral-700">
-                    <span>Type:</span>
-                    <span>{previewKotTicket.orderType}</span>
-                  </div>
-                  {previewKotTicket.roomTable && (
-                    <div className="flex justify-between text-neutral-700">
-                      <span>Table:</span>
-                      <span>{previewKotTicket.roomTable}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-neutral-500 text-[10px]">
-                    <span>Time:</span>
-                    <span>{previewKotTicket.orderTime}</span>
-                  </div>
-                  <div className="flex justify-between text-neutral-500 text-[10px]">
-                    <span>Waiter:</span>
-                    <span>{previewKotTicket.waiterName || "Admin"}</span>
-                  </div>
-                </div>
-
-                <div className="py-2 border-b-2 border-black space-y-1.5 text-xs font-bold">
-                  {previewKotTicket.items.map((it) => (
-                    <div key={it.id}>
-                      <div className="flex justify-between">
-                        <span className="text-sm">{it.quantity}x</span>
-                        <span className="text-right flex-1 ml-2">{it.name}</span>
-                      </div>
-                      {it.notes && (
-                        <div className="text-[10px] text-red-600 italic font-semibold pl-4">
-                          &gt; {it.notes}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="text-center pt-2 text-[10px] text-neutral-600 font-bold">
-                  [REPRINT COPY - STATION DISPATCH]
-                </div>
-              </div>
+              <ReceiptPaper
+                receipt={buildKitchenPaper(previewKotTicket.order, restaurantName)}
+              />
             </div>
 
             <div className="px-4 py-3 bg-card border-t border-line-strong flex justify-end gap-2">
@@ -789,7 +779,7 @@ export function KitchenDisplayScreen() {
                 type="button"
                 onClick={() => {
                   playKitchenBell("chime");
-                  showToast(`KOT #${previewKotTicket.orderNumber} sent to printer!`);
+                  handlePrint(previewKotTicket);
                   setPreviewKotTicket(null);
                 }}
                 className="px-4 py-1.5 text-xs font-bold text-black bg-[#22c55e] hover:bg-[#16a34a] rounded flex items-center gap-1.5"

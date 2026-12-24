@@ -151,12 +151,24 @@ test("pop-ups are readable in light mode", async ({ page, server }) => {
     await check(button);
   }
 
-  await page.goto(`${DEMO}/kitchen`);
-  await page.locator("button:has(svg.lucide-printer)").first().click();
+  await page.goto(`${server.url}/kitchen`);
+  await check("open kitchen tickets");
+  await page.getByTitle("Print kitchen order").first().click();
   await check("kitchen ticket");
-  await page.goto(`${DEMO}/kitchen`);
-  await page.getByRole("button", { name: /Completed/ }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const start = page.getByRole("button", { name: "Start" }).first();
+  await start.click();
+  await check("cooking");
+  await page.getByRole("button", { name: "Mark Done" }).first().click();
+  await page.getByRole("button", { name: /^Completed/ }).click();
+  await expect(page.getByRole("button", { name: "Recall to Kitchen" }).first()).toBeVisible();
   await check("completed kitchen tickets");
+
+  await page.goto(`${server.url}/dashboard`);
+  await expect(page.getByText("Recent Invoices")).toBeVisible();
+  await check("dashboard");
+  await page.getByRole("button", { name: "All terminals" }).click();
+  await check("dashboard sign-in");
 });
 
 test("a connected terminal is readable in light mode, also offline", async ({ page, server }) => {

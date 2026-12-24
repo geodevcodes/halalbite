@@ -21,6 +21,8 @@ const salesTables = (db: PosDatabase) => [
   db.syncLog,
   db.inventoryMovements,
   db.printJobs,
+  db.kitchenOrders,
+  db.kitchenTickets,
 ];
 
 /**

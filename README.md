@@ -114,7 +114,20 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 
 No screen can delete a sale that was not sent.
 
-Add cashiers under **Terminal**. The kitchen display and dashboard still show demo data.
+Add cashiers under **Terminal**.
+
+### Kitchen
+
+**Kitchen** shows the orders of every terminal: all unpaid ones and those of the last 24 hours, oldest first. Open it on a tablet of its own after connecting that tablet under **Terminal**. It asks for no PIN, so that it can stay on all day, and therefore shows no prices or phone numbers.
+
+- `lib/kitchen/store.ts` saves each step (start, done, recall, a plated item) on the device first. Steps never change the order or its payment.
+- `lib/kitchen/run.ts` exchanges steps and orders with the server every 10 seconds while the screen is open. Offline, the screen keeps the orders it had and this terminal's own new ones; it cannot see what other terminals sell until the server is back.
+- When two screens disagree, the server keeps whichever is further along. Only a recall from an up-to-date screen moves an order back.
+- A dish added to a finished order brings it back with only what is still to be made.
+
+### Dashboard
+
+After the cashier PIN, **Dashboard** shows the sales of this terminal, also offline. **All terminals** needs a connection and a manager's sign-in. A sale counts once it is paid, on the day the order was made. `lib/reports/sales-report.ts` must stay equal to `src/reports/sales-report.ts` in the server.
 
 ## Tests
 

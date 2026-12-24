@@ -20,9 +20,9 @@ const SCREENS = [
   { path: "/sales-room", text: "T 2" },
   { path: "/rooms", text: "T 2" },
   { path: "/order-summary", text: "Order Type" },
-  { path: "/kitchen", text: "Jollof Rice and Chicken" },
-  { path: "/kitchen-display", text: "Jollof Rice and Chicken" },
-  { path: "/dashboard", text: "Dashboard" },
+  { path: "/kitchen", text: "to see its kitchen orders" },
+  { path: "/kitchen-display", text: "to see its kitchen orders" },
+  { path: "/dashboard", text: "to see its sales" },
   { path: "/manager", text: "Connect this terminal to a restaurant first" },
 ];
 
@@ -277,7 +277,7 @@ test("a download cut off halfway leaves the old version working", async ({ page,
 
   await server.goDown();
   await page.goto(`${server.url}/kitchen`);
-  await expect(page.getByText("Jollof Rice and Chicken").first()).toBeVisible();
+  await expect(page.getByText("to see its kitchen orders").first()).toBeVisible();
 });
 
 test("a Wi-Fi login page is not stored as the POS", async ({ page, server }) => {

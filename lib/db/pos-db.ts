@@ -240,6 +240,37 @@ export interface LocalOpenTable {
   placedAt: number;
 }
 
+/** An order as the kitchen sees it, on any terminal, as last reported. */
+export interface LocalKitchenOrder {
+  orderId: string;
+  number: string;
+  type: OrderType;
+  tableName: string | null;
+  customerName: string;
+  cashierName: string;
+  deviceName: string;
+  version: number;
+  placedAt: number;
+  items: Pick<LocalOrderItem, "localId" | "productId" | "name" | "quantity">[];
+}
+
+/**
+ * How far the kitchen is with an order. Kept apart from the order: nothing in
+ * the kitchen can change a sale.
+ */
+export interface LocalKitchenTicket {
+  orderId: string;
+  status: "QUEUED" | "COOKING" | "DONE";
+  /** How many of each item were made, so that later additions stand out. */
+  plated: { localId: string; quantity: number }[];
+  startedAt: number | null;
+  doneAt: number | null;
+  /** The server's version that this continues from; 0 if it has none. */
+  version: number;
+  /** Set when the server still has to be told. New for every change. */
+  unsentChangeId: string | null;
+}
+
 /** This terminal's registration. It holds no secrets. */
 export interface LocalTerminal {
   id: "current";
@@ -301,6 +332,8 @@ export class PosDatabase extends Dexie {
   inventoryMovements!: EntityTable<LocalInventoryMovement, "localId">;
   openTables!: EntityTable<LocalOpenTable, "orderId">;
   printJobs!: EntityTable<LocalPrintJob, "id">;
+  kitchenOrders!: EntityTable<LocalKitchenOrder, "orderId">;
+  kitchenTickets!: EntityTable<LocalKitchenTicket, "orderId">;
 
   constructor(name = "halalbite-pos") {
     // "strict" waits until a sale is on the disk before saying it is saved.
@@ -363,6 +396,7 @@ export class PosDatabase extends Dexie {
         }
       });
     this.version(5).stores({ printJobs: "++id, orderId" });
+    this.version(6).stores({ kitchenOrders: "orderId", kitchenTickets: "orderId" });
   }
 }
 

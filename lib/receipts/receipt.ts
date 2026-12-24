@@ -1,4 +1,5 @@
 import type {
+  LocalKitchenOrder,
   LocalOrder,
   LocalOrderItem,
   LocalPayment,
@@ -116,5 +117,37 @@ export function buildReceipt(input: {
     total: money(order.totalMinor),
     payment: paymentLines,
     copy,
+  };
+}
+
+/** A kitchen order for any terminal's order; the kitchen has no prices. */
+export function buildKitchenPaper(
+  order: LocalKitchenOrder,
+  restaurantName: string,
+): Receipt {
+  return {
+    kind: "KITCHEN",
+    title: order.version > 1 ? "Kitchen order - changed" : "Kitchen order",
+    restaurantName,
+    address: "",
+    phone: "",
+    footer: "",
+    orderNumber: order.number,
+    orderType: order.type,
+    tableName: order.tableName,
+    customerName: order.customerName,
+    customerPhone: "",
+    date: new Date(order.placedAt).toLocaleString(),
+    cashierName: order.cashierName,
+    items: order.items.map(({ name, quantity }) => ({
+      name,
+      quantity,
+      unitPrice: "",
+      total: "",
+    })),
+    totals: [],
+    total: "",
+    payment: [],
+    copy: 1,
   };
 }

@@ -59,6 +59,13 @@ for (const { name, width, height } of TABLETS) {
       await ok.tap();
       await page.getByRole("button", { name: "Confirm Payment" }).tap();
       await expect(page.getByText("Payment Successful!")).toBeVisible();
+
+      await page.goto(`${server.url}/kitchen`);
+      await expect(page.getByRole("button", { name: "Start" }).first()).toBeVisible();
+      expect(await cutOff(page), "kitchen").toEqual([]);
+      await page.goto(`${server.url}/dashboard`);
+      await expect(page.getByText("Recent Invoices")).toBeVisible();
+      expect(await cutOff(page), "dashboard").toEqual([]);
     });
 
     test("the menu can be managed by touch", async ({ page, server }) => {

@@ -1,30 +1,22 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { useTerminal } from "@/lib/catalog/hooks";
-import { db } from "@/lib/db/pos-db";
-import { openManagerSession, type ManagerApi } from "@/lib/manager/api";
 import { Categories } from "./Categories";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
 import { MenuItems } from "./MenuItems";
 import { Settings } from "./Settings";
-import {
-  describeError,
-  fieldClass,
-  openManagerTab,
-  primaryClass,
-} from "./shared";
+import { ManagerSignInForm, useManagerSession } from "./ManagerSignIn";
+import { openManagerTab } from "./shared";
 import { Stock } from "./Stock";
 import { TableConflicts } from "./TableConflicts";
 import { UncertainPayments } from "./UncertainPayments";
 import { ThemeToggle } from "@/components/ThemeToggle";
-
-const IDLE_LIMIT_MS = 10 * 60_000;
 
 const TABS = [
   { id: "sales", name: "Flagged sales", Content: FlaggedSales },
@@ -43,35 +35,10 @@ const TABS = [
  */
 export function ManagerScreen() {
   const terminal = useTerminal();
-  // Only in memory. Leaving the page or doing nothing for a while ends it.
-  const [api, setApi] = useState<ManagerApi | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const { api, message, signIn, signOut, expire } = useManagerSession();
   const wantedTab = useSearchParams().get("tab");
   const { id: tab, Content } =
     TABS.find(({ id }) => id === wantedTab) ?? TABS[0];
-
-  const handleExpired = useCallback(() => {
-    setApi(null);
-    setMessage("Please sign in again.");
-  }, []);
-
-  useEffect(() => () => setApi(null), []);
-
-  useEffect(() => {
-    if (!api) return;
-    let timer = setTimeout(handleExpired, IDLE_LIMIT_MS);
-    const onActivity = () => {
-      clearTimeout(timer);
-      timer = setTimeout(handleExpired, IDLE_LIMIT_MS);
-    };
-    window.addEventListener("pointerdown", onActivity);
-    window.addEventListener("keydown", onActivity);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointerdown", onActivity);
-      window.removeEventListener("keydown", onActivity);
-    };
-  }, [api, handleExpired]);
 
   return (
     <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none">
@@ -90,10 +57,7 @@ export function ManagerScreen() {
           {api && (
             <button
               type="button"
-              onClick={() => {
-                setApi(null);
-                setMessage(null);
-              }}
+              onClick={signOut}
               className="text-xs font-semibold text-zinc-300 hover:text-ink cursor-pointer"
             >
               Sign out
@@ -113,13 +77,7 @@ export function ManagerScreen() {
           </p>
         )}
         {terminal?.registration && !api && (
-          <SignInForm
-            message={message}
-            onSignedIn={(session) => {
-              setMessage(null);
-              setApi(session);
-            }}
-          />
+          <ManagerSignInForm message={message} onSignedIn={signIn} />
         )}
         {api && (
           <div className="max-w-2xl mx-auto space-y-5">
@@ -140,89 +98,10 @@ export function ManagerScreen() {
                 </button>
               ))}
             </nav>
-            <Content key={tab} api={api} onExpired={handleExpired} />
+            <Content key={tab} api={api} onExpired={expire} />
           </div>
         )}
       </main>
     </div>
-  );
-}
-
-function SignInForm({
-  message,
-  onSignedIn,
-}: {
-  message: string | null;
-  onSignedIn: (api: ManagerApi) => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      onSignedIn(
-        await openManagerSession(
-          db,
-          String(values.get("email")),
-          String(values.get("password")),
-        ),
-      );
-    } catch (cause) {
-      setError(describeError(cause));
-      form.reset();
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-md mx-auto rounded-lg bg-raised border border-line-strong p-5 space-y-4"
-    >
-      <div className="space-y-1">
-        <h2 className="text-sm font-bold">Manager sign-in</h2>
-        <p className="text-xs text-zinc-400">
-          Needs a connection. You are signed out when you leave this page.
-        </p>
-      </div>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
-        <span>Manager email</span>
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="off"
-          className={`${fieldClass} w-full`}
-        />
-      </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
-        <span>Password</span>
-        <input
-          name="password"
-          type="password"
-          required
-          autoComplete="off"
-          className={`${fieldClass} w-full`}
-        />
-      </label>
-      {(error ?? message) && (
-        <p role="alert" className="text-xs text-amber-300">
-          {error ?? message}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className={`${primaryClass} w-full`}
-      >
-        {isSubmitting ? "Signing in..." : "Sign in"}
-      </button>
-    </form>
   );
 }
