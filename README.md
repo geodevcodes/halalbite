@@ -127,8 +127,20 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Screen sizes
+
+The POS works from 600 px wide: tablets held either way, touch terminals and
+desktops. Below 1024 px, Quick Sales shows the categories as a strip above the
+menu. Phones see a notice instead.
+
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The site is the Vercel project `halalbite`, at https://halalbite-pos.vercel.app.
+A push to `main` deploys it.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`API_ORIGIN` must be set to the server's address. The browser only ever calls
+the POS's own address, which passes `/api/v1` on to the server. The value is
+read during the build, so redeploy after changing it.
+
+On Vercel, `pwa/vercel-adapter.mjs` writes `public/sw.js` before the site's
+files are collected.

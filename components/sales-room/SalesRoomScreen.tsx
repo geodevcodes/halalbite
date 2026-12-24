@@ -310,7 +310,7 @@ export function SalesRoomScreen() {
   };
 
   return (
-    <div className="h-screen w-screen bg-[#121212] text-white flex flex-col select-none overflow-hidden">
+    <div className="h-dvh w-full bg-[#121212] text-white flex flex-col select-none overflow-hidden">
       {/* Top Header Bar */}
       <header className="h-14 border-b border-[#232323] bg-[#121212] px-4 flex items-center justify-between shrink-0 z-20">
         <div className="flex items-center gap-3">

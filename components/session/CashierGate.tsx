@@ -39,7 +39,7 @@ export function CashierGate({ children }: { children: React.ReactNode }) {
   return (
     <>
       {cashier.status === "loading" && !wasOpened && (
-        <div className="h-screen w-screen bg-[#121212]" />
+        <div className="h-dvh w-full bg-[#121212]" />
       )}
       {cashier.status === "signed-out" && <PosLoginScreen />}
       {/* Hidden, not removed, so that locking does not lose an open ticket. */}

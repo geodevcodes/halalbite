@@ -43,14 +43,14 @@ export function QuickSalesScreen() {
 
   if (menu === "loading" || savedOrder === undefined) {
     return (
-      <div className="h-screen w-screen bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">
+      <div className="h-dvh w-full bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">
         Loading Quick Sales...
       </div>
     );
   }
   if (menu === "not-downloaded") {
     return (
-      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>The menu has not finished downloading to this terminal.</p>
         <Link href="/terminal" className="text-orange-400 font-semibold">
           Open terminal settings
@@ -62,7 +62,7 @@ export function QuickSalesScreen() {
 
   if (orderId && !savedOrder) {
     return (
-      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>This order is not on this terminal.</p>
         <Link href="/quick-sales" className="text-orange-400 font-semibold">
           Start a new order
@@ -107,7 +107,7 @@ function Ticket(props: OrderEntryProps & { onFinished: (next?: string) => void }
   }
   if (props.order && status === "PAID") {
     return (
-      <div className="h-screen w-screen bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>Order #{props.order.order.number} is already paid.</p>
         <Link href="/quick-sales" className="text-orange-400 font-semibold">
           Start a new order
@@ -460,13 +460,13 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const categoriesList: CategoryType[] = ["All", ...menu.categories];
 
   return (
-    <div className="h-screen w-screen bg-[#121212] text-white flex flex-col select-none overflow-hidden">
+    <div className="h-dvh w-full bg-[#121212] text-white flex flex-col select-none overflow-hidden">
       {/* Top Header Bar */}
       <header className="h-14 border-b border-[#232323] bg-[#121212] flex items-center shrink-0 z-20">
         {/* Left + Center Header Section: HalalBite Brand + Search Input */}
-        <div className="flex-1 h-full px-4 flex items-center justify-between">
+        <div className="flex-1 min-w-0 h-full px-3 lg:px-4 flex items-center justify-between gap-3">
           {/* HalalBite Brand Keyword & Logo */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/"
               className="flex items-center gap-2 group cursor-pointer"
@@ -475,18 +475,18 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               <div className="w-8 h-8 rounded-md bg-orange-600/20 border border-orange-500/40 text-[#f97316] font-black text-xs flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                 HB
               </div>
-              <span className="font-bold text-base sm:text-lg text-white tracking-tight group-hover:text-orange-400 transition-colors">
+              <span className="hidden lg:inline font-bold text-base sm:text-lg text-white tracking-tight group-hover:text-orange-400 transition-colors">
                 HalalBite
               </span>
             </Link>
-            <span className="text-zinc-600 font-light">/</span>
-            <span className="text-xs text-zinc-400 font-medium hidden sm:inline">{orderType}</span>
+            <span className="hidden lg:inline text-zinc-600 font-light">/</span>
+            <span className="text-xs text-zinc-400 font-medium hidden lg:inline">{orderType}</span>
             <TerminalBadge />
             <ConnectionIndicator />
           </div>
 
           {/* Search bar (together with the header, positioned right before right panel divider) */}
-          <div className="relative w-48 sm:w-64 md:w-72">
+          <div className="relative flex-1 min-w-0 max-w-72 lg:flex-none lg:w-72">
             <input
               type="text"
               value={searchQuery}
@@ -502,18 +502,18 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         </div>
 
         {/* Right Ticket Header Section */}
-        <div className="w-80 sm:w-96 h-full border-l border-[#232323] px-3.5 flex items-center justify-between bg-[#121212] shrink-0">
-          <div>
+        <div className="w-72 lg:w-96 h-full border-l border-[#232323] px-3 lg:px-3.5 flex items-center justify-between gap-2 bg-[#121212] shrink-0">
+          <div className="min-w-0">
             <h2 className="text-sm font-bold text-white tracking-tight leading-tight">
               {orderNumber === "New" ? "New order" : `Order # ${orderNumber}`}
             </h2>
             <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
-              <span className="truncate max-w-[120px] text-zinc-200 font-medium" title={customerName}>
+              <span className="truncate max-w-[120px] min-w-0 text-zinc-200 font-medium" title={customerName}>
                 {customerName}
               </span>
-              <span>•</span>
+              <span className="max-lg:hidden">•</span>
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide ${
+                className={`max-lg:hidden px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide ${
                   orderType === "Delivery"
                     ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
                     : orderType === "Take Away"
@@ -529,10 +529,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
           </div>
 
           {/* 4 Action buttons matching screenshot */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Link
               href="/"
-              className="w-7 h-7 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="max-lg:hidden w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="Back to Dashboard"
             >
               <ArrowLeft size={14} />
@@ -548,7 +548,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 setOrderTypeInput(orderType);
                 setIsCustomerModalOpen(true);
               }}
-              className="w-7 h-7 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="Edit Order Type / Customer"
             >
               <User size={14} />
@@ -556,14 +556,14 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
             <button
               type="button"
               onClick={handleClearCart}
-              className="w-7 h-7 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="Reset Order"
             >
               <RotateCcw size={14} />
             </button>
             <button
               type="button"
-              className="w-7 h-7 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="More Options"
             >
               <MoreVertical size={14} />
@@ -574,8 +574,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
       {/* Main 3-Column Split Content (height fixed, only menu scrolls) */}
       <div className="flex-1 flex overflow-hidden min-h-0">
+        {/* In portrait the categories are a strip above the menu */}
+        <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
         {/* COLUMN 1: Category Sidebar (Wider & Fixed) */}
-        <aside className="w-40 sm:w-52 border-r border-[#232323] bg-[#121212] p-2.5 flex flex-col gap-1.5 overflow-y-auto shrink-0 h-full">
+        <aside className="lg:w-52 border-b lg:border-b-0 lg:border-r border-[#232323] bg-[#121212] p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto shrink-0 lg:h-full">
           {categoriesList.map((cat) => (
             <button
               key={cat}
@@ -583,7 +585,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 playBeep(700, 0.03);
                 setActiveCategory(cat);
               }}
-              className={`w-full py-2.5 px-3.5 rounded-[4px] text-xs font-medium text-left transition-all cursor-pointer truncate ${
+              className={`shrink-0 lg:w-full py-2.5 px-3.5 rounded-[4px] text-xs font-medium text-left transition-all cursor-pointer lg:truncate ${
                 activeCategory === cat
                   ? "border border-[#d36d17] text-white bg-[#1a1a1a] shadow-sm font-semibold"
                   : "border border-[#222222] text-zinc-400 hover:text-white bg-[#121212] hover:bg-[#181818]"
@@ -595,7 +597,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         </aside>
 
         {/* COLUMN 2: Menu Items Grid (The only scrollable section!) */}
-        <section className="flex-1 bg-[#181818] p-4 overflow-y-auto h-full min-h-0">
+        <section className="flex-1 bg-[#181818] p-3 lg:p-4 overflow-y-auto min-h-0">
           {filteredItems.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-zinc-500 space-y-2">
               <Search size={32} />
@@ -609,7 +611,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                   <h3 className="text-xs sm:text-sm font-semibold text-zinc-200 border-b border-[#232323] pb-1.5">
                     {group.category}
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 lg:gap-3">
                     {group.items.map((item) => (
                       <MenuItemCard
                         key={item.id}
@@ -628,7 +630,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               <h3 className="text-xs sm:text-sm font-semibold text-zinc-200">
                 {activeCategory}
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 lg:gap-3">
                 {filteredItems.map((item) => (
                   <MenuItemCard
                     key={item.id}
@@ -641,9 +643,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
             </div>
           )}
         </section>
+        </div>
 
         {/* COLUMN 3: Order Ticket (Fixed Right Panel) */}
-        <aside className="w-80 sm:w-96 border-l border-[#232323] bg-[#121212] flex flex-col justify-between shrink-0 h-full min-h-0">
+        <aside className="w-72 lg:w-96 border-l border-[#232323] bg-[#121212] flex flex-col justify-between shrink-0 h-full min-h-0">
           {/* Ticket Items List (Scrollable inside the fixed right panel) */}
           <div className="flex-1 p-3 overflow-y-auto min-h-0 space-y-1.5">
             {orderItems.length === 0 ? (
@@ -656,7 +659,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               orderItems.map((oi) => (
                 <div
                   key={oi.menuItem.id}
-                  className="p-2.5 rounded bg-[#181818] border border-[#222222] flex items-center justify-between text-xs group"
+                  className="p-2.5 rounded bg-[#181818] border border-[#222222] flex max-lg:flex-col max-lg:items-stretch max-lg:gap-2 items-center justify-between text-xs group"
                 >
                   <div className="flex-1 pr-2 min-w-0">
                     <div className="font-medium text-white truncate">
@@ -667,11 +670,11 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-1 bg-[#121212] border border-[#2a2a2a] rounded px-1 py-0.5">
                       <button
                         onClick={() => handleUpdateQuantity(oi.menuItem.id, -1)}
-                        className="text-zinc-400 hover:text-white p-0.5 cursor-pointer"
+                        className="text-zinc-400 hover:text-white p-0.5 pointer-coarse:p-2.5 cursor-pointer"
                       >
                         <Minus size={12} />
                       </button>
@@ -680,7 +683,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                       </span>
                       <button
                         onClick={() => handleUpdateQuantity(oi.menuItem.id, 1)}
-                        className="text-zinc-400 hover:text-white p-0.5 cursor-pointer"
+                        className="text-zinc-400 hover:text-white p-0.5 pointer-coarse:p-2.5 cursor-pointer"
                       >
                         <Plus size={12} />
                       </button>
@@ -692,7 +695,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
                     <button
                       onClick={() => handleRemoveItem(oi.menuItem.id)}
-                      className="text-zinc-600 hover:text-red-400 p-1 transition-colors cursor-pointer"
+                      className="text-zinc-600 pointer-coarse:text-zinc-400 hover:text-red-400 p-1 pointer-coarse:p-2.5 transition-colors cursor-pointer"
                       title="Remove"
                     >
                       <Trash2 size={13} />

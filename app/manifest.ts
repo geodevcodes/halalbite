@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "HalalBite POS",
     short_name: "HalalBite",
     description:
-      "Restaurant POS Management System for touch terminals and desktops.",
+      "Restaurant POS Management System for tablets, touch terminals and desktops.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "landscape",
+    orientation: "any",
     background_color: "#121212",
     theme_color: "#121212",
     categories: ["business", "food"],

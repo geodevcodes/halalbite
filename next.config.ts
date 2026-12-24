@@ -1,7 +1,11 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 // Where the backend runs. Read when the app is built.
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8081";
+if (process.env.VERCEL && !process.env.API_ORIGIN) {
+  throw new Error("Set API_ORIGIN to the address of the server");
+}
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -9,6 +13,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // Vercel sets this variable. See pwa/vercel-adapter.mjs.
+  ...(process.env.NEXT_ADAPTER_PATH && {
+    adapterPath: path.resolve("pwa/vercel-adapter.mjs"),
+  }),
   partialPrefetching: true,
   async headers() {
     return [

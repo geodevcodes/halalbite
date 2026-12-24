@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function QuickSalesPage() {
   return (
-    <Suspense fallback={<div className="h-screen w-screen bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">Loading Quick Sales...</div>}>
+    <Suspense fallback={<div className="h-dvh w-full bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">Loading Quick Sales...</div>}>
       <CashierGate><QuickSalesScreen /></CashierGate>
     </Suspense>
   );

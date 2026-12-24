@@ -53,6 +53,17 @@ import { SettleModal } from "./SettleModal";
 import { VoidModal } from "./VoidModal";
 import { OrderDrawer } from "./OrderDrawer";
 
+/**
+ * Leaves room for the status and amount in portrait. Tapping an order shows
+ * the hidden details.
+ */
+const hideOnTablet = (columnId: string) =>
+  columnId === "waiter" || columnId === "customer"
+    ? "max-lg:hidden"
+    : columnId === "roomTable"
+      ? "max-md:hidden"
+      : "";
+
 export function OrderSummaryScreen() {
   const router = useRouter();
 
@@ -860,7 +871,7 @@ export function OrderSummaryScreen() {
                     <th
                       key={header.id}
                       style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
-                      className="px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap first:pl-4 last:pr-4"
+                      className={`px-2.5 lg:px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap first:pl-4 last:pr-4 ${hideOnTablet(header.column.id)}`}
                     >
                       {header.isPlaceholder ? null : (
                         <div>
@@ -896,7 +907,7 @@ export function OrderSummaryScreen() {
                       {row.getVisibleCells().map((cell) => (
                         <td
                           key={cell.id}
-                          className="px-3.5 py-2.5 text-xs whitespace-nowrap first:pl-4 last:pr-4 align-middle"
+                          className={`px-2.5 lg:px-3.5 py-2.5 text-xs whitespace-nowrap first:pl-4 last:pr-4 align-middle ${hideOnTablet(cell.column.id)}`}
                         >
                           {typeof cell.column.columnDef.cell === "function"
                             ? cell.column.columnDef.cell(cell.getContext())

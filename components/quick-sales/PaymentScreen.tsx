@@ -211,9 +211,9 @@ export function PaymentScreen({
   ]);
 
   return (
-    <div className="min-h-screen w-full bg-[#121212] text-white flex flex-col md:flex-row select-none">
+    <div className="min-h-dvh w-full bg-[#121212] text-white flex flex-col min-[600px]:flex-row select-none">
       {/* LEFT COLUMN: Order Receipt & Totals */}
-      <div className="w-full md:w-[360px] lg:w-[400px] border-r border-[#242424] bg-[#121212] flex flex-col justify-between p-5 shrink-0">
+      <div className="w-full min-[600px]:w-[260px] md:w-[360px] lg:w-[400px] border-r border-[#242424] bg-[#121212] flex flex-col justify-between p-5 shrink-0">
         <div className="space-y-4">
           {/* Back button and connection */}
           <div className="flex items-center justify-between">
@@ -315,7 +315,7 @@ export function PaymentScreen({
       </div>
 
       {/* RIGHT COLUMN: Tender Pad & Payment Methods */}
-      <div className="flex-1 bg-[#161616] flex flex-col p-6 overflow-y-auto">
+      <div className="flex-1 min-w-0 bg-[#161616] flex flex-col p-4 md:p-6 overflow-y-auto">
         <div className="max-w- w-full mx-auto space-y-5">
           {/* Payable Amount Header */}
           <div className="space-y-1">
@@ -403,21 +403,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("1")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   1
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("2")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   2
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("3")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   3
                 </button>
@@ -426,21 +426,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("4")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   4
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("5")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   5
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("6")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   6
                 </button>
@@ -449,21 +449,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("7")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   7
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("8")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   8
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("9")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   9
                 </button>
@@ -472,21 +472,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("00")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   00
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("0")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   0
                 </button>
                 <button
                   type="button"
                   onClick={handleBackspace}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white flex items-center justify-center transition-all cursor-pointer shadow-sm"
                   aria-label="Backspace"
                 >
                   <Delete size={22} />
@@ -496,21 +496,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad(".")}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   .
                 </button>
                 <button
                   type="button"
                   onClick={handleApplyTender}
-                  className="h-24 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] border-2 border-[#ea580c] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] border-2 border-[#ea580c] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   OK
                 </button>

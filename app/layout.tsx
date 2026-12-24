@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "HalalBite POS - Offline Restaurant Management System",
   description:
-    "High-speed offline-first Restaurant POS Management System for touch terminals and desktops.",
+    "High-speed offline-first Restaurant POS Management System for tablets, touch terminals and desktops.",
   applicationName: "HalalBite POS",
   appleWebApp: {
     capable: true,
@@ -68,10 +68,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <div className="desktop-only-notice__content">
             <p className="desktop-only-notice__brand">HalalBite</p>
-            <h1 id="desktop-only-title">Desktop screen required</h1>
+            <h1 id="desktop-only-title">Larger screen required</h1>
             <p>
-              This app is available on desktop devices. Please open HalalBite on
-              a desktop screen to continue.
+              HalalBite works on tablets and desktops. Please open it on a
+              larger screen to continue.
             </p>
           </div>
         </section>

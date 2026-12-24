@@ -24,7 +24,8 @@ body {
   display: none;
 }
 
-@media (max-width: 1023px) {
+/* Phones, and tablets that give the POS less than this in split screen. */
+@media (max-width: 599px) {
   .desktop-app {
     display: none;
   }

@@ -1,0 +1,72 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Selling on tablets, held either way. These use the demo menu.
+test.use({ baseURL: "http://localhost:3210" });
+
+const TABLETS = [
+  { name: "small tablet, portrait", width: 600, height: 960 },
+  { name: "iPad, portrait", width: 768, height: 1024 },
+  { name: "iPad, landscape", width: 1024, height: 768 },
+];
+const SCREENS = [
+  "/",
+  "/quick-sales",
+  "/sales-room",
+  "/order-summary",
+  "/kitchen",
+  "/dashboard",
+  "/terminal",
+  "/manager",
+];
+
+/** Controls a cashier could not reach without scrolling sideways. */
+const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".desktop-app :is(button, a, input, select, th)")]
+      .filter((element) => {
+        const { width, right } = element.getBoundingClientRect();
+        const isStrip = element.closest("aside.overflow-x-auto");
+        return width > 0 && right > window.innerWidth + 1 && !isStrip;
+      })
+      .map((element) => element.title || element.textContent),
+  );
+
+for (const { name, width, height } of TABLETS) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test("every screen fits", async ({ page }) => {
+      for (const path of SCREENS) {
+        await page.goto(path);
+        await expect(page.locator(".desktop-only-notice")).toBeHidden();
+        await expect(page.locator(".desktop-app")).toBeVisible();
+        await expect(page.locator(".desktop-app :is(button, a)").first()).toBeVisible();
+        expect(await cutOff(page), path).toEqual([]);
+      }
+    });
+
+    test("a cash sale can be made by touch", async ({ page }) => {
+      await page.goto("/quick-sales");
+      await page.getByRole("button", { name: "Drinks" }).tap();
+      await page.getByText("Strawberry Juice").first().tap();
+      const pay = page.getByRole("button", { name: "Payment" });
+      await expect(pay).toBeInViewport({ ratio: 1 });
+      await pay.tap();
+      const ok = page.getByRole("button", { name: "OK", exact: true });
+      await expect(ok).toBeInViewport({ ratio: 1 });
+      await ok.tap();
+      await page.getByRole("button", { name: "Confirm Payment" }).tap();
+      await expect(page.getByText("Payment Successful!")).toBeVisible();
+    });
+  });
+}
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("asks for a larger screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Larger screen required")).toBeVisible();
+    await expect(page.locator(".desktop-app")).toBeHidden();
+  });
+});

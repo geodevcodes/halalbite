@@ -303,7 +303,7 @@ export function KitchenDisplayScreen() {
   return (
     <div className="min-h-screen bg-[#111111] text-white flex flex-col font-sans select-none">
       {/* Top Header Bar */}
-      <header className="h-14 bg-[#141414] border-b border-[#232323] px-4 flex items-center justify-between sticky top-0 z-30">
+      <header className="min-h-14 bg-[#141414] border-b border-[#232323] px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-30">
         {/* Left: Back & Title */}
         <div className="flex items-center gap-3">
           <Link
@@ -314,10 +314,10 @@ export function KitchenDisplayScreen() {
             <ArrowLeft size={18} />
           </Link>
           <div className="flex items-center gap-2">
-            <h1 className="text-white font-bold text-base tracking-wide">
+            <h1 className="text-white font-bold text-base tracking-wide whitespace-nowrap">
               Kitchen Display
             </h1>
-            <span className="text-[11px] text-[#22c55e] font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
+            <span className="hidden lg:inline text-[11px] text-[#22c55e] font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
               HalalBite KDS
             </span>
           </div>
