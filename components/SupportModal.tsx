@@ -14,16 +14,16 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-md bg-[#1a1a1a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md bg-subtle border border-zinc-800 rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-[#161616]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-card">
           <div className="flex items-center gap-2.5">
             {type === "whatsapp" ? (
-              <FaWhatsapp className="text-[#25D366] text-xl" />
+              <FaWhatsapp className="text-success text-xl" />
             ) : (
               <Headphones className="text-emerald-400" size={20} />
             )}
@@ -33,7 +33,7 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-ink hover:bg-zinc-800 transition-colors"
             aria-label="Close"
           >
             <X size={18} />
@@ -45,7 +45,7 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
           {type === "whatsapp" ? (
             <div className="space-y-4">
               <div className="p-4 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 flex items-start gap-3">
-                <FaWhatsapp className="text-[#25D366] text-3xl shrink-0 mt-0.5" />
+                <FaWhatsapp className="text-success text-3xl shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="font-semibold text-zinc-100">Direct WhatsApp Assistance</div>
                   <p className="text-xs text-zinc-300">
@@ -108,10 +108,10 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 bg-[#161616] border-t border-zinc-800 text-right">
+        <div className="px-6 py-3 bg-card border-t border-zinc-800 text-right">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white transition-colors"
+            className="px-4 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink transition-colors"
           >
             Dismiss
           </button>

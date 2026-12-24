@@ -8,6 +8,7 @@ import { printOrder } from "@/lib/receipts/print";
 import { fromMinor, toMinor } from "@/lib/orders/totals";
 import { describeSaveError } from "./saveError";
 import { OrderItem } from "./types";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const OTHER_METHODS = {
   Card: "CARD",
@@ -211,25 +212,28 @@ export function PaymentScreen({
   ]);
 
   return (
-    <div className="min-h-dvh w-full bg-[#121212] text-white flex flex-col min-[600px]:flex-row select-none">
+    <div className="min-h-dvh w-full bg-page text-ink flex flex-col min-[600px]:flex-row select-none">
       {/* LEFT COLUMN: Order Receipt & Totals */}
-      <div className="w-full min-[600px]:w-[260px] md:w-[360px] lg:w-[400px] border-r border-[#242424] bg-[#121212] flex flex-col justify-between p-5 shrink-0">
+      <div className="w-full min-[600px]:w-[260px] md:w-[360px] lg:w-[400px] border-r border-line bg-panel flex flex-col justify-between p-5 shrink-0">
         <div className="space-y-4">
           {/* Back button and connection */}
           <div className="flex items-center justify-between">
           <button
             onClick={onBack}
-            className="text-[#f97316] font-semibold text-sm flex items-center gap-1 hover:text-orange-400 transition-colors cursor-pointer"
+            className="text-brand font-semibold text-sm flex items-center gap-1 hover:text-orange-400 transition-colors cursor-pointer"
           >
             <ChevronLeft size={18} />
             <span>Back</span>
           </button>
-          {onPay && <ConnectionIndicator align="right" />}
+          <div className="flex items-center gap-2">
+            {onPay && <ConnectionIndicator align="right" />}
+            <ThemeToggle />
+          </div>
           </div>
 
           {/* Order Header */}
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-white tracking-tight">
+            <h2 className="text-base font-bold text-ink tracking-tight">
               {orderNumber === "New" ? "New order" : `Order # #${orderNumber}`}
             </h2>
             <div className="flex items-center justify-between text-xs text-zinc-400">
@@ -243,13 +247,13 @@ export function PaymentScreen({
             {items.map((item) => (
               <div
                 key={item.menuItem.id}
-                className="bg-[#1f1f1f] rounded px-3 py-2 flex items-center justify-between text-xs text-zinc-200"
+                className="bg-bar rounded px-3 py-2 flex items-center justify-between text-xs text-zinc-200"
               >
                 <div className="flex items-center gap-2 truncate">
-                  <span className="font-bold text-white">{item.quantity}</span>
+                  <span className="font-bold text-ink">{item.quantity}</span>
                   <span className="truncate">{item.menuItem.name}</span>
                 </div>
-                <span className="font-mono font-medium text-white shrink-0 ml-2">
+                <span className="font-mono font-medium text-ink shrink-0 ml-2">
                   {formatCurrency(item.menuItem.price * item.quantity)}
                 </span>
               </div>
@@ -258,7 +262,7 @@ export function PaymentScreen({
         </div>
 
         {/* Totals Section */}
-        <div className="pt-4 border-t border-[#242424] space-y-2 text-xs">
+        <div className="pt-4 border-t border-line space-y-2 text-xs">
           <div className="flex justify-between text-zinc-400">
             <span>Sub Total</span>
             <span className="font-mono text-zinc-200">{formatCurrency(subTotal)}</span>
@@ -273,15 +277,15 @@ export function PaymentScreen({
             <span>Tax</span>
             <span className="font-mono text-zinc-200">{formatCurrency(tax)}</span>
           </div>
-          <div className="flex justify-between text-sm font-bold text-white pt-1">
+          <div className="flex justify-between text-sm font-bold text-ink pt-1">
             <span>Grand Total</span>
-            <span className="font-mono text-white">{formatCurrency(grandTotal)}</span>
+            <span className="font-mono text-ink">{formatCurrency(grandTotal)}</span>
           </div>
 
-          <div className="border-t border-[#242424] my-2 pt-2 space-y-1.5">
+          <div className="border-t border-line my-2 pt-2 space-y-1.5">
             <div className="flex justify-between text-xs text-zinc-300 font-medium">
               <span>Paid Amount</span>
-              <span className="font-mono text-white">{formatCurrency(paidAmount)}</span>
+              <span className="font-mono text-ink">{formatCurrency(paidAmount)}</span>
             </div>
             {change > 0 ? (
               <div className="flex justify-between text-xs font-bold text-emerald-400">
@@ -291,7 +295,7 @@ export function PaymentScreen({
             ) : (
               <div className="flex justify-between text-xs text-zinc-400">
                 <span>Balance</span>
-                <span className="font-mono text-white">{formatCurrency(balance)}</span>
+                <span className="font-mono text-ink">{formatCurrency(balance)}</span>
               </div>
             )}
           </div>
@@ -315,23 +319,23 @@ export function PaymentScreen({
       </div>
 
       {/* RIGHT COLUMN: Tender Pad & Payment Methods */}
-      <div className="flex-1 min-w-0 bg-[#161616] flex flex-col p-4 md:p-6 overflow-y-auto">
+      <div className="flex-1 min-w-0 bg-card flex flex-col p-4 md:p-6 overflow-y-auto">
         <div className="max-w- w-full mx-auto space-y-5">
           {/* Payable Amount Header */}
           <div className="space-y-1">
             <span className="text-xs font-medium text-zinc-400">Payable Amountt</span>
-            <div className="text-3xl sm:text-4xl font-bold font-mono text-[#00e676] tracking-tight">
+            <div className="text-3xl sm:text-4xl font-bold font-mono text-success tracking-tight">
               {formatCurrency(grandTotal)}
             </div>
           </div>
 
           {/* Payment Method Tabs */}
-          <div className="flex border-b border-[#2a2a2a] text-sm font-medium">
+          <div className="flex border-b border-line-strong text-sm font-medium">
             <button
               onClick={() => setActiveTab("cash")}
               className={`pb-2.5 px-6 relative cursor-pointer transition-colors ${
                 activeTab === "cash"
-                  ? "text-[#f97316] font-bold"
+                  ? "text-brand font-bold"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -344,7 +348,7 @@ export function PaymentScreen({
               onClick={() => setActiveTab("other")}
               className={`pb-2.5 px-6 relative cursor-pointer transition-colors ${
                 activeTab === "other"
-                  ? "text-[#f97316] font-bold"
+                  ? "text-brand font-bold"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -357,7 +361,7 @@ export function PaymentScreen({
 
           {activeTab === "other" ? (
             /* Other Payment Mode Options */
-            <div className="p-6 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a] space-y-4">
+            <div className="p-6 rounded-lg bg-subtle border border-line-strong space-y-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Select Alternative Payment Mode
               </span>
@@ -372,7 +376,7 @@ export function PaymentScreen({
                     className={`p-4 rounded-lg border text-sm font-semibold transition-all cursor-pointer text-center ${
                       otherMethod === method
                         ? "border-[#f97316] bg-[#f97316]/10 text-orange-400"
-                        : "border-[#2a2a2a] bg-[#222222] text-zinc-300 hover:border-zinc-700"
+                        : "border-line-strong bg-control text-zinc-300 hover:border-zinc-700"
                     }`}
                   >
                     {method}
@@ -380,7 +384,7 @@ export function PaymentScreen({
                 ))}
               </div>
               <div className="pt-2 text-xs text-zinc-400">
-                Method selected: <strong className="text-white">{otherMethod}</strong>. Click{" "}
+                Method selected: <strong className="text-ink">{otherMethod}</strong>. Click{" "}
                 <span className="text-emerald-400 font-bold">Confirm Payment</span> on the left to process.
                 {onPay && (
                   <p className="pt-2 text-amber-300">
@@ -393,7 +397,7 @@ export function PaymentScreen({
             /* Cash Tender Numpad */
             <div className="space-y-4">
               {/* Tender Display Box */}
-              <div className="w-full h-14 bg-[#121212] border border-[#2a2a2a] rounded-[3px] px-4 flex items-center justify-end font-mono text-2xl font-bold text-white shadow-inner">
+              <div className="w-full h-14 bg-panel border border-line-strong rounded-[3px] px-4 flex items-center justify-end font-mono text-2xl font-bold text-ink shadow-inner">
                 {tenderInput ? tenderInput : formatCurrency(paidAmount > 0 ? paidAmount : grandTotal)}
               </div>
 
@@ -403,21 +407,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("1")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   1
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("2")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   2
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("3")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   3
                 </button>
@@ -426,21 +430,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("4")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   4
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("5")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   5
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("6")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   6
                 </button>
@@ -449,21 +453,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("7")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   7
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("8")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   8
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("9")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   9
                 </button>
@@ -472,21 +476,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={() => handleNumpad("00")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   00
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad("0")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   0
                 </button>
                 <button
                   type="button"
                   onClick={handleBackspace}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink flex items-center justify-center transition-all cursor-pointer shadow-sm"
                   aria-label="Backspace"
                 >
                   <Delete size={22} />
@@ -496,21 +500,21 @@ export function PaymentScreen({
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-base flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNumpad(".")}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] text-white font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active text-ink font-bold text-2xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   .
                 </button>
                 <button
                   type="button"
                   onClick={handleApplyTender}
-                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] active:bg-[#353535] border-2 border-[#ea580c] text-white font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
+                  className="h-24 [@media(max-height:800px)]:h-20 rounded-[3px] bg-control hover:bg-control-strong active:bg-control-active border-2 border-brand-deep text-ink font-bold text-xl flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >
                   OK
                 </button>
@@ -522,8 +526,8 @@ export function PaymentScreen({
 
       {/* Payment Success Modal */}
       {isSuccessModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-xl bg-raised border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
             <div
               className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
                 isUnconfirmed
@@ -535,7 +539,7 @@ export function PaymentScreen({
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">
+              <h3 className="text-lg font-bold text-ink">
                 {isUnconfirmed ? "Payment Not Confirmed Yet" : "Payment Successful!"}
               </h3>
               <p className="text-xs text-zinc-400">
@@ -545,14 +549,14 @@ export function PaymentScreen({
               </p>
             </div>
 
-            <div className="bg-[#141414] rounded-lg p-3 text-xs space-y-1.5 border border-zinc-800 font-mono text-left">
+            <div className="bg-inset rounded-lg p-3 text-xs space-y-1.5 border border-zinc-800 font-mono text-left">
               <div className="flex justify-between">
                 <span className="text-zinc-400">{isUnconfirmed ? "Not confirmed:" : "Paid:"}</span>
-                <span className="text-white font-bold">{formatCurrency(paidAmount)}</span>
+                <span className="text-ink font-bold">{formatCurrency(paidAmount)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-400">Grand Total:</span>
-                <span className="text-white">{formatCurrency(grandTotal)}</span>
+                <span className="text-ink">{formatCurrency(grandTotal)}</span>
               </div>
               {change > 0 && (
                 <div className="flex justify-between text-emerald-400 font-bold border-t border-zinc-800 pt-1">
@@ -569,7 +573,7 @@ export function PaymentScreen({
                   if (saved) void printOrder(saved.order.localId, "RECEIPT");
                   else window.print();
                 }}
-                className="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Printer size={14} /> {isUnconfirmed ? "Print Bill" : "Print Receipt"}
               </button>

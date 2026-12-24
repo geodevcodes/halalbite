@@ -12,7 +12,7 @@ export interface SectionProps {
 }
 
 export const fieldClass =
-  "h-9 px-3 rounded-lg border border-zinc-700 bg-[#121212] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
+  "h-9 px-3 rounded-lg border border-zinc-700 bg-panel text-xs text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
 export const buttonClass =
   "px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap";
 export const primaryClass =
@@ -118,7 +118,7 @@ export function Section({
 
 export function Card({ children }: { children: React.ReactNode }) {
   return (
-    <li className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-4 space-y-3 text-xs">
+    <li className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs">
       {children}
     </li>
   );

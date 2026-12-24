@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { FaMotorcycle } from "react-icons/fa6";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type Timeframe = "today" | "week" | "month";
 
@@ -345,19 +346,19 @@ export function DashboardAnalyticsScreen() {
   const circumference = 2 * Math.PI * radius;
 
   return (
-    <div className="min-h-screen w-full bg-[#121212] text-white flex flex-col select-none overflow-x-hidden">
+    <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none overflow-x-hidden">
       {/* Top Header Bar */}
-      <header className="fixed top-0 left-0 right-0 h-14 bg-[#121212] border-b border-[#232323] px-5 flex items-center justify-between z-30">
+      <header className="fixed top-0 left-0 right-0 h-14 bg-panel border-b border-line px-5 flex items-center justify-between z-30">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="w-8 h-8 rounded-md bg-[#222222] hover:bg-[#2c2c2c] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-md bg-control hover:bg-control-strong text-zinc-300 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
             title="Return to Dashboard Hub"
           >
             <ArrowLeft size={16} />
           </Link>
           <div>
-            <h1 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+            <h1 className="text-base sm:text-lg font-bold text-ink tracking-tight flex items-center gap-2">
               <span>Dashboard</span>
               <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 <ShieldCheck size={11} /> Offline DB Synced
@@ -369,7 +370,7 @@ export function DashboardAnalyticsScreen() {
         {/* Timeframe selector & Actions */}
         <div className="flex items-center gap-2">
           {/* Timeframe pill selector */}
-          <div className="flex items-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-[4px] p-0.5 text-xs font-medium">
+          <div className="flex items-center bg-subtle border border-line-strong rounded-[4px] p-0.5 text-xs font-medium">
             <button
               onClick={() => {
                 playBeep(700, 0.03);
@@ -377,8 +378,8 @@ export function DashboardAnalyticsScreen() {
               }}
               className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
                 timeframe === "today"
-                  ? "bg-[#d36d17] text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-brand-deep text-white font-semibold shadow-sm"
+                  : "text-zinc-400 hover:text-ink"
               }`}
             >
               Today
@@ -390,8 +391,8 @@ export function DashboardAnalyticsScreen() {
               }}
               className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
                 timeframe === "week"
-                  ? "bg-[#d36d17] text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-brand-deep text-white font-semibold shadow-sm"
+                  : "text-zinc-400 hover:text-ink"
               }`}
             >
               Week
@@ -403,18 +404,20 @@ export function DashboardAnalyticsScreen() {
               }}
               className={`px-3 py-1 rounded-[3px] transition-all cursor-pointer ${
                 timeframe === "month"
-                  ? "bg-[#d36d17] text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-brand-deep text-white font-semibold shadow-sm"
+                  : "text-zinc-400 hover:text-ink"
               }`}
             >
               Month
             </button>
           </div>
 
+          <ThemeToggle className="rounded-[4px]!" />
+
           {/* Refresh button */}
           <button
             onClick={handleRefresh}
-            className="w-8 h-8 rounded-[4px] bg-[#222222] hover:bg-[#2c2c2c] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-[4px] bg-control hover:bg-control-strong text-zinc-300 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
             title="Refresh analytics data"
           >
             <RefreshCw
@@ -426,7 +429,7 @@ export function DashboardAnalyticsScreen() {
           {/* Print report button */}
           <button
             onClick={() => window.print()}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#222222] hover:bg-[#2c2c2c] text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer border border-zinc-800"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-control hover:bg-control-strong text-zinc-300 hover:text-ink text-xs font-medium transition-colors cursor-pointer border border-zinc-800"
             title="Print Daily Z-Report"
           >
             <Printer size={13} />
@@ -440,9 +443,9 @@ export function DashboardAnalyticsScreen() {
         {/* ROW 1: 4 KPI Cards (Matching User's Reference Screenshot) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* Card 1: Sales */}
-          <div className="p-4 rounded-xl bg-[#181818] border border-[#282828] hover:border-orange-500/40 transition-all flex flex-col justify-between shadow-sm group">
+          <div className="p-4 rounded-xl bg-card border border-line-strong hover:border-orange-500/40 transition-all flex flex-col justify-between shadow-sm group">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white group-hover:text-orange-400 transition-colors">
+              <span className="text-sm font-bold text-ink group-hover:text-orange-400 transition-colors">
                 Sales
               </span>
               <span
@@ -464,16 +467,16 @@ export function DashboardAnalyticsScreen() {
               <div className="w-10 h-10 rounded-full bg-[#ff9800] text-black flex items-center justify-center shrink-0 shadow-md">
                 <ShoppingCart size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
+              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
                 {kpiData.sales.toFixed(2)}
               </div>
             </div>
           </div>
 
           {/* Card 2: Invoices */}
-          <div className="p-4 rounded-xl bg-[#181818] border border-[#282828] hover:border-red-500/40 transition-all flex flex-col justify-between shadow-sm group">
+          <div className="p-4 rounded-xl bg-card border border-line-strong hover:border-red-500/40 transition-all flex flex-col justify-between shadow-sm group">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white group-hover:text-red-400 transition-colors">
+              <span className="text-sm font-bold text-ink group-hover:text-red-400 transition-colors">
                 Invoices
               </span>
               <span
@@ -495,16 +498,16 @@ export function DashboardAnalyticsScreen() {
               <div className="w-10 h-10 rounded-full bg-[#f44336] text-white flex items-center justify-center shrink-0 shadow-md">
                 <FileText size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
+              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
                 {kpiData.invoices}
               </div>
             </div>
           </div>
 
           {/* Card 3: Dine In */}
-          <div className="p-4 rounded-xl bg-[#181818] border border-[#282828] hover:border-blue-500/40 transition-all flex flex-col justify-between shadow-sm group">
+          <div className="p-4 rounded-xl bg-card border border-line-strong hover:border-blue-500/40 transition-all flex flex-col justify-between shadow-sm group">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
+              <span className="text-sm font-bold text-ink group-hover:text-blue-400 transition-colors">
                 Dine In
               </span>
               <span className="text-xs font-semibold text-zinc-400">
@@ -515,16 +518,16 @@ export function DashboardAnalyticsScreen() {
               <div className="w-10 h-10 rounded-full bg-[#2196f3] text-white flex items-center justify-center shrink-0 shadow-md">
                 <Utensils size={18} className="stroke-[2.5]" />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
+              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
                 {kpiData.dineIn.toFixed(2)}
               </div>
             </div>
           </div>
 
           {/* Card 4: Delivery */}
-          <div className="p-4 rounded-xl bg-[#181818] border border-[#282828] hover:border-emerald-500/40 transition-all flex flex-col justify-between shadow-sm group">
+          <div className="p-4 rounded-xl bg-card border border-line-strong hover:border-emerald-500/40 transition-all flex flex-col justify-between shadow-sm group">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors">
+              <span className="text-sm font-bold text-ink group-hover:text-emerald-400 transition-colors">
                 Delivery
               </span>
               <span className="text-xs font-semibold text-zinc-400">
@@ -535,7 +538,7 @@ export function DashboardAnalyticsScreen() {
               <div className="w-10 h-10 rounded-full bg-[#4caf50] text-white flex items-center justify-center shrink-0 shadow-md">
                 <FaMotorcycle size={18} />
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
+              <div className="text-xl sm:text-2xl font-bold font-mono text-ink tracking-tight">
                 {kpiData.delivery.toFixed(2)}
               </div>
             </div>
@@ -545,11 +548,11 @@ export function DashboardAnalyticsScreen() {
         {/* ROW 2: Charts (Sales Area Chart + Total Sales Donut Chart) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* LEFT: Hourly Sales Area Chart (7 cols on lg) */}
-          <div className="lg:col-span-8 p-5 rounded-xl bg-[#181818] border border-[#282828] flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-8 p-5 rounded-xl bg-card border border-line-strong flex flex-col justify-between shadow-sm">
             {/* Chart Title & Toggle */}
             <div className="flex items-center justify-between mb-2">
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-ink tracking-tight">
                   Sales
                 </h3>
                 <p className="text-[11px] text-zinc-400">
@@ -558,13 +561,13 @@ export function DashboardAnalyticsScreen() {
               </div>
 
               {/* View toggle */}
-              <div className="flex items-center gap-1 bg-[#121212] border border-[#282828] rounded-[3px] p-0.5 text-[11px]">
+              <div className="flex items-center gap-1 bg-panel border border-line-strong rounded-[3px] p-0.5 text-[11px]">
                 <button
                   onClick={() => setMetricView("sales")}
                   className={`px-2 py-0.5 rounded-[2px] transition-colors cursor-pointer ${
                     metricView === "sales"
-                      ? "bg-orange-500/20 text-[#f97316] font-semibold"
-                      : "text-zinc-400 hover:text-white"
+                      ? "bg-orange-500/20 text-brand font-semibold"
+                      : "text-zinc-400 hover:text-ink"
                   }`}
                 >
                   Revenue
@@ -573,8 +576,8 @@ export function DashboardAnalyticsScreen() {
                   onClick={() => setMetricView("orders")}
                   className={`px-2 py-0.5 rounded-[2px] transition-colors cursor-pointer ${
                     metricView === "orders"
-                      ? "bg-orange-500/20 text-[#f97316] font-semibold"
-                      : "text-zinc-400 hover:text-white"
+                      ? "bg-orange-500/20 text-brand font-semibold"
+                      : "text-zinc-400 hover:text-ink"
                   }`}
                 >
                   Orders
@@ -634,14 +637,14 @@ export function DashboardAnalyticsScreen() {
                           y1={y}
                           x2={chartWidth - padding.right}
                           y2={y}
-                          stroke="#262626"
+                          stroke="var(--line-strong)"
                           strokeDasharray="2 2"
                           strokeWidth="1"
                         />
                         <text
                           x={padding.left - 8}
                           y={y + 3.5}
-                          fill="#737373"
+                          fill="var(--color-neutral-500)"
                           fontSize="9"
                           textAnchor="end"
                           fontFamily="monospace"
@@ -674,7 +677,7 @@ export function DashboardAnalyticsScreen() {
                     <text
                       x={pt.x}
                       y={chartHeight - 10}
-                      fill="#888888"
+                      fill="var(--color-neutral-500)"
                       fontSize="10"
                       textAnchor="middle"
                       fontFamily="monospace"
@@ -694,8 +697,8 @@ export function DashboardAnalyticsScreen() {
                             : 2
                       }
                       className="transition-all cursor-pointer"
-                      fill={pt.data.sales > 0 ? "#ff9800" : "#555555"}
-                      stroke="#181818"
+                      fill={pt.data.sales > 0 ? "#ff9800" : "var(--line-bold)"}
+                      stroke="var(--card)"
                       strokeWidth="1.5"
                       onMouseEnter={() => setHoveredPoint(pt.data)}
                       onMouseLeave={() => setHoveredPoint(null)}
@@ -707,7 +710,7 @@ export function DashboardAnalyticsScreen() {
               {/* Hover Tooltip */}
               {hoveredPoint && (
                 <div
-                  className="absolute z-20 bg-[#121212] border border-orange-500/50 text-white p-2 rounded-lg text-xs shadow-xl pointer-events-none transform -translate-x-1/2 -translate-y-full"
+                  className="absolute z-20 bg-panel border border-orange-500/50 text-ink p-2 rounded-lg text-xs shadow-xl pointer-events-none transform -translate-x-1/2 -translate-y-full"
                   style={{
                     left: `${
                       ((hourlyData.findIndex(
@@ -724,7 +727,7 @@ export function DashboardAnalyticsScreen() {
                   <div className="font-bold text-orange-400">
                     {hoveredPoint.label}
                   </div>
-                  <div className="font-mono text-white">
+                  <div className="font-mono text-ink">
                     ₦{hoveredPoint.sales.toFixed(2)}
                   </div>
                   <div className="text-[10px] text-zinc-400">
@@ -736,9 +739,9 @@ export function DashboardAnalyticsScreen() {
           </div>
 
           {/* RIGHT: Total Sales Category Donut Chart (4 cols on lg) */}
-          <div className="lg:col-span-4 p-5 rounded-xl bg-[#181818] border border-[#282828] flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-4 p-5 rounded-xl bg-card border border-line-strong flex flex-col justify-between shadow-sm">
             <div>
-              <h3 className="text-sm font-bold text-white tracking-tight">
+              <h3 className="text-sm font-bold text-ink tracking-tight">
                 Total Sales
               </h3>
               <p className="text-[11px] text-zinc-400">
@@ -760,7 +763,7 @@ export function DashboardAnalyticsScreen() {
                     cy={donutSize / 2}
                     r={radius}
                     fill="transparent"
-                    stroke="#262626"
+                    stroke="var(--line-strong)"
                     strokeWidth={strokeWidth}
                   />
 
@@ -798,7 +801,7 @@ export function DashboardAnalyticsScreen() {
 
                 {/* Donut Cutout Center Text matching Screenshot */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
-                  <span className="text-base sm:text-lg font-bold font-mono text-white leading-tight">
+                  <span className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
                     {kpiData.sales.toFixed(2)}
                   </span>
                   <span className="text-[10px] text-zinc-400 mt-0.5">
@@ -809,11 +812,11 @@ export function DashboardAnalyticsScreen() {
             </div>
 
             {/* Category Legend matching Screenshot */}
-            <div className="pt-2 border-t border-[#242424] space-y-1.5">
+            <div className="pt-2 border-t border-line space-y-1.5">
               {categorySales.map((cat) => (
                 <div
                   key={cat.name}
-                  className="flex items-center justify-between text-xs cursor-pointer hover:text-white transition-colors"
+                  className="flex items-center justify-between text-xs cursor-pointer hover:text-ink transition-colors"
                   onMouseEnter={() => setActiveCategory(cat.name)}
                   onMouseLeave={() => setActiveCategory(null)}
                 >
@@ -827,7 +830,7 @@ export function DashboardAnalyticsScreen() {
                     </span>
                   </div>
                   <div className="font-mono text-zinc-400">
-                    <span className="text-white font-semibold mr-1.5">
+                    <span className="text-ink font-semibold mr-1.5">
                       ₦{cat.amount.toFixed(2)}
                     </span>
                     <span>({cat.percentage}%)</span>
@@ -841,10 +844,10 @@ export function DashboardAnalyticsScreen() {
         {/* ROW 3: Outstanding Extensions (Leaderboard, Payment Split, Live Invoices) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Top Selling Menu Items (5 cols) */}
-          <div className="lg:col-span-5 p-5 rounded-xl bg-[#181818] border border-[#282828] space-y-3.5 shadow-sm">
+          <div className="lg:col-span-5 p-5 rounded-xl bg-card border border-line-strong space-y-3.5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-ink tracking-tight">
                   Top Menu Items
                 </h3>
                 <p className="text-[11px] text-zinc-400">Most ordered dishes</p>
@@ -860,7 +863,7 @@ export function DashboardAnalyticsScreen() {
                       <span className="w-5 h-5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
-                      <span className="font-medium text-white truncate">
+                      <span className="font-medium text-ink truncate">
                         {item.name}
                       </span>
                     </div>
@@ -881,10 +884,10 @@ export function DashboardAnalyticsScreen() {
           </div>
 
           {/* Recent Invoices & Live Order Activity (7 cols) */}
-          <div className="lg:col-span-7 p-5 rounded-xl bg-[#181818] border border-[#282828] space-y-3.5 shadow-sm">
+          <div className="lg:col-span-7 p-5 rounded-xl bg-card border border-line-strong space-y-3.5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-ink tracking-tight">
                   Recent Invoices
                 </h3>
                 <p className="text-[11px] text-zinc-400">
@@ -903,7 +906,7 @@ export function DashboardAnalyticsScreen() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#262626] text-zinc-500 font-medium text-[11px]">
+                  <tr className="border-b border-line-strong text-zinc-500 font-medium text-[11px]">
                     <th className="pb-2">Order</th>
                     <th className="pb-2">Channel</th>
                     <th className="pb-2">Customer</th>
@@ -911,13 +914,13 @@ export function DashboardAnalyticsScreen() {
                     <th className="pb-2 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#222222]">
+                <tbody className="divide-y divide-line">
                   {recentInvoices.map((inv) => (
                     <tr
                       key={inv.id}
                       className="hover:bg-zinc-800/30 transition-colors"
                     >
-                      <td className="py-2.5 font-bold font-mono text-white">
+                      <td className="py-2.5 font-bold font-mono text-ink">
                         #{inv.orderNumber}
                         <div className="text-[10px] text-zinc-500 font-normal">
                           {inv.time}
@@ -928,7 +931,7 @@ export function DashboardAnalyticsScreen() {
                           className="px-2 py-0.5 rounded text-[10px] font-semibold border"
                           style={{
                             backgroundColor: `${inv.channelColor}15`,
-                            color: inv.channelColor,
+                            color: `color-mix(in srgb, ${inv.channelColor} var(--accent-text-mix), black)`,
                             borderColor: `${inv.channelColor}30`,
                           }}
                         >
@@ -953,7 +956,7 @@ export function DashboardAnalyticsScreen() {
         </div>
 
         {/* ROW 4: Shift Balancing & POS Register Status Bar */}
-        <div className="p-4 rounded-xl bg-gradient-to-r from-[#1c1c1c] via-[#191919] to-[#161616] border border-[#282828] flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="p-4 rounded-xl bg-gradient-to-r from-raised via-card to-card border border-line-strong flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
               <Banknote size={15} className="text-amber-400" />
@@ -961,7 +964,7 @@ export function DashboardAnalyticsScreen() {
                 <span className="text-[10px] text-zinc-400 block leading-tight">
                   Cash Drawer Float
                 </span>
-                <span className="font-mono font-bold text-white">
+                <span className="font-mono font-bold text-ink">
                   ₦35,000.00
                 </span>
               </div>
@@ -973,7 +976,7 @@ export function DashboardAnalyticsScreen() {
                 <span className="text-[10px] text-zinc-400 block leading-tight">
                   Electronic Payments
                 </span>
-                <span className="font-mono font-bold text-white">
+                <span className="font-mono font-bold text-ink">
                   ₦11,500.00
                 </span>
               </div>
@@ -985,7 +988,7 @@ export function DashboardAnalyticsScreen() {
                 <span className="text-[10px] text-zinc-400 block leading-tight">
                   Avg Kitchen Prep
                 </span>
-                <span className="font-mono font-bold text-white">9 mins</span>
+                <span className="font-mono font-bold text-ink">9 mins</span>
               </div>
             </div>
           </div>

@@ -16,7 +16,7 @@ export function ReceiptPaper({ receipt }: { receipt: Receipt }) {
   const section = "py-2.5 border-b border-dashed border-neutral-400 space-y-1";
   return (
     <div
-      className="receipt-paper w-full max-w-[320px] bg-white text-black p-5 text-[11px]"
+      className="receipt-paper paper w-full max-w-[320px] bg-white text-black p-5 text-[11px]"
       style={{ fontFamily: "'Courier New', Courier, monospace" }}
     >
       <div className="text-center pb-3 border-b border-dashed border-neutral-400 space-y-0.5">

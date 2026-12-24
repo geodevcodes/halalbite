@@ -43,10 +43,10 @@ export function VoidModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="bg-[#181818] border border-[#2c2c2c] rounded-lg max-w-md w-full shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+      <div className="bg-card border border-line-strong rounded-lg max-w-md w-full shadow-2xl flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#282828] flex items-center justify-between bg-[#241315]">
+        <div className="px-5 py-3.5 border-b border-line-strong flex items-center justify-between bg-danger-soft">
           <div className="flex items-center gap-2">
             <AlertTriangle size={18} className="text-red-500" />
             <h3 className="text-red-400 font-semibold text-sm">
@@ -56,7 +56,7 @@ export function VoidModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-800 transition-colors"
+            className="text-neutral-400 hover:text-ink p-1 rounded hover:bg-neutral-800 transition-colors"
           >
             <X size={18} />
           </button>
@@ -65,16 +65,16 @@ export function VoidModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit}>
           <div className="p-6 space-y-4">
-            <div className="text-xs text-neutral-300 leading-relaxed bg-[#201515] p-3 rounded border border-red-900/30">
+            <div className="text-xs text-neutral-300 leading-relaxed bg-danger-soft p-3 rounded border border-red-900/30">
               <span className="font-semibold text-red-400">Caution:</span> Voiding will cancel{" "}
               {orders.length === 1 ? (
                 <>
-                  Order <strong className="text-white">#{orders[0].orderNumber}</strong> (
+                  Order <strong className="text-ink">#{orders[0].orderNumber}</strong> (
                   ₦{orders[0].netAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })})
                 </>
               ) : (
                 <>
-                  <strong className="text-white">{orders.length} orders</strong> totaling ₦
+                  <strong className="text-ink">{orders.length} orders</strong> totaling ₦
                   {orders
                     .reduce((sum, o) => sum + o.netAmount, 0)
                     .toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -90,7 +90,7 @@ export function VoidModal({
               <select
                 value={selectedReason}
                 onChange={(e) => setSelectedReason(e.target.value)}
-                className="w-full bg-[#202020] text-white px-3 py-2 rounded border border-[#333] text-xs focus:outline-none focus:border-red-500"
+                className="w-full bg-control text-ink px-3 py-2 rounded border border-line-bold text-xs focus:outline-none focus:border-red-500"
               >
                 {VOID_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -110,18 +110,18 @@ export function VoidModal({
                   onChange={(e) => setCustomReason(e.target.value)}
                   placeholder="Enter details about why this order is being voided..."
                   rows={2}
-                  className="w-full bg-[#202020] text-white px-3 py-2 rounded border border-[#333] text-xs focus:outline-none focus:border-red-500 placeholder:text-neutral-500"
+                  className="w-full bg-control text-ink px-3 py-2 rounded border border-line-bold text-xs focus:outline-none focus:border-red-500 placeholder:text-neutral-500"
                 />
               </div>
             )}
           </div>
 
           {/* Modal Actions */}
-          <div className="px-5 py-3 border-t border-[#282828] bg-[#1a1a1a] flex items-center justify-end gap-2">
+          <div className="px-5 py-3 border-t border-line-strong bg-subtle flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-white rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-ink rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
             >
               Cancel
             </button>

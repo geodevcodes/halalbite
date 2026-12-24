@@ -1,0 +1,186 @@
+import { expect, type Page } from "@playwright/test";
+import { connectTerminal, openPos, test } from "./pos";
+
+const SCREENS = [
+  "/",
+  "/quick-sales",
+  "/sales-room",
+  "/order-summary",
+  "/kitchen",
+  "/dashboard",
+  "/terminal",
+  "/manager",
+];
+const DEMO = "http://localhost:3210";
+
+const toggle = (page: Page) =>
+  page.getByRole("button", { name: "Switch between light and dark mode" });
+
+const chooseLight = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("theme", "light"));
+
+/** Text that is hard to read against what is behind it (WCAG AA, 4.5:1). */
+const hardToRead = (page: Page) =>
+  page.evaluate(() => {
+    const context = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const parse = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const over = (top: number[], below: number[]) =>
+      below.map((value, i) => (top[i] * top[3] + value * (255 - top[3])) / 255);
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((value) => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    const found = new Set<string>();
+    for (const element of document.querySelectorAll<HTMLElement>("body *")) {
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent!.trim())
+        .join("");
+      if (!/\w/.test(text) || !element.checkVisibility() || element.tagName === "OPTION") continue;
+      const chain: HTMLElement[] = [];
+      for (let e: HTMLElement | null = element; e; e = e.parentElement) chain.push(e);
+      const styles = chain.map((e) => getComputedStyle(e));
+      // Disabled controls are faded, and a photo has no single colour.
+      if (styles.some((s) => s.opacity !== "1" || s.backgroundImage !== "none")) continue;
+      const behind = styles.reduceRight(
+        (below, style) => over(parse(style.backgroundColor), below),
+        [255, 255, 255],
+      );
+      const color = element instanceof SVGElement ? styles[0].fill : styles[0].color;
+      const [a, b] = [luminance(over(parse(color), behind)), luminance(behind)];
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 4.5) found.add(`${ratio.toFixed(1)} "${text.slice(0, 30)}" ${element.getAttribute("class")}`);
+    }
+    return [...found];
+  });
+
+test("the switch works, is remembered, and other windows follow", async ({ page, context }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (/hydrat|script tag/i.test(message.text())) problems.push(message.text());
+  });
+  const html = page.locator("html");
+  await page.goto(`${DEMO}/quick-sales`);
+  await expect(html).toHaveClass(/\bdark\b/);
+  const other = await context.newPage();
+  await other.goto(`${DEMO}/kitchen`);
+
+  await page.bringToFront();
+  await toggle(page).click();
+  await expect(html).toHaveClass(/\blight\b/);
+  await expect(html).not.toHaveClass(/theme-changing/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+  await expect(other.locator("html")).toHaveClass(/\blight\b/);
+
+  await page.reload();
+  await expect(html).toHaveClass(/\blight\b/);
+  await toggle(page).click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  expect(problems).toEqual([]);
+});
+
+test("switching in the middle of a sale keeps the ticket", async ({ page }) => {
+  await page.goto(`${DEMO}/quick-sales`);
+  await page.getByText("Strawberry Juice").first().click();
+  await expect(page.getByTitle("Remove")).toHaveCount(2);
+  await toggle(page).click();
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await expect(page.getByTitle("Remove")).toHaveCount(2);
+});
+
+test("every screen has a switch and readable text in light mode", async ({ page }) => {
+  await chooseLight(page);
+  for (const path of SCREENS) {
+    await page.goto(DEMO + path);
+    await expect(toggle(page)).toBeInViewport({ ratio: 1 });
+    expect.soft(await hardToRead(page), path).toEqual([]);
+  }
+  await page.goto(DEMO);
+  for (const name of ["1", "2", "3", "Login"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+  }
+  await expect(page.getByText("Quick Access")).toBeVisible();
+  expect.soft(await hardToRead(page), "home").toEqual([]);
+});
+
+test("pop-ups are readable in light mode", async ({ page }) => {
+  await chooseLight(page);
+  const check = async (name: string) => {
+    await page.waitForTimeout(250);
+    expect.soft(await hardToRead(page), name).toEqual([]);
+    // The screen behind a pop-up is dimmed, not hidden.
+    for (const layer of await page.locator(".fixed.inset-0").all()) {
+      await expect.soft(layer, name).toHaveCSS("background-color", "rgba(41, 37, 36, 0.45)");
+    }
+  };
+
+  await page.goto(`${DEMO}/quick-sales`);
+  await page.getByTitle("Edit Order Type / Customer").click();
+  await check("customer");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Quick Pay" }).click();
+  await check("quick pay");
+  await page.getByRole("button", { name: "Next Order" }).click();
+  await page.getByText("Strawberry Juice").first().click();
+  await page.getByRole("button", { name: "Payment" }).click();
+  await check("payment");
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm Payment" }).click();
+  await check("paid");
+
+  await page.goto(`${DEMO}/sales-room`);
+  await page.getByText("T 1", { exact: true }).click();
+  await check("table");
+
+  for (const button of ["Settle Order", "Print", "KOT", "Void"]) {
+    await page.goto(`${DEMO}/order-summary`);
+    await page.getByText("Abdullah").click();
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await check(button);
+  }
+
+  await page.goto(`${DEMO}/kitchen`);
+  await page.locator("button:has(svg.lucide-printer)").first().click();
+  await check("kitchen ticket");
+  await page.goto(`${DEMO}/kitchen`);
+  await page.getByRole("button", { name: /Completed/ }).click();
+  await check("completed kitchen tickets");
+});
+
+test("a connected terminal is readable in light mode, also offline", async ({ page, server }) => {
+  await chooseLight(page);
+  await openPos(page, server);
+  expect.soft(await hardToRead(page), "connected").toEqual([]);
+  await page.goto(`${server.url}/terminal`);
+  await expect(page.getByText("Menu stored on this terminal")).toBeVisible();
+  expect.soft(await hardToRead(page), "terminal").toEqual([]);
+
+  await server.goDown();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Connection: Offline" })).toBeVisible();
+  await page.getByRole("button", { name: "Connection: Offline" }).click();
+  expect.soft(await hardToRead(page), "offline").toEqual([]);
+});
+
+test("the choice survives an offline restart, even on the fallback page", async ({ page, server }) => {
+  await connectTerminal(page, server);
+  await toggle(page).click();
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await server.goDown();
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await page.goto(`${server.url}/no-such-page`);
+  await expect(page.getByText("This page needs an internet connection")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 244, 241)");
+});

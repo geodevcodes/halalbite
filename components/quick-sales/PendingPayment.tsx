@@ -31,8 +31,8 @@ export function PendingPayment({
   };
 
   return (
-    <div className="h-dvh w-full bg-[#121212] text-white flex items-center justify-center p-4 select-none">
-      <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-6 space-y-4 text-center">
+    <div className="h-dvh w-full bg-page text-ink flex items-center justify-center p-4 select-none">
+      <div className="w-full max-w-sm rounded-xl bg-raised border border-zinc-800 p-6 space-y-4 text-center">
         <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-300 mx-auto flex items-center justify-center">
           <Clock size={26} />
         </div>

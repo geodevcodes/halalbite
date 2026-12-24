@@ -7,7 +7,7 @@ import { ConnectionMonitor } from "@/components/sync/ConnectionMonitor";
 import { SalesSync } from "@/components/sync/SalesSync";
 import { PwaManager } from "@/components/pwa/PwaManager";
 // import TanstackProvider from "@/providers/tanstack-providers";
-// import { ThemeProvider } from "@/providers/theme-provider";
+import { ThemeProvider } from "@/providers/theme-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,16 +42,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[#121212] text-white selection:bg-orange-500 selection:text-white">
+      <body className="min-h-full flex flex-col bg-page text-ink selection:bg-orange-500 selection:text-white">
         {/* <TanstackProvider> */}
-          {/* <ThemeProvider
+          {/* Dark unless this device has chosen light; both work offline. */}
+          <ThemeProvider
             attribute="class"
-            defaultTheme="light"
-            enableSystem
-            disableTransitionOnChange
-          > */}
+            themes={["light", "dark"]}
+            defaultTheme="dark"
+            enableSystem={false}
+          >
             <div className="desktop-app">
               {children}
               <CatalogSync />
@@ -60,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <PrintHost />
               <PwaManager />
             </div>
-          {/* </ThemeProvider> */}
+          </ThemeProvider>
         {/* </TanstackProvider> */}
         <section
           className="desktop-only-notice"

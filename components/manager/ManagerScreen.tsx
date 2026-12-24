@@ -14,6 +14,7 @@ import { describeError, fieldClass, primaryClass } from "./shared";
 import { Stock } from "./Stock";
 import { TableConflicts } from "./TableConflicts";
 import { UncertainPayments } from "./UncertainPayments";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const IDLE_LIMIT_MS = 10 * 60_000;
 
@@ -62,11 +63,11 @@ export function ManagerScreen() {
   }, [api, handleExpired]);
 
   return (
-    <div className="min-h-screen w-full bg-[#121212] text-white flex flex-col select-none">
-      <header className="h-14 border-b border-[#232323] px-4 flex items-center gap-3 shrink-0">
+    <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none">
+      <header className="h-14 bg-panel border-b border-line px-4 flex items-center gap-3 shrink-0">
         <Link
           href="/"
-          className="w-8 h-8 rounded-md bg-[#222222] hover:bg-[#2c2c2c] text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
+          className="w-8 h-8 rounded-md bg-control hover:bg-control-strong text-zinc-300 hover:text-ink flex items-center justify-center transition-colors"
           title="Return to Dashboard Hub"
         >
           <ArrowLeft size={16} />
@@ -74,6 +75,7 @@ export function ManagerScreen() {
         <h1 className="text-sm font-bold">Manager</h1>
         <div className="ml-auto flex items-center gap-3">
           <ConnectionIndicator align="right" />
+          <ThemeToggle />
           {api && (
             <button
               type="button"
@@ -81,7 +83,7 @@ export function ManagerScreen() {
                 setApi(null);
                 setMessage(null);
               }}
-              className="text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+              className="text-xs font-semibold text-zinc-300 hover:text-ink cursor-pointer"
             >
               Sign out
             </button>
@@ -89,7 +91,7 @@ export function ManagerScreen() {
         </div>
       </header>
 
-      <main className="flex-1 bg-[#181818] p-6">
+      <main className="flex-1 bg-well p-6">
         {terminal && !terminal.registration && (
           <p className="text-xs text-zinc-400 text-center">
             Connect this terminal to a restaurant first, under{" "}
@@ -119,8 +121,8 @@ export function ManagerScreen() {
                   onClick={() => setTab(name)}
                   className={`px-3.5 py-1.5 rounded-[4px] text-xs cursor-pointer ${
                     tab === name
-                      ? "border border-[#d36d17] text-white bg-[#1a1a1a] font-semibold"
-                      : "border border-transparent text-zinc-400 hover:text-white"
+                      ? "border border-brand-deep text-ink bg-subtle font-semibold"
+                      : "border border-transparent text-zinc-400 hover:text-ink"
                   }`}
                 >
                   {name}
@@ -170,7 +172,7 @@ function SignInForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-md mx-auto rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-5 space-y-4"
+      className="max-w-md mx-auto rounded-lg bg-raised border border-line-strong p-5 space-y-4"
     >
       <div className="space-y-1">
         <h2 className="text-sm font-bold">Manager sign-in</h2>

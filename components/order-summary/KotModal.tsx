@@ -32,20 +32,20 @@ export function KotModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="bg-[#181818] border border-[#2c2c2c] rounded-lg max-w-lg w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+      <div className="bg-card border border-line-strong rounded-lg max-w-lg w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#282828] flex items-center justify-between bg-[#1f1f1f]">
+        <div className="px-5 py-3.5 border-b border-line-strong flex items-center justify-between bg-bar">
           <div className="flex items-center gap-2">
-            <ChefHat size={18} className="text-[#f59e0b]" />
-            <h3 className="text-white font-semibold text-sm">
+            <ChefHat size={18} className="text-amber-500" />
+            <h3 className="text-ink font-semibold text-sm">
               Reprint Kitchen Order Ticket (KOT)
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-800 transition-colors"
+            className="text-neutral-400 hover:text-ink p-1 rounded hover:bg-neutral-800 transition-colors"
           >
             <X size={18} />
           </button>
@@ -59,7 +59,7 @@ export function KotModal({
               <select
                 value={kitchenStation}
                 onChange={(e) => setKitchenStation(e.target.value)}
-                className="ml-2 bg-[#252525] text-white px-2 py-1 rounded border border-[#3a3a3a] text-xs focus:outline-none focus:border-[#d36d17]"
+                className="ml-2 bg-control text-ink px-2 py-1 rounded border border-line-bold text-xs focus:outline-none focus:border-brand-deep"
               >
                 <option value="Kitchen Main (Hot Food)">Kitchen Main (Hot Food)</option>
                 <option value="Bar & Drinks Station">Bar & Drinks Station</option>
@@ -67,7 +67,7 @@ export function KotModal({
               </select>
             </div>
             <div className="text-neutral-400">
-              Orders selected: <strong className="text-white">{orders.length}</strong>
+              Orders selected: <strong className="text-ink">{orders.length}</strong>
             </div>
           </div>
 
@@ -76,7 +76,7 @@ export function KotModal({
             {orders.map((ord) => (
               <div
                 key={ord.id}
-                className="bg-white text-black p-4 rounded font-mono text-xs border border-neutral-300 shadow-sm"
+                className="paper bg-white text-black p-4 rounded font-mono text-xs border border-neutral-300 shadow-sm"
               >
                 <div className="flex justify-between items-center border-b-2 border-black pb-1.5 font-bold">
                   <span className="text-sm">*** KOT REPRINT ***</span>
@@ -116,7 +116,7 @@ export function KotModal({
         </div>
 
         {/* Modal Actions */}
-        <div className="px-5 py-3 border-t border-[#282828] bg-[#1a1a1a] flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-line-strong bg-subtle flex items-center justify-between">
           <div className="text-xs text-neutral-400">
             Sends raw ESC/POS payload to kitchen network printer
           </div>
@@ -124,7 +124,7 @@ export function KotModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-white rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-ink rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
             >
               Cancel
             </button>
@@ -135,7 +135,7 @@ export function KotModal({
               className={`px-4 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors shadow-sm ${
                 isSuccess
                   ? "bg-[#22c55e] text-black"
-                  : "bg-[#d36d17] hover:bg-[#b85b10] text-white"
+                  : "bg-brand-deep hover:bg-brand-deep-strong text-white"
               }`}
             >
               {isSuccess ? (

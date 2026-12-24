@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Offline | HalalBite POS</title>
+    <script>
+      // The same choice as the rest of the POS; see components/ThemeToggle.tsx.
+      try {
+        if (localStorage.getItem("theme") === "light") {
+          document.documentElement.className = "light";
+        }
+      } catch {}
+    </script>
     <style>
       body {
         margin: 0;
@@ -29,7 +37,11 @@
         font-weight: 700;
         text-decoration: none;
       }
-      a.primary { background: #ea580c; border-color: #ea580c; color: #fff; }
+      .light body { background: #f6f4f1; color: #1c1917; }
+      .light .brand { color: #c2410c; }
+      .light p { color: #5c554f; }
+      .light a { border-color: #cbc3b8; color: #1c1917; }
+      a.primary, .light a.primary { background: #ea580c; border-color: #ea580c; color: #fff; }
     </style>
   </head>
   <body>

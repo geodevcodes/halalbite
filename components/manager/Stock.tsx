@@ -56,7 +56,7 @@ export function Stock({ api, onExpired }: SectionProps) {
             aria-label="Search products"
             className={`${fieldClass} w-full`}
           />
-          <ul className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] divide-y divide-[#2a2a2a] text-xs">
+          <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
             {shown.map((product) => {
               const quantity = levels.get(product.id);
               const isOpen = openId === product.id;

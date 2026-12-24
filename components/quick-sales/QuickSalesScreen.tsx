@@ -32,6 +32,7 @@ import { saveTicket, type Tender } from "@/lib/orders/store";
 import { calculateTotals, fromMinor, toMinor } from "@/lib/orders/totals";
 import { PendingPayment } from "./PendingPayment";
 import { describeSaveError } from "./saveError";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function QuickSalesScreen() {
   const menu = useMenu();
@@ -43,14 +44,14 @@ export function QuickSalesScreen() {
 
   if (menu === "loading" || savedOrder === undefined) {
     return (
-      <div className="h-dvh w-full bg-[#121212] flex items-center justify-center text-zinc-500 text-xs">
+      <div className="h-dvh w-full bg-page flex items-center justify-center text-zinc-500 text-xs">
         Loading Quick Sales...
       </div>
     );
   }
   if (menu === "not-downloaded") {
     return (
-      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>The menu has not finished downloading to this terminal.</p>
         <Link href="/terminal" className="text-orange-400 font-semibold">
           Open terminal settings
@@ -62,7 +63,7 @@ export function QuickSalesScreen() {
 
   if (orderId && !savedOrder) {
     return (
-      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>This order is not on this terminal.</p>
         <Link href="/quick-sales" className="text-orange-400 font-semibold">
           Start a new order
@@ -107,7 +108,7 @@ function Ticket(props: OrderEntryProps & { onFinished: (next?: string) => void }
   }
   if (props.order && status === "PAID") {
     return (
-      <div className="h-dvh w-full bg-[#121212] flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
         <p>Order #{props.order.order.number} is already paid.</p>
         <Link href="/quick-sales" className="text-orange-400 font-semibold">
           Start a new order
@@ -460,9 +461,9 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const categoriesList: CategoryType[] = ["All", ...menu.categories];
 
   return (
-    <div className="h-dvh w-full bg-[#121212] text-white flex flex-col select-none overflow-hidden">
+    <div className="h-dvh w-full bg-page text-ink flex flex-col select-none overflow-hidden">
       {/* Top Header Bar */}
-      <header className="h-14 border-b border-[#232323] bg-[#121212] flex items-center shrink-0 z-20">
+      <header className="h-14 border-b border-line bg-panel flex items-center shrink-0 z-20">
         {/* Left + Center Header Section: HalalBite Brand + Search Input */}
         <div className="flex-1 min-w-0 h-full px-3 lg:px-4 flex items-center justify-between gap-3">
           {/* HalalBite Brand Keyword & Logo */}
@@ -472,10 +473,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               className="flex items-center gap-2 group cursor-pointer"
               title="Return to Dashboard Hub"
             >
-              <div className="w-8 h-8 rounded-md bg-orange-600/20 border border-orange-500/40 text-[#f97316] font-black text-xs flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
+              <div className="w-8 h-8 rounded-md bg-orange-600/20 border border-orange-500/40 text-brand font-black text-xs flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                 HB
               </div>
-              <span className="hidden lg:inline font-bold text-base sm:text-lg text-white tracking-tight group-hover:text-orange-400 transition-colors">
+              <span className="hidden lg:inline font-bold text-base sm:text-lg text-ink tracking-tight group-hover:text-orange-400 transition-colors">
                 HalalBite
               </span>
             </Link>
@@ -492,19 +493,19 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search"
-              className="w-full h-8 pl-3 pr-8 rounded-[3px] border border-[#d36d17] bg-[#121212] text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#f97316]"
+              className="w-full h-8 pl-3 pr-8 rounded-[3px] border border-brand-deep bg-panel text-xs text-ink placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#f97316]"
             />
             <Search
               size={14}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#d36d17] pointer-events-none"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-deep pointer-events-none"
             />
           </div>
         </div>
 
         {/* Right Ticket Header Section */}
-        <div className="w-72 lg:w-96 h-full border-l border-[#232323] px-3 lg:px-3.5 flex items-center justify-between gap-2 bg-[#121212] shrink-0">
+        <div className="w-72 lg:w-96 h-full border-l border-line px-3 lg:px-3.5 flex items-center justify-between gap-2 bg-panel shrink-0">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-white tracking-tight leading-tight">
+            <h2 className="text-sm font-bold text-ink tracking-tight leading-tight">
               {orderNumber === "New" ? "New order" : `Order # ${orderNumber}`}
             </h2>
             <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
@@ -530,9 +531,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
           {/* 4 Action buttons matching screenshot */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggle className="w-7! h-7! pointer-coarse:w-9! pointer-coarse:h-9! rounded!" />
             <Link
               href="/"
-              className="max-lg:hidden w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="max-lg:hidden w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-control hover:bg-control-strong text-zinc-400 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
               title="Back to Dashboard"
             >
               <ArrowLeft size={14} />
@@ -548,7 +550,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 setOrderTypeInput(orderType);
                 setIsCustomerModalOpen(true);
               }}
-              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-control hover:bg-control-strong text-zinc-400 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
               title="Edit Order Type / Customer"
             >
               <User size={14} />
@@ -556,14 +558,14 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
             <button
               type="button"
               onClick={handleClearCart}
-              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-control hover:bg-control-strong text-zinc-400 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
               title="Reset Order"
             >
               <RotateCcw size={14} />
             </button>
             <button
               type="button"
-              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-[#222222] hover:bg-[#2c2c2c] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded bg-control hover:bg-control-strong text-zinc-400 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
               title="More Options"
             >
               <MoreVertical size={14} />
@@ -577,7 +579,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         {/* In portrait the categories are a strip above the menu */}
         <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
         {/* COLUMN 1: Category Sidebar (Wider & Fixed) */}
-        <aside className="lg:w-52 border-b lg:border-b-0 lg:border-r border-[#232323] bg-[#121212] p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto shrink-0 lg:h-full">
+        <aside className="lg:w-52 border-b lg:border-b-0 lg:border-r border-line bg-panel p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto shrink-0 lg:h-full">
           {categoriesList.map((cat) => (
             <button
               key={cat}
@@ -587,8 +589,8 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               }}
               className={`shrink-0 lg:w-full py-2.5 px-3.5 rounded-[4px] text-xs font-medium text-left transition-all cursor-pointer lg:truncate ${
                 activeCategory === cat
-                  ? "border border-[#d36d17] text-white bg-[#1a1a1a] shadow-sm font-semibold"
-                  : "border border-[#222222] text-zinc-400 hover:text-white bg-[#121212] hover:bg-[#181818]"
+                  ? "border border-brand-deep text-ink bg-subtle shadow-sm font-semibold"
+                  : "border border-line text-zinc-400 hover:text-ink bg-panel hover:bg-card"
               }`}
             >
               {cat}
@@ -597,7 +599,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         </aside>
 
         {/* COLUMN 2: Menu Items Grid (The only scrollable section!) */}
-        <section className="flex-1 bg-[#181818] p-3 lg:p-4 overflow-y-auto min-h-0">
+        <section className="flex-1 bg-well p-3 lg:p-4 overflow-y-auto min-h-0">
           {filteredItems.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-zinc-500 space-y-2">
               <Search size={32} />
@@ -608,7 +610,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
             <div className="space-y-6 pb-6">
               {groupedCategories.map((group) => (
                 <div key={group.category} className="space-y-2.5">
-                  <h3 className="text-xs sm:text-sm font-semibold text-zinc-200 border-b border-[#232323] pb-1.5">
+                  <h3 className="text-xs sm:text-sm font-semibold text-zinc-200 border-b border-line pb-1.5">
                     {group.category}
                   </h3>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 lg:gap-3">
@@ -646,7 +648,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         </div>
 
         {/* COLUMN 3: Order Ticket (Fixed Right Panel) */}
-        <aside className="w-72 lg:w-96 border-l border-[#232323] bg-[#121212] flex flex-col justify-between shrink-0 h-full min-h-0">
+        <aside className="w-72 lg:w-96 border-l border-line bg-panel flex flex-col justify-between shrink-0 h-full min-h-0">
           {/* Ticket Items List (Scrollable inside the fixed right panel) */}
           <div className="flex-1 p-3 overflow-y-auto min-h-0 space-y-1.5">
             {orderItems.length === 0 ? (
@@ -659,10 +661,10 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               orderItems.map((oi) => (
                 <div
                   key={oi.menuItem.id}
-                  className="p-2.5 rounded bg-[#181818] border border-[#222222] flex max-lg:flex-col max-lg:items-stretch max-lg:gap-2 items-center justify-between text-xs group"
+                  className="p-2.5 rounded bg-card border border-line flex max-lg:flex-col max-lg:items-stretch max-lg:gap-2 items-center justify-between text-xs group"
                 >
                   <div className="flex-1 pr-2 min-w-0">
-                    <div className="font-medium text-white truncate">
+                    <div className="font-medium text-ink truncate">
                       {oi.menuItem.name}
                     </div>
                     <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
@@ -671,25 +673,25 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                   </div>
 
                   <div className="flex items-center justify-between gap-2 shrink-0">
-                    <div className="flex items-center gap-1 bg-[#121212] border border-[#2a2a2a] rounded px-1 py-0.5">
+                    <div className="flex items-center gap-1 bg-panel border border-line-strong rounded px-1 py-0.5">
                       <button
                         onClick={() => handleUpdateQuantity(oi.menuItem.id, -1)}
-                        className="text-zinc-400 hover:text-white p-0.5 pointer-coarse:p-2.5 cursor-pointer"
+                        className="text-zinc-400 hover:text-ink p-0.5 pointer-coarse:p-2.5 cursor-pointer"
                       >
                         <Minus size={12} />
                       </button>
-                      <span className="font-bold text-white px-1 text-[11px] min-w-[16px] text-center">
+                      <span className="font-bold text-ink px-1 text-[11px] min-w-[16px] text-center">
                         {oi.quantity}
                       </span>
                       <button
                         onClick={() => handleUpdateQuantity(oi.menuItem.id, 1)}
-                        className="text-zinc-400 hover:text-white p-0.5 pointer-coarse:p-2.5 cursor-pointer"
+                        className="text-zinc-400 hover:text-ink p-0.5 pointer-coarse:p-2.5 cursor-pointer"
                       >
                         <Plus size={12} />
                       </button>
                     </div>
 
-                    <span className="font-mono font-bold text-white text-xs min-w-[55px] text-right">
+                    <span className="font-mono font-bold text-ink text-xs min-w-[55px] text-right">
                       {formatCurrency(oi.menuItem.price * oi.quantity)}
                     </span>
 
@@ -707,12 +709,12 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
           </div>
 
           {/* Ticket Totals & Payment Buttons (Always pinned at the bottom!) */}
-          <div className="p-3 border-t border-[#232323] bg-[#121212] space-y-3 shrink-0">
+          <div className="p-3 border-t border-line bg-panel space-y-3 shrink-0">
             {/* Financial Summary */}
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-zinc-400">
                 <span>Sub Total</span>
-                <span className="font-mono text-white">{formatCurrency(subTotal)}</span>
+                <span className="font-mono text-ink">{formatCurrency(subTotal)}</span>
               </div>
               {(menu.pricing.maxDiscountBps > 0 || discountBps > 0) && (
                 <div className="flex items-center justify-between text-zinc-400">
@@ -732,20 +734,20 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                         );
                         setDiscountBps(Math.min(Math.max(bps || 0, 0), max));
                       }}
-                      className="w-14 h-6 px-1.5 rounded border border-[#2a2a2a] bg-[#181818] text-white text-right focus:outline-none focus:border-orange-500"
+                      className="w-14 h-6 px-1.5 rounded border border-line-strong bg-card text-ink text-right focus:outline-none focus:border-orange-500"
                     />
                     %
                   </label>
-                  <span className="font-mono text-white">-{formatCurrency(discount)}</span>
+                  <span className="font-mono text-ink">-{formatCurrency(discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-zinc-400">
                 <span>{pricing.pricesIncludeTax ? "Tax (included)" : "Tax"}</span>
-                <span className="font-mono text-white">{formatCurrency(tax)}</span>
+                <span className="font-mono text-ink">{formatCurrency(tax)}</span>
               </div>
-              <div className="flex justify-between text-sm font-bold text-white pt-1 border-t border-[#232323]">
+              <div className="flex justify-between text-sm font-bold text-ink pt-1 border-t border-line">
                 <span>Grand Total</span>
-                <span className="font-mono text-white">{formatCurrency(grandTotal)}</span>
+                <span className="font-mono text-ink">{formatCurrency(grandTotal)}</span>
               </div>
             </div>
 
@@ -768,8 +770,8 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 disabled={!hasItems || isSaving}
                 className={`py-2.5 px-3 rounded-[3px] border border-[#16a34a] flex flex-col items-center justify-center transition-all ${
                   hasItems
-                    ? "bg-[#132219] hover:bg-[#183022] active:bg-[#111e16] text-[#16a34a] cursor-pointer shadow-sm opacity-100"
-                    : "bg-[#132219]/30 text-[#16a34a]/40 cursor-not-allowed opacity-40"
+                    ? "bg-success-soft hover:bg-success-soft-strong active:bg-success-soft-strong text-success-deep cursor-pointer shadow-sm opacity-100"
+                    : "bg-success-soft/30 text-success-deep/40 cursor-not-allowed opacity-40"
                 }`}
                 title={
                   hasItems
@@ -814,9 +816,9 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
       {/* Customer Name Modal */}
       {isCustomerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-white">Order Details & Customer</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-sm rounded-xl bg-raised border border-zinc-800 p-5 space-y-4 shadow-2xl">
+            <h3 className="text-sm font-bold text-ink">Order Details & Customer</h3>
 
             {/* Order Mode Selector */}
             <div className="space-y-1">
@@ -830,7 +832,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                     className={`py-1.5 px-1 rounded text-center text-[10px] sm:text-[11px] font-medium transition-colors ${
                       orderTypeInput === mode
                         ? "bg-orange-600 text-white font-bold"
-                        : "bg-zinc-800 text-zinc-400 hover:text-white"
+                        : "bg-zinc-800 text-zinc-400 hover:text-ink"
                     }`}
                   >
                     {mode}
@@ -846,7 +848,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 value={customerInput}
                 onChange={(e) => setCustomerInput(e.target.value)}
                 placeholder="e.g. Table 4 / Brother Tariq"
-                className="w-full h-10 px-3 rounded-lg border border-zinc-700 bg-[#121212] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500"
+                className="w-full h-10 px-3 rounded-lg border border-zinc-700 bg-panel text-sm text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500"
                 autoFocus
               />
             </div>
@@ -886,13 +888,13 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
       {/* Quick Pay Confirmation Modal */}
       {quickPaySuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-sm rounded-xl bg-raised border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
               <CheckCircle2 size={28} />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-white">Cash Payment Recorded!</h3>
+              <h3 className="text-base font-bold text-ink">Cash Payment Recorded!</h3>
               <p className="text-xs text-zinc-400">
                 Order #{orderNumber} settled with exact cash ({formatCurrency(grandTotal)}).
               </p>
@@ -901,7 +903,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
               <button
                 type="button"
                 onClick={() => handlePrint("RECEIPT")}
-                className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer size={14} /> Print
               </button>
@@ -922,29 +924,29 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
       {/* Rooms Order Placed Confirmation Modal */}
       {orderPlacedSuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm rounded-xl bg-[#1c1c1c] border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-sm rounded-xl bg-raised border border-zinc-800 p-6 space-y-4 shadow-2xl text-center">
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
               <CheckCircle2 size={28} />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-white">Order Placed Successfully!</h3>
+              <h3 className="text-base font-bold text-ink">Order Placed Successfully!</h3>
               <p className="text-xs text-zinc-400">
-                Order #{orderNumber} for <strong className="text-white">{customerName}</strong> has been saved to{" "}
+                Order #{orderNumber} for <strong className="text-ink">{customerName}</strong> has been saved to{" "}
                 <span className="text-orange-400 font-semibold">{orderType}</span>
                 {isDemo ? " and sent to kitchen." : "."}
               </p>
             </div>
-            <div className="bg-[#141414] rounded-lg p-2.5 text-xs text-zinc-400 font-mono flex justify-between border border-zinc-800">
+            <div className="bg-inset rounded-lg p-2.5 text-xs text-zinc-400 font-mono flex justify-between border border-zinc-800">
               <span>Total Amount:</span>
-              <span className="text-white font-bold">₦{formatCurrency(grandTotal)}</span>
+              <span className="text-ink font-bold">₦{formatCurrency(grandTotal)}</span>
             </div>
             <div className="flex flex-col gap-2 pt-2">
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => handlePrint("KITCHEN")}
-                  className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Printer size={14} /> Print KOT
                 </button>
@@ -954,7 +956,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                     setOrderPlacedSuccess(false);
                     startNextOrder();
                   }}
-                  className="flex-1 py-2 rounded-lg bg-[#252525] hover:bg-[#303030] text-zinc-200 text-xs font-medium cursor-pointer"
+                  className="flex-1 py-2 rounded-lg bg-control hover:bg-control-active text-zinc-200 text-xs font-medium cursor-pointer"
                 >
                   New Order
                 </button>
@@ -995,7 +997,7 @@ function MenuItemCard({
     <div
       onClick={isUnavailable ? undefined : onAdd}
       aria-disabled={isUnavailable}
-      className={`relative aspect-square rounded-[3px] overflow-hidden border border-[#2a2a2a] bg-[#222222] transition-all group shadow-sm flex flex-col justify-between p-2 select-none ${
+      className={`relative aspect-square rounded-[3px] overflow-hidden border border-line-strong bg-control transition-all group shadow-sm flex flex-col justify-between p-2 select-none ${
         isUnavailable
           ? "opacity-40 cursor-not-allowed"
           : "hover:border-orange-500/60 active:scale-[0.97] cursor-pointer"
@@ -1032,15 +1034,23 @@ function MenuItemCard({
         </div>
       )}
 
-      {/* Dark overlay at bottom for title readability */}
-      <div className="absolute inset-x-0 bottom-0 pt-6 pb-1.5 px-2 bg-gradient-to-t from-black via-black/80 to-transparent z-10">
-        <span className="text-[11px] sm:text-xs font-semibold text-white leading-tight line-clamp-2 drop-shadow">
+      {/* Overlay at bottom for title readability; always dark on a photo */}
+      <div
+        className={`absolute inset-x-0 bottom-0 pt-6 pb-1.5 px-2 bg-gradient-to-t to-transparent z-10 ${
+          item.image
+            ? "from-black via-black/80 text-white"
+            : "from-tile-fade via-tile-fade/80 text-ink"
+        }`}
+      >
+        <span className="text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2">
           {item.name}
         </span>
         {(item.isAvailable === false || item.stock !== undefined) && (
           <span
             className={`block text-[10px] font-bold ${
-              isUnavailable || isOutOfStock ? "text-amber-300" : "text-zinc-300"
+              isUnavailable || isOutOfStock
+                ? item.image ? "text-[#fcd34d]" : "text-amber-300"
+                : item.image ? "text-white/80" : "text-zinc-300"
             }`}
           >
             {item.isAvailable === false

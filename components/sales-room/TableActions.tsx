@@ -69,7 +69,7 @@ export function MoveOrder({
       <button
         type="button"
         onClick={() => setIsChoosing(true)}
-        className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+        className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
       >
         <ArrowRightLeft size={14} /> Move to another table
       </button>

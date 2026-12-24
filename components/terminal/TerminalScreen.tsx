@@ -16,6 +16,7 @@ import {
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { SalesStatus } from "@/components/sync/SalesStatus";
 import type { LocalStaffMember, LocalTerminal } from "@/lib/db/pos-db";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const SYNC_MESSAGES: Record<CatalogSyncResult, string> = {
   synced: "The menu is up to date.",
@@ -33,22 +34,23 @@ export function TerminalScreen() {
   const needsSignIn = terminal && (!registration || registration.isRevoked);
 
   return (
-    <div className="min-h-screen w-full bg-[#121212] text-white flex flex-col select-none">
-      <header className="h-14 border-b border-[#232323] px-4 flex items-center gap-3 shrink-0">
+    <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none">
+      <header className="h-14 bg-panel border-b border-line px-4 flex items-center gap-3 shrink-0">
         <Link
           href="/"
-          className="w-8 h-8 rounded-md bg-[#222222] hover:bg-[#2c2c2c] text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
+          className="w-8 h-8 rounded-md bg-control hover:bg-control-strong text-zinc-300 hover:text-ink flex items-center justify-center transition-colors"
           title="Return to Dashboard Hub"
         >
           <ArrowLeft size={16} />
         </Link>
         <h1 className="text-sm font-bold">Terminal</h1>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
           <ConnectionIndicator align="right" />
+          <ThemeToggle />
         </div>
       </header>
 
-      <main className="flex-1 bg-[#181818] p-6">
+      <main className="flex-1 bg-well p-6">
         <div className="max-w-md mx-auto space-y-4">
           {registration && (
             <TerminalStatus
@@ -127,7 +129,7 @@ function TerminalStatus({
   ];
 
   return (
-    <section className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-5 space-y-4">
+    <section className="rounded-lg bg-raised border border-line-strong p-5 space-y-4">
       <div
         className={`flex items-center gap-2 text-sm font-bold ${
           isReady ? "text-emerald-400" : "text-amber-300"
@@ -140,7 +142,7 @@ function TerminalStatus({
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4">
             <dt className="text-zinc-400">{label}</dt>
-            <dd className="text-white font-medium text-right">{value}</dd>
+            <dd className="text-ink font-medium text-right">{value}</dd>
           </div>
         ))}
       </dl>
@@ -154,7 +156,7 @@ function TerminalStatus({
         type="button"
         onClick={handleSync}
         disabled={isSyncing}
-        className="w-full py-2.5 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+        className="w-full py-2.5 rounded-[3px] bg-control hover:bg-control-strong text-ink font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
       >
         <RotateCw size={14} className={isSyncing ? "animate-spin" : ""} />
         {isSyncing ? "Updating..." : "Update menu now"}
@@ -164,7 +166,7 @@ function TerminalStatus({
 }
 
 const fieldClass =
-  "w-full h-10 px-3 rounded-lg border border-zinc-700 bg-[#121212] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
+  "w-full h-10 px-3 rounded-lg border border-zinc-700 bg-panel text-sm text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
 
 function CashierList({
   staff,
@@ -201,7 +203,7 @@ function CashierList({
   };
 
   return (
-    <section className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-5 space-y-4">
+    <section className="rounded-lg bg-raised border border-line-strong p-5 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold">Cashiers</h2>
         {!isAdding && (
@@ -317,7 +319,7 @@ function RegistrationForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-5 space-y-4"
+      className="rounded-lg bg-raised border border-line-strong p-5 space-y-4"
     >
       <div className="space-y-1">
         <h2 className="text-sm font-bold">

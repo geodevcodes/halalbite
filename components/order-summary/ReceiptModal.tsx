@@ -77,41 +77,41 @@ export function ReceiptModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="bg-[#181818] border border-[#2c2c2c] rounded-lg max-w-md w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+      <div className="bg-card border border-line-strong rounded-lg max-w-md w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#282828] flex items-center justify-between bg-[#1f1f1f]">
+        <div className="px-5 py-3.5 border-b border-line-strong flex items-center justify-between bg-bar">
           <div className="flex items-center gap-2">
-            <Printer size={18} className="text-[#22c55e]" />
-            <h3 className="text-white font-semibold text-sm">
+            <Printer size={18} className="text-success" />
+            <h3 className="text-ink font-semibold text-sm">
               Print Receipt • Order #{order.orderNumber}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-800 transition-colors"
+            className="text-neutral-400 hover:text-ink p-1 rounded hover:bg-neutral-800 transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Thermal Receipt Paper Canvas */}
-        <div className="p-6 overflow-y-auto flex justify-center bg-[#101010]">
+        <div className="p-6 overflow-y-auto flex justify-center bg-inset light:bg-control">
           {receipt && <ReceiptPaper receipt={receipt} />}
         </div>
 
         {/* Modal Actions */}
-        <div className="px-5 py-3 border-t border-[#282828] bg-[#1a1a1a] flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-line-strong bg-subtle flex items-center justify-between">
           <div className="text-xs text-neutral-400 flex items-center gap-1.5">
-            <CheckCircle2 size={14} className="text-[#22c55e]" />
+            <CheckCircle2 size={14} className="text-success" />
             <span>Thermal 80mm format</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-white rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+              className="px-3.5 py-1.5 text-xs text-neutral-300 hover:text-ink rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
             >
               Close
             </button>

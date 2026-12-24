@@ -52,6 +52,7 @@ import { KotModal } from "./KotModal";
 import { SettleModal } from "./SettleModal";
 import { VoidModal } from "./VoidModal";
 import { OrderDrawer } from "./OrderDrawer";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 /**
  * Leaves room for the status and amount in portrait. Tapping an order shows
@@ -168,7 +169,7 @@ export function OrderSummaryScreen() {
                 }
               }}
               onChange={table.getToggleAllPageRowsSelectedHandler()}
-              className="w-4 h-4 rounded bg-[#1e1e1e] border-[#555] text-[#d36d17] accent-[#d36d17] cursor-pointer"
+              className="w-4 h-4 rounded bg-bar border-line-bold text-brand-deep accent-brand-deep cursor-pointer"
             />
           </div>
         ),
@@ -183,7 +184,7 @@ export function OrderSummaryScreen() {
               checked={row.getIsSelected()}
               disabled={!row.getCanSelect()}
               onChange={row.getToggleSelectedHandler()}
-              className="w-4 h-4 rounded bg-[#1e1e1e] border-[#555] text-[#d36d17] accent-[#d36d17] cursor-pointer"
+              className="w-4 h-4 rounded bg-bar border-line-bold text-brand-deep accent-brand-deep cursor-pointer"
             />
           </div>
         ),
@@ -196,13 +197,13 @@ export function OrderSummaryScreen() {
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex items-center gap-1 hover:text-white font-semibold text-xs tracking-wider"
+            className="flex items-center gap-1 hover:text-ink font-semibold text-xs tracking-wider"
           >
             <span>Order</span>
             {column.getIsSorted() === "asc" ? (
-              <ChevronUp size={14} className="text-[#22c55e]" />
+              <ChevronUp size={14} className="text-success" />
             ) : column.getIsSorted() === "desc" ? (
-              <ChevronDown size={14} className="text-[#22c55e]" />
+              <ChevronDown size={14} className="text-success" />
             ) : (
               <ChevronsUpDown size={12} className="opacity-40" />
             )}
@@ -211,7 +212,7 @@ export function OrderSummaryScreen() {
         cell: ({ getValue }) => {
           const val = getValue() as number;
           return (
-            <span className="font-bold text-[#22c55e] text-sm tracking-wide">
+            <span className="font-bold text-success text-sm tracking-wide">
               {val}
             </span>
           );
@@ -224,13 +225,13 @@ export function OrderSummaryScreen() {
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex items-center gap-1 hover:text-white font-semibold text-xs tracking-wider"
+            className="flex items-center gap-1 hover:text-ink font-semibold text-xs tracking-wider"
           >
             <span>Time</span>
             {column.getIsSorted() === "asc" ? (
-              <ChevronUp size={14} className="text-white" />
+              <ChevronUp size={14} className="text-ink" />
             ) : column.getIsSorted() === "desc" ? (
-              <ChevronDown size={14} className="text-white" />
+              <ChevronDown size={14} className="text-ink" />
             ) : (
               <ChevronsUpDown size={12} className="opacity-40" />
             )}
@@ -292,13 +293,13 @@ export function OrderSummaryScreen() {
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex items-center gap-1 hover:text-white font-semibold text-xs tracking-wider"
+            className="flex items-center gap-1 hover:text-ink font-semibold text-xs tracking-wider"
           >
             <span>Customer</span>
             {column.getIsSorted() === "asc" ? (
-              <ChevronUp size={14} className="text-white" />
+              <ChevronUp size={14} className="text-ink" />
             ) : column.getIsSorted() === "desc" ? (
-              <ChevronDown size={14} className="text-white" />
+              <ChevronDown size={14} className="text-ink" />
             ) : (
               <ChevronsUpDown size={12} className="opacity-40" />
             )}
@@ -312,7 +313,7 @@ export function OrderSummaryScreen() {
           }
           return (
             <div>
-              <span className="text-white text-xs font-semibold block">{name}</span>
+              <span className="text-ink text-xs font-semibold block">{name}</span>
               {phone && (
                 <span className="text-neutral-400 text-[10px] block">{phone}</span>
               )}
@@ -344,7 +345,7 @@ export function OrderSummaryScreen() {
           }
           if (val === "Settled") {
             return (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22c55e]/15 text-success border border-[#22c55e]/30">
                 <CheckCircle2 size={11} />
                 <span>Settled</span>
               </span>
@@ -364,13 +365,13 @@ export function OrderSummaryScreen() {
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex items-center justify-end w-full gap-1 hover:text-white font-semibold text-xs tracking-wider"
+            className="flex items-center justify-end w-full gap-1 hover:text-ink font-semibold text-xs tracking-wider"
           >
             <span>Net Amount</span>
             {column.getIsSorted() === "asc" ? (
-              <ChevronUp size={14} className="text-white" />
+              <ChevronUp size={14} className="text-ink" />
             ) : column.getIsSorted() === "desc" ? (
-              <ChevronDown size={14} className="text-white" />
+              <ChevronDown size={14} className="text-ink" />
             ) : (
               <ChevronsUpDown size={12} className="opacity-40" />
             )}
@@ -380,7 +381,7 @@ export function OrderSummaryScreen() {
           const val = getValue() as number;
           return (
             <div className="text-right">
-              <span className="text-white text-xs font-bold font-mono tracking-wide">
+              <span className="text-ink text-xs font-bold font-mono tracking-wide">
                 ₦{val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
@@ -572,22 +573,22 @@ export function OrderSummaryScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-page text-ink flex flex-col font-sans select-none">
       {/* Top Header Bar */}
-      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#141414] border-b border-[#232323] px-4 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-inset border-b border-line px-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="w-8 h-8 rounded-[4px] bg-[#1a1a1a] hover:bg-[#252525] border border-[#2e2e2e] flex items-center justify-center text-neutral-300 hover:text-white transition-colors"
+            className="w-8 h-8 rounded-[4px] bg-subtle hover:bg-control border border-line-strong flex items-center justify-center text-neutral-300 hover:text-ink transition-colors"
             title="Back to POS Hub"
           >
             <ArrowLeft size={18} />
           </Link>
           <div className="flex items-center gap-2">
-            <h1 className="text-white font-bold text-base tracking-wide">
+            <h1 className="text-ink font-bold text-base tracking-wide">
               Order Summary
             </h1>
-            <span className="text-[11px] text-[#22c55e] font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
+            <span className="text-[11px] text-success font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
               {isConnected ? <UnsentOrders /> : "HalalBite Live"}
             </span>
             <ConnectionIndicator />
@@ -596,13 +597,14 @@ export function OrderSummaryScreen() {
 
         {/* Right Header Controls */}
         <div className="flex items-center gap-3">
+          <ThemeToggle className="bg-subtle! hover:bg-control! rounded-[4px]! border border-line-strong" />
           <button
             type="button"
             onClick={() => setShowStatsStrip((prev) => !prev)}
             className={`p-1.5 rounded text-xs flex items-center gap-1.5 transition-colors border ${
               showStatsStrip
-                ? "bg-[#1f1f1f] text-[#d36d17] border-[#d36d17]/40"
-                : "bg-transparent text-neutral-400 border-transparent hover:bg-[#1f1f1f]"
+                ? "bg-bar text-brand-deep border-brand-deep/40"
+                : "bg-transparent text-neutral-400 border-transparent hover:bg-bar"
             }`}
             title="Toggle Analytics Summary"
           >
@@ -614,12 +616,12 @@ export function OrderSummaryScreen() {
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="w-8 h-8 rounded-[4px] bg-[#1a1a1a] hover:bg-[#252525] border border-[#2e2e2e] flex items-center justify-center text-neutral-300 hover:text-white transition-all disabled:opacity-50"
+            className="w-8 h-8 rounded-[4px] bg-subtle hover:bg-control border border-line-strong flex items-center justify-center text-neutral-300 hover:text-ink transition-all disabled:opacity-50"
             title="Refresh Orders"
           >
             <RotateCw
               size={16}
-              className={isRefreshing ? "animate-spin text-[#d36d17]" : ""}
+              className={isRefreshing ? "animate-spin text-brand-deep" : ""}
             />
           </button>
         </div>
@@ -630,30 +632,30 @@ export function OrderSummaryScreen() {
         {isConnected && <UnprintedPapers />}
         {/* KPI Stat Strip */}
         {showStatsStrip && (
-          <div className="px-4 pt-3 pb-1 border-b border-[#202020] bg-[#141414]/80 backdrop-blur-sm">
+          <div className="px-4 pt-3 pb-1 border-b border-line bg-inset/80 backdrop-blur-sm">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="bg-[#181818] border border-[#262626] rounded-md p-2.5 flex items-center justify-between">
+              <div className="bg-card border border-line-strong rounded-md p-2.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-neutral-400 uppercase tracking-wider block">
                     {/* Saved orders include ones that are not paid yet */}
                     {isConnected ? "All Orders" : "Total Revenue"}
                   </span>
-                  <span className="text-base font-extrabold text-white">
+                  <span className="text-base font-extrabold text-ink">
                     ₦{stats.totalRev.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="w-8 h-8 rounded bg-[#1e293b] text-sky-400 flex items-center justify-center text-xs font-bold">
+                <div className="w-8 h-8 rounded bg-info-soft text-sky-400 flex items-center justify-center text-xs font-bold">
                   {counts.all}
                 </div>
               </div>
 
-              <div className="bg-[#181818] border border-[#262626] rounded-md p-2.5 flex items-center justify-between">
+              <div className="bg-card border border-line-strong rounded-md p-2.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-amber-400 uppercase tracking-wider block flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                     Running Orders
                   </span>
-                  <span className="text-base font-extrabold text-white">
+                  <span className="text-base font-extrabold text-ink">
                     ₦{stats.runningRev.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -662,30 +664,30 @@ export function OrderSummaryScreen() {
                 </div>
               </div>
 
-              <div className="bg-[#181818] border border-[#262626] rounded-md p-2.5 flex items-center justify-between">
+              <div className="bg-card border border-line-strong rounded-md p-2.5 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] text-[#22c55e] uppercase tracking-wider block">
+                  <span className="text-[11px] text-success uppercase tracking-wider block">
                     Settled Paid
                   </span>
-                  <span className="text-base font-extrabold text-[#22c55e]">
+                  <span className="text-base font-extrabold text-success">
                     ₦{stats.settledRev.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="w-8 h-8 rounded bg-emerald-950/40 border border-emerald-800/40 text-[#22c55e] flex items-center justify-center text-xs font-bold">
+                <div className="w-8 h-8 rounded bg-emerald-950/40 border border-emerald-800/40 text-success flex items-center justify-center text-xs font-bold">
                   {counts.settled}
                 </div>
               </div>
 
-              <div className="bg-[#181818] border border-[#262626] rounded-md p-2.5 flex items-center justify-between">
+              <div className="bg-card border border-line-strong rounded-md p-2.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-neutral-400 uppercase tracking-wider block">
                     Avg Ticket Value
                   </span>
-                  <span className="text-base font-extrabold text-white">
+                  <span className="text-base font-extrabold text-ink">
                     ₦{stats.avgOrder.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="w-8 h-8 rounded bg-[#252525] text-neutral-300 flex items-center justify-center text-xs font-bold">
+                <div className="w-8 h-8 rounded bg-control text-neutral-300 flex items-center justify-center text-xs font-bold">
                   ₦
                 </div>
               </div>
@@ -694,7 +696,7 @@ export function OrderSummaryScreen() {
         )}
 
         {/* Filter Tabs & Search Bar Row */}
-        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-[#202020] bg-[#131313]">
+        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-inset">
           {/* Status Tabs (Screenshot 1: All (7), Running (7), Settled (0), Voided (0)) */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
             {/* All */}
@@ -703,12 +705,12 @@ export function OrderSummaryScreen() {
               onClick={() => handleTabChange("All")}
               className={`px-3 py-1.5 rounded-[4px] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "All"
-                  ? "border border-[#d36d17] bg-[#1a1410] text-[#d36d17] font-semibold"
-                  : "border border-transparent bg-transparent text-neutral-400 hover:text-white hover:bg-[#1a1a1a]"
+                  ? "border border-brand-deep bg-brand-soft text-brand-deep font-semibold"
+                  : "border border-transparent bg-transparent text-neutral-400 hover:text-ink hover:bg-subtle"
               }`}
             >
               <span>All</span>
-              <span className="text-[#22c55e] font-bold text-[11px]">
+              <span className="text-success font-bold text-[11px]">
                 {counts.all}
               </span>
             </button>
@@ -719,12 +721,12 @@ export function OrderSummaryScreen() {
               onClick={() => handleTabChange("Running")}
               className={`px-3 py-1.5 rounded-[4px] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "Running"
-                  ? "border border-[#d36d17] bg-[#1a1410] text-[#d36d17] font-semibold"
-                  : "border border-transparent bg-transparent text-neutral-400 hover:text-white hover:bg-[#1a1a1a]"
+                  ? "border border-brand-deep bg-brand-soft text-brand-deep font-semibold"
+                  : "border border-transparent bg-transparent text-neutral-400 hover:text-ink hover:bg-subtle"
               }`}
             >
               <span>Running</span>
-              <span className="text-[#22c55e] font-bold text-[11px]">
+              <span className="text-success font-bold text-[11px]">
                 {counts.running}
               </span>
             </button>
@@ -735,12 +737,12 @@ export function OrderSummaryScreen() {
               onClick={() => handleTabChange("Settled")}
               className={`px-3 py-1.5 rounded-[4px] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "Settled"
-                  ? "border border-[#d36d17] bg-[#1a1410] text-[#d36d17] font-semibold"
-                  : "border border-transparent bg-transparent text-neutral-400 hover:text-white hover:bg-[#1a1a1a]"
+                  ? "border border-brand-deep bg-brand-soft text-brand-deep font-semibold"
+                  : "border border-transparent bg-transparent text-neutral-400 hover:text-ink hover:bg-subtle"
               }`}
             >
               <span>Settled</span>
-              <span className="text-[#22c55e] font-bold text-[11px]">
+              <span className="text-success font-bold text-[11px]">
                 {counts.settled}
               </span>
             </button>
@@ -751,12 +753,12 @@ export function OrderSummaryScreen() {
               onClick={() => handleTabChange("Voided")}
               className={`px-3 py-1.5 rounded-[4px] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "Voided"
-                  ? "border border-[#d36d17] bg-[#1a1410] text-[#d36d17] font-semibold"
-                  : "border border-transparent bg-transparent text-neutral-400 hover:text-white hover:bg-[#1a1a1a]"
+                  ? "border border-brand-deep bg-brand-soft text-brand-deep font-semibold"
+                  : "border border-transparent bg-transparent text-neutral-400 hover:text-ink hover:bg-subtle"
               }`}
             >
               <span>Voided</span>
-              <span className="text-[#22c55e] font-bold text-[11px]">
+              <span className="text-success font-bold text-[11px]">
                 {counts.voided}
               </span>
             </button>
@@ -769,25 +771,25 @@ export function OrderSummaryScreen() {
               value={globalFilter ?? ""}
               onChange={(e) => setGlobalFilter(e.target.value)}
               placeholder="Search"
-              className="w-full bg-[#161616] border border-[#d36d17] text-white text-xs px-3 py-1.5 pr-8 rounded-[4px] focus:outline-none focus:ring-1 focus:ring-[#d36d17] placeholder:text-neutral-500"
+              className="w-full bg-card border border-brand-deep text-ink text-xs px-3 py-1.5 pr-8 rounded-[4px] focus:outline-none focus:ring-1 focus:ring-brand-deep placeholder:text-neutral-500"
             />
             <Search
               size={15}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#d36d17] pointer-events-none"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-deep pointer-events-none"
             />
           </div>
         </div>
 
         {/* Bulk Action Bar (Screenshot 2: Appears when row(s) selected) */}
         {selectedCount > 0 && (
-          <div className="px-4 py-2 bg-[#171717] border-b border-[#282828] flex flex-wrap items-center justify-between gap-3 animate-in fade-in duration-150">
+          <div className="px-4 py-2 bg-card border-b border-line-strong flex flex-wrap items-center justify-between gap-3 animate-in fade-in duration-150">
             {/* Green selected count label */}
-            <div className="text-xs font-semibold text-[#22c55e] flex items-center gap-2">
+            <div className="text-xs font-semibold text-success flex items-center gap-2">
               <span>{selectedCount} record(s) selected</span>
               <button
                 type="button"
                 onClick={() => setRowSelection({})}
-                className="text-neutral-400 hover:text-white underline text-[11px] ml-1"
+                className="text-neutral-400 hover:text-ink underline text-[11px] ml-1"
               >
                 Clear
               </button>
@@ -799,10 +801,10 @@ export function OrderSummaryScreen() {
               <button
                 type="button"
                 onClick={() => handleRecall()}
-                className="px-3 py-1 rounded-[4px] bg-[#1f1f1f] hover:bg-[#2a2a2a] border border-[#383838] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-[4px] bg-bar hover:bg-control-strong border border-line-bold text-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Recall order to POS Quick Sales"
               >
-                <RotateCcw size={13} className="text-[#38bdf8]" />
+                <RotateCcw size={13} className="text-sky-400" />
                 <span>Recall</span>
               </button>
 
@@ -810,10 +812,10 @@ export function OrderSummaryScreen() {
               <button
                 type="button"
                 onClick={() => handleOpenPrint()}
-                className="px-3 py-1 rounded-[4px] bg-[#1f1f1f] hover:bg-[#2a2a2a] border border-[#383838] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-[4px] bg-bar hover:bg-control-strong border border-line-bold text-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Print Receipt"
               >
-                <Printer size={13} className="text-[#22c55e]" />
+                <Printer size={13} className="text-success" />
                 <span>Print</span>
               </button>
 
@@ -822,7 +824,7 @@ export function OrderSummaryScreen() {
               <button
                 type="button"
                 onClick={handleOpenVoid}
-                className="px-3 py-1 rounded-[4px] bg-[#221616] hover:bg-[#2f1b1b] border border-red-900/50 text-red-400 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-[4px] bg-danger-soft hover:bg-danger-soft-strong border border-red-900/50 text-red-400 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Void selected orders"
               >
                 <Trash2 size={13} />
@@ -846,10 +848,10 @@ export function OrderSummaryScreen() {
               <button
                 type="button"
                 onClick={handleOpenKot}
-                className="px-3 py-1 rounded-[4px] bg-[#1f1f1f] hover:bg-[#2a2a2a] border border-[#383838] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-[4px] bg-bar hover:bg-control-strong border border-line-bold text-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Reprint Kitchen Order Ticket"
               >
-                <ChefHat size={13} className="text-[#f59e0b]" />
+                <ChefHat size={13} className="text-amber-500" />
                 <span>Reprint KOT</span>
               </button>
               )}
@@ -865,7 +867,7 @@ export function OrderSummaryScreen() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr
                   key={headerGroup.id}
-                  className="bg-[#182230] border-b border-[#223348] text-neutral-300 text-xs font-semibold"
+                  className="bg-info-soft border-b border-info-line text-neutral-300 text-xs font-semibold"
                 >
                   {headerGroup.headers.map((header) => (
                     <th
@@ -887,7 +889,7 @@ export function OrderSummaryScreen() {
             </thead>
 
             {/* Table Body */}
-            <tbody className="divide-y divide-[#1e1e1e] bg-[#111111]">
+            <tbody className="divide-y divide-line bg-inset">
               {table.getRowModel().rows.length > 0 ? (
                 table.getRowModel().rows.map((row) => {
                   const isSelected = row.getIsSelected();
@@ -900,8 +902,8 @@ export function OrderSummaryScreen() {
                       }}
                       className={`transition-colors cursor-pointer group ${
                         isSelected
-                          ? "bg-[#251e18] hover:bg-[#2d241d]"
-                          : "hover:bg-[#181818]"
+                          ? "bg-brand-soft hover:bg-brand-soft-strong"
+                          : "hover:bg-card"
                       }`}
                     >
                       {row.getVisibleCells().map((cell) => (
@@ -942,22 +944,22 @@ export function OrderSummaryScreen() {
         </div>
 
         {/* Table Footer / Pagination */}
-        <div className="px-4 py-3 bg-[#141414] border-t border-[#232323] flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
+        <div className="px-4 py-3 bg-inset border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
           <div className="flex items-center gap-2">
             <span>
               Showing{" "}
-              <strong className="text-white">
+              <strong className="text-ink">
                 {table.getRowModel().rows.length}
               </strong>{" "}
-              of <strong className="text-white">{filteredData.length}</strong> orders
+              of <strong className="text-ink">{filteredData.length}</strong> orders
             </span>
             <span className="hidden sm:inline text-neutral-600">•</span>
             <span className="hidden sm:inline">
               Page{" "}
-              <strong className="text-white">
+              <strong className="text-ink">
                 {table.getState().pagination.pageIndex + 1}
               </strong>{" "}
-              of <strong className="text-white">{table.getPageCount() || 1}</strong>
+              of <strong className="text-ink">{table.getPageCount() || 1}</strong>
             </span>
           </div>
 
@@ -968,7 +970,7 @@ export function OrderSummaryScreen() {
               <select
                 value={table.getState().pagination.pageSize}
                 onChange={(e) => table.setPageSize(Number(e.target.value))}
-                className="bg-[#202020] text-white px-2 py-1 rounded border border-[#333] text-xs focus:outline-none focus:border-[#d36d17]"
+                className="bg-control text-ink px-2 py-1 rounded border border-line-bold text-xs focus:outline-none focus:border-brand-deep"
               >
                 {[10, 20, 50, 100].map((size) => (
                   <option key={size} value={size}>
@@ -984,7 +986,7 @@ export function OrderSummaryScreen() {
                 type="button"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
-                className="px-2.5 py-1 rounded bg-[#1e1e1e] hover:bg-[#2a2a2a] text-white border border-[#333] text-xs disabled:opacity-30 disabled:hover:bg-[#1e1e1e] cursor-pointer"
+                className="px-2.5 py-1 rounded bg-bar hover:bg-control-strong text-ink border border-line-bold text-xs disabled:opacity-30 disabled:hover:bg-bar cursor-pointer"
               >
                 Prev
               </button>
@@ -993,7 +995,7 @@ export function OrderSummaryScreen() {
                 type="button"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
-                className="px-2.5 py-1 rounded bg-[#1e1e1e] hover:bg-[#2a2a2a] text-white border border-[#333] text-xs disabled:opacity-30 disabled:hover:bg-[#1e1e1e] cursor-pointer"
+                className="px-2.5 py-1 rounded bg-bar hover:bg-control-strong text-ink border border-line-bold text-xs disabled:opacity-30 disabled:hover:bg-bar cursor-pointer"
               >
                 Next
               </button>
@@ -1065,7 +1067,7 @@ export function OrderSummaryScreen() {
 
       {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1c] text-white border border-[#3a3a3a] px-4 py-2.5 rounded-lg shadow-2xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-raised text-ink border border-line-bold px-4 py-2.5 rounded-lg shadow-2xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150">
           <div className="w-2 h-2 rounded-full bg-[#22c55e]" />
           <span>{toastMessage}</span>
         </div>

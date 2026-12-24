@@ -84,7 +84,7 @@ export function ConnectionIndicator({
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-label={`Connection: ${label}`}
-        className={`px-2 py-1 rounded border border-[#2a2a2a] bg-[#1a1a1a] hover:bg-[#222222] text-[10px] font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${text}`}
+        className={`px-2 py-1 rounded border border-line-strong bg-subtle hover:bg-control text-[10px] font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${text}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
         {label}
@@ -100,7 +100,7 @@ export function ConnectionIndicator({
           <div
             role="dialog"
             aria-label="Connection details"
-            className={`absolute top-full mt-2 z-50 w-72 rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-4 space-y-3 shadow-2xl text-xs text-white ${
+            className={`absolute top-full mt-2 z-50 w-72 rounded-lg bg-raised border border-line-strong p-4 space-y-3 shadow-2xl text-xs text-ink ${
               align === "right" ? "right-0" : "left-0"
             }`}
           >
@@ -128,14 +128,14 @@ export function ConnectionIndicator({
                 type="button"
                 onClick={handleSync}
                 disabled={isSyncing}
-                className="flex-1 py-2 rounded bg-[#2a2a2a] hover:bg-[#333333] font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2 rounded bg-control-strong hover:bg-control-active font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RotateCw size={12} className={isSyncing ? "animate-spin" : ""} />
                 Sync now
               </button>
               <Link
                 href="/terminal"
-                className="flex-1 py-2 rounded bg-[#2a2a2a] hover:bg-[#333333] font-semibold text-center"
+                className="flex-1 py-2 rounded bg-control-strong hover:bg-control-active font-semibold text-center"
               >
                 Details
               </Link>

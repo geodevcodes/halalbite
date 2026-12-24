@@ -103,7 +103,7 @@ export function PwaManager() {
     return (
       <div
         role="status"
-        className="fixed bottom-10 left-4 z-40 bg-[#1c1c1c] border border-orange-500/40 text-zinc-200 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs font-medium"
+        className="fixed bottom-10 left-4 z-40 bg-raised border border-orange-500/40 text-zinc-200 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs font-medium"
       >
         <span>A new version of HalalBite is ready. Finish any open order first.</span>
         <button
@@ -118,7 +118,7 @@ export function PwaManager() {
           onClick={() => setIsDismissed(true)}
           aria-label="Update later"
           title="Update later"
-          className="text-zinc-400 hover:text-white cursor-pointer"
+          className="text-zinc-400 hover:text-ink cursor-pointer"
         >
           <X size={14} />
         </button>
@@ -130,7 +130,7 @@ export function PwaManager() {
     return (
       <div
         role="status"
-        className="fixed bottom-10 left-4 z-40 bg-[#1c1c1c] border border-zinc-800 text-zinc-200 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium pointer-events-none"
+        className="fixed bottom-10 left-4 z-40 bg-raised border border-zinc-800 text-zinc-200 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium pointer-events-none"
       >
         <CheckCircle2 size={14} className="text-emerald-400" />
         <span>HalalBite can now open without internet.</span>

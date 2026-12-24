@@ -10,6 +10,7 @@ import { PosDashboardHub } from "./PosDashboardHub";
 import { db } from "@/lib/db/pos-db";
 import { useCashier } from "@/lib/session/hooks";
 import { signInWithPin, signOut } from "@/lib/session/session";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function PosLoginScreen() {
   const [pin, setPin] = useState<string>("");
@@ -196,14 +197,15 @@ export function PosLoginScreen() {
   }
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col md:flex-row select-none bg-[#121212] overflow-hidden">
+    <div className="relative min-h-screen w-full flex flex-col md:flex-row select-none bg-page overflow-hidden">
       {/* Top subtle controls bar */}
       <div className="absolute top-3 right-4 z-20 flex items-center justify-end pointer-events-none">
         {/* Audio feedback toggle */}
         <div className="pointer-events-auto flex items-center gap-2">
+          <ThemeToggle />
           <button
             onClick={() => setSoundEnabled((prev) => !prev)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium bg-black/40 hover:bg-black/60 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium bg-control hover:bg-control text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors cursor-pointer"
             title={soundEnabled ? "Mute touch sound" : "Enable touch sound"}
           >
             {soundEnabled ? (
@@ -222,23 +224,23 @@ export function PosLoginScreen() {
       </div>
 
       {/* LEFT HALF: Restaurant Brand Presentation */}
-      <div className="w-full md:w-1/2 min-h-[38vh] md:min-h-screen bg-[#1d1d1d] flex flex-col items-center justify-center p-8 transition-colors">
+      <div className="w-full md:w-1/2 min-h-[38vh] md:min-h-screen bg-subtle flex flex-col items-center justify-center p-8 transition-colors">
         <div className="text-center space-y-1">
-          <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold tracking-tight text-[#dfdfdf]">
+          <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold tracking-tight text-zinc-200">
             {isConnected ? cashier.restaurantName : "HalalBite Restaurant"}
           </h1>
-          <p className="text-sm font-medium text-[#22c55e] flex items-center justify-center gap-1.5">
+          <p className="text-sm font-medium text-success flex items-center justify-center gap-1.5">
             Cloud
           </p>
         </div>
       </div>
 
       {/* RIGHT HALF: Numeric PIN Pad Login */}
-      <div className="w-full md:w-1/2 min-h-[62vh] md:min-h-screen bg-[#121212] flex flex-col items-center justify-center p-6 relative">
+      <div className="w-full md:w-1/2 min-h-[62vh] md:min-h-screen bg-page flex flex-col items-center justify-center p-6 relative">
         <div className="w-full max-w-[340px] flex flex-col items-center">
           {/* PIN Input Display Box */}
           <div
-            className={`w-full h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] px-4 flex items-center justify-end relative shadow-inner transition-all ${
+            className={`w-full h-[54px] rounded-[3px] border border-brand-deep bg-panel px-4 flex items-center justify-end relative shadow-inner transition-all ${
               isShaking ? "animate-shake border-red-500" : ""
             }`}
           >
@@ -248,7 +250,7 @@ export function PosLoginScreen() {
                 Array.from({ length: pin.length }).map((_, idx) => (
                   <span
                     key={idx}
-                    className="w-2.5 h-2.5 rounded-full bg-white inline-block shadow-sm animate-in zoom-in-50 duration-100"
+                    className="w-2.5 h-2.5 rounded-full bg-ink inline-block shadow-sm animate-in zoom-in-50 duration-100"
                   />
                 ))
               ) : (
@@ -273,21 +275,21 @@ export function PosLoginScreen() {
             <button
               type="button"
               onClick={() => handleDigit("1")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               1
             </button>
             <button
               type="button"
               onClick={() => handleDigit("2")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               2
             </button>
             <button
               type="button"
               onClick={() => handleDigit("3")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               3
             </button>
@@ -296,21 +298,21 @@ export function PosLoginScreen() {
             <button
               type="button"
               onClick={() => handleDigit("4")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               4
             </button>
             <button
               type="button"
               onClick={() => handleDigit("5")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               5
             </button>
             <button
               type="button"
               onClick={() => handleDigit("6")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               6
             </button>
@@ -319,21 +321,21 @@ export function PosLoginScreen() {
             <button
               type="button"
               onClick={() => handleDigit("7")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               7
             </button>
             <button
               type="button"
               onClick={() => handleDigit("8")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               8
             </button>
             <button
               type="button"
               onClick={() => handleDigit("9")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               9
             </button>
@@ -342,14 +344,14 @@ export function PosLoginScreen() {
             <button
               type="button"
               onClick={handleClear}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-lg flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-lg flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               Clear
             </button>
             <button
               type="button"
               onClick={() => handleDigit("0")}
-              className="h-[54px] rounded-[3px] border border-[#d36d17] bg-[#121212] text-[#f97316] font-bold text-2xl flex items-center justify-center hover:bg-[#1f1a14] active:bg-[#d36d17]/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
+              className="h-[54px] rounded-[3px] border border-brand-deep bg-panel text-brand font-bold text-2xl flex items-center justify-center hover:bg-brand-soft active:bg-brand-deep/25 active:scale-[0.97] transition-all cursor-pointer shadow-sm"
             >
               0
             </button>
@@ -365,7 +367,7 @@ export function PosLoginScreen() {
           {/* Helper captions beneath the keypad */}
           <div className="mt-6 text-center space-y-1">
             {cashier.status === "demo" && (
-              <p className="text-xs sm:text-[13px] italic text-[#9c9c9c]">
+              <p className="text-xs sm:text-[13px] italic text-zinc-400">
                 Default PIN for demo store is &apos;123&apos;
               </p>
             )}
@@ -379,7 +381,7 @@ export function PosLoginScreen() {
             )}
             <p
               // onClick={() => setIsWalkthroughOpen(true)}
-              className="text-xs sm:text-[13px] italic text-[#9c9c9c] hover:text-white transition-colors cursor-pointer"
+              className="text-xs sm:text-[13px] italic text-zinc-400 hover:text-ink transition-colors cursor-pointer"
             >
               Click here to watch walkthrough video
             </p>
@@ -391,7 +393,7 @@ export function PosLoginScreen() {
           {/* WhatsApp Floating Button */}
           <button
             onClick={() => setSupportModal({ isOpen: true, type: "whatsapp" })}
-            className="w-11 h-11 rounded-full border-2 border-[#16a34a] text-[#16a34a] bg-[#121212]/90 hover:bg-[#16a34a]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+            className="w-11 h-11 rounded-full border-2 border-[#16a34a] text-success-deep bg-panel/90 hover:bg-[#16a34a]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
             title="Chat on WhatsApp"
             aria-label="WhatsApp Support"
           >
@@ -401,7 +403,7 @@ export function PosLoginScreen() {
           {/* Customer Support Headset Floating Button */}
           <button
             onClick={() => setSupportModal({ isOpen: true, type: "support" })}
-            className="w-11 h-11 rounded-full border-2 border-[#10b981] text-[#10b981] bg-[#121212]/90 hover:bg-[#10b981]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+            className="w-11 h-11 rounded-full border-2 border-[#10b981] text-success-deep bg-panel/90 hover:bg-[#10b981]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
             title="Helpdesk & Diagnostics"
             aria-label="Helpdesk & Diagnostics"
           >

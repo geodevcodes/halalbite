@@ -15,7 +15,6 @@ import {
   Repeat,
   BarChart3,
   MonitorCog,
-  Moon,
   ShieldCheck,
   Store,
   CheckCircle2,
@@ -33,6 +32,7 @@ import { MdTableRestaurant } from "react-icons/md";
 import { SupportModal } from "./SupportModal";
 import { ConnectionIndicator } from "./sync/ConnectionIndicator";
 import { UnsentOrders } from "./session/UnsentOrders";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PosDashboardHubProps {
   onLogout: () => void;
@@ -303,11 +303,11 @@ export function PosDashboardHub({
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#121212] text-white flex flex-col select-none relative animate-in fade-in duration-200">
+    <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none relative animate-in fade-in duration-200">
       {/* Top Header - Fixed with border-b */}
-      <header className="fixed top-0 left-0 right-0 z-30 bg-[#121212] border-b border-[#232323] px-6 py-2.5 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 z-30 bg-panel border-b border-line px-6 py-2.5 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-white tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-ink tracking-tight leading-tight">
             {restaurantName}
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -318,17 +318,10 @@ export function PosDashboardHub({
         {/* Top Right Buttons */}
         <div className="flex items-center gap-2">
           <ConnectionIndicator align="right" />
-          <button
-            onClick={() => triggerAction("Theme Toggled")}
-            className="w-9 h-9 rounded-md bg-[#252525] hover:bg-[#303030] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-sm"
-            title="Toggle Dark Mode"
-            aria-label="Toggle Theme"
-          >
-            <Moon size={18} />
-          </button>
+          <ThemeToggle className="w-9! h-9!" />
           <button
             onClick={() => router.push("/quick-sales")}
-            className="w-9 h-9 rounded-md bg-[#252525] hover:bg-[#303030] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-sm"
+            className="w-9 h-9 rounded-md bg-control hover:bg-control-active text-zinc-400 hover:text-ink flex items-center justify-center transition-colors cursor-pointer shadow-sm"
             title="POS Quick Sales Terminal"
             aria-label="POS Layout"
           >
@@ -341,7 +334,7 @@ export function PosDashboardHub({
       <main className="flex-1 px-6 pt-[82px] pb-20 overflow-y-auto space-y-6">
         {sections.map((section) => (
           <div key={section.title} className="space-y-2.5">
-            <h2 className="text-sm font-normal text-[#9ca3af]">
+            <h2 className="text-sm font-normal text-zinc-400">
               {section.title}
             </h2>
             <div className="flex flex-wrap gap-2.5">
@@ -350,12 +343,12 @@ export function PosDashboardHub({
                   key={item.id}
                   type="button"
                   onClick={() => triggerAction(item.label, item.action)}
-                  className="w-[120px] h-[120px] rounded-lg border border-[#2a2a2a] bg-[#121212] flex flex-col items-center justify-center gap-1.5 p-2 text-center transition-all hover:border-[#df7218]/70 hover:bg-[#df7218]/5 active:scale-95 cursor-pointer shadow-sm group"
+                  className="w-[120px] h-[120px] rounded-lg border border-line-strong bg-panel flex flex-col items-center justify-center gap-1.5 p-2 text-center transition-all hover:border-brand-deep/70 hover:bg-brand-deep/5 active:scale-95 cursor-pointer shadow-sm group"
                 >
-                  <div className="text-[#df7218] group-hover:scale-105 transition-transform">
+                  <div className="text-brand-deep group-hover:scale-105 transition-transform">
                     {item.icon}
                   </div>
-                  <span className="text-[#df7218] text-[11px] sm:text-base font-medium leading-tight text-center line-clamp-2">
+                  <span className="text-brand-deep text-[11px] sm:text-base font-medium leading-tight text-center line-clamp-2">
                     {item.label}
                   </span>
                 </button>
@@ -369,7 +362,7 @@ export function PosDashboardHub({
       <div className="fixed bottom-10 right-6 flex flex-col gap-3 items-center z-40">
         <button
           onClick={() => setSupportModal({ isOpen: true, type: "whatsapp" })}
-          className="w-11 h-11 rounded-full border-2 border-[#16a34a] text-[#16a34a] bg-[#121212]/90 hover:bg-[#16a34a]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+          className="w-11 h-11 rounded-full border-2 border-[#16a34a] text-success-deep bg-panel/90 hover:bg-[#16a34a]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
           title="Chat on WhatsApp"
           aria-label="WhatsApp Support"
         >
@@ -378,7 +371,7 @@ export function PosDashboardHub({
 
         <button
           onClick={() => setSupportModal({ isOpen: true, type: "support" })}
-          className="w-11 h-11 rounded-full border-2 border-[#10b981] text-[#10b981] bg-[#121212]/90 hover:bg-[#10b981]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+          className="w-11 h-11 rounded-full border-2 border-[#10b981] text-success-deep bg-panel/90 hover:bg-[#10b981]/20 flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
           title="Helpdesk & Diagnostics"
           aria-label="Helpdesk & Diagnostics"
         >
@@ -387,10 +380,10 @@ export function PosDashboardHub({
       </div>
 
       {/* Fixed Bottom Status Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 h-7 bg-[#121212] border-t border-[#1f1f1f] px-4 flex items-center justify-between text-xs text-zinc-400 z-30 select-none">
+      <footer className="fixed bottom-0 left-0 right-0 h-7 bg-panel border-t border-line px-4 flex items-center justify-between text-xs text-zinc-400 z-30 select-none">
         <div className="flex items-center gap-1.5">
           <span>Cashier :</span>
-          <span className="text-white font-medium">{cashierName}</span>
+          <span className="text-ink font-medium">{cashierName}</span>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-400">
@@ -406,12 +399,12 @@ export function PosDashboardHub({
 
       {/* Interactive Toast */}
       {activeToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1c] border border-orange-500/40 text-orange-400 px-4 py-2 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium animate-in fade-in slide-in-from-top-3">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-raised border border-orange-500/40 text-orange-400 px-4 py-2 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium animate-in fade-in slide-in-from-top-3">
           <CheckCircle2 size={14} className="text-emerald-400" />
           <span>Opened: {activeToast}</span>
           <button
             onClick={() => setActiveToast(null)}
-            className="ml-2 text-zinc-400 hover:text-white"
+            className="ml-2 text-zinc-400 hover:text-ink"
           >
             <X size={12} />
           </button>

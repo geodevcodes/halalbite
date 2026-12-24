@@ -71,7 +71,7 @@ export function SalesStatus() {
   return (
     <section
       aria-label="Sales sync"
-      className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-5 space-y-4"
+      className="rounded-lg bg-raised border border-line-strong p-5 space-y-4"
     >
       <div
         className={`flex items-center gap-2 text-sm font-bold ${
@@ -99,7 +99,7 @@ export function SalesStatus() {
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4">
             <dt className="text-zinc-400">{label}</dt>
-            <dd className="text-white font-medium text-right">{value}</dd>
+            <dd className="text-ink font-medium text-right">{value}</dd>
           </div>
         ))}
       </dl>
@@ -128,7 +128,7 @@ export function SalesStatus() {
       )}
       {sales.history.length > 0 && (
         <details className="text-xs text-zinc-400">
-          <summary className="cursor-pointer hover:text-white">History</summary>
+          <summary className="cursor-pointer hover:text-ink">History</summary>
           <ul className="mt-2 space-y-1.5 max-h-48 overflow-y-auto">
             {sales.history.map((entry) => (
               <li key={entry.id}>
@@ -147,7 +147,7 @@ export function SalesStatus() {
         type="button"
         onClick={handleRetry}
         disabled={isRetrying}
-        className="w-full py-2.5 rounded-[3px] bg-[#222222] hover:bg-[#2c2c2c] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+        className="w-full py-2.5 rounded-[3px] bg-control hover:bg-control-strong text-ink font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
       >
         <RotateCw size={14} className={isRetrying ? "animate-spin" : ""} />
         {isRetrying ? "Sending..." : "Send sales now"}

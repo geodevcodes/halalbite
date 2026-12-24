@@ -11,7 +11,7 @@ export default function OrderSummaryPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#111111] flex items-center justify-center text-neutral-400 text-sm">
+        <div className="min-h-screen bg-page flex items-center justify-center text-neutral-400 text-sm">
           Loading HalalBite Order Summary...
         </div>
       }

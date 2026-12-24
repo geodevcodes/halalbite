@@ -1,23 +1,240 @@
 @import "tailwindcss";
 
+@custom-variant light (&:where(.light, .light *));
+
+/*
+ * Colours that differ between dark and light. Use these names in components;
+ * a fixed colour is only for things that look the same in both, such as the
+ * green pay button or a paper receipt.
+ */
 :root {
-  --background: #121212;
-  --foreground: #ededed;
+  /* From the back of the screen to the front. */
+  --page: #121212;
+  --well: #181818;
+  --panel: #121212;
+  --inset: #141414;
+  --card: #181818;
+  --subtle: #1a1a1a;
+  --raised: #1c1c1c;
+  --bar: #1f1f1f;
+  --control: #222222;
+  --control-strong: #2a2a2a;
+  --control-active: #333333;
+  --tile-fade: #000000;
+  --scrim: rgb(0 0 0 / 0.8);
+
+  --line: #232323;
+  --line-strong: #2a2a2a;
+  --line-bold: #383838;
+
+  --ink: #ffffff;
+  --brand-ink: #f97316;
+  --brand-deep: #d36d17;
+  --brand-line: #d36d17;
+  --brand-deep-strong: #b85b10;
+  --brand-soft: #1f1a14;
+  --brand-soft-strong: #2d241d;
+
+  --success-ink: #22c55e;
+  --success-deep: #16a34a;
+  --success-soft: #132219;
+  --success-soft-strong: #183022;
+  --success-line: #24352b;
+  --danger-soft: #241616;
+  --danger-soft-strong: #3d1e1e;
+  --info-soft: #1a2535;
+  --info-soft-strong: #28394e;
+  --info-line: #1e3a5f;
+
+  /* How much of a chart colour is kept when it is used for text. */
+  --accent-text-mix: 100%;
+}
+
+.light {
+  --page: #f6f4f1;
+  --well: #f6f4f1;
+  --panel: #ffffff;
+  --inset: #fdfcfa;
+  --card: #ffffff;
+  --subtle: #faf7f3;
+  --raised: #ffffff;
+  --bar: #f8f5f1;
+  --control: #f1eee9;
+  --control-strong: #e8e3dc;
+  --control-active: #dcd5cb;
+  --tile-fade: #ffffff;
+  --scrim: rgb(41 37 36 / 0.45);
+
+  --line: #e8e3dc;
+  --line-strong: #ded8cf;
+  --line-bold: #cbc3b8;
+
+  --ink: #1c1917;
+  --brand-ink: #ab390a;
+  --brand-deep: #a84a08;
+  --brand-line: #e08a45;
+  --brand-deep-strong: #8d3d06;
+  --brand-soft: #fdf1e6;
+  --brand-soft-strong: #fbe4d0;
+
+  --success-ink: #11692f;
+  --success-deep: #11692f;
+  --success-soft: #e8f6ec;
+  --success-soft-strong: #d3eedb;
+  --success-line: #b9dfc5;
+  --danger-soft: #fdeeec;
+  --danger-soft-strong: #fbdcd8;
+  --info-soft: #e8f1fa;
+  --info-soft-strong: #d4e5f5;
+  --info-line: #b5d0ea;
+
+  --accent-text-mix: 55%;
+
+  /* The greys run the other way, and are warmer. */
+  --color-zinc-100: #292524;
+  --color-zinc-200: #35302c;
+  --color-zinc-300: #46403b;
+  --color-zinc-400: #5c554f;
+  --color-zinc-500: #6d665f;
+  --color-zinc-600: #6d665f;
+  --color-zinc-700: #ddd7ce;
+  --color-zinc-800: #ebe7e1;
+  --color-zinc-900: #faf8f5;
+  --color-zinc-950: #ffffff;
+  --color-neutral-200: #35302c;
+  --color-neutral-300: #46403b;
+  --color-neutral-400: #5c554f;
+  --color-neutral-500: #6d665f;
+  --color-neutral-600: #6d665f;
+  --color-neutral-700: #cbc3b8;
+  --color-neutral-800: #ebe7e1;
+  --color-neutral-900: #f3f0ec;
+
+  /* White text on orange buttons. */
+  --color-orange-500: #d4500f;
+  --color-orange-600: #c2410c;
+
+  /* Bright text needs a deeper shade to be read on white. */
+  --text-color-amber-200: #7a3f06;
+  --text-color-amber-300: #8f4a07;
+  --text-color-amber-400: #8f4a07;
+  --text-color-amber-500: #8f4a07;
+  --text-color-orange-300: #9a3412;
+  --text-color-orange-400: #b43c0b;
+  --text-color-orange-500: #b43c0b;
+  --text-color-emerald-300: #065f46;
+  --text-color-emerald-400: #046c4e;
+  --text-color-emerald-500: #046c4e;
+  --text-color-red-200: #991b1b;
+  --text-color-red-300: #991b1b;
+  --text-color-red-400: #b91c1c;
+  --text-color-rose-400: #be123c;
+  --text-color-rose-500: #be123c;
+  --text-color-sky-300: #075985;
+  --text-color-sky-400: #0369a1;
+  --text-color-blue-400: #1d4ed8;
+  --text-color-blue-500: #1d4ed8;
+  --text-color-indigo-300: #3730a3;
+  --text-color-purple-500: #7e22ce;
+
+  /* Deep tints behind that text, and their edges. */
+  --color-amber-950: #fde9c4;
+  --color-emerald-950: #c5ecd8;
+  --color-indigo-950: #d9dcfb;
+  --color-red-950: #fbd5d2;
+  --color-amber-800: #d99a4a;
+  --color-emerald-800: #5fb591;
+  --color-indigo-800: #8f95e6;
+  --color-red-800: #e08a85;
+  --color-red-900: #e08a85;
+}
+
+/* Printed paper is white in both modes, so its greys never change. */
+.light .paper {
+  --color-neutral-300: oklch(87% 0 0);
+  --color-neutral-400: oklch(70.8% 0 0);
+  --color-neutral-500: oklch(55.6% 0 0);
+  --color-neutral-600: oklch(43.9% 0 0);
+  --color-neutral-700: oklch(37.1% 0 0);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-page: var(--page);
+  --color-well: var(--well);
+  --color-panel: var(--panel);
+  --color-inset: var(--inset);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-raised: var(--raised);
+  --color-bar: var(--bar);
+  --color-control: var(--control);
+  --color-control-strong: var(--control-strong);
+  --color-control-active: var(--control-active);
+  --color-tile-fade: var(--tile-fade);
+  --color-scrim: var(--scrim);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-bold: var(--line-bold);
+  --color-ink: var(--ink);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-deep-strong: var(--brand-deep-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-strong: var(--brand-soft-strong);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-strong: var(--success-soft-strong);
+  --color-success-line: var(--success-line);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-strong: var(--danger-soft-strong);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-strong: var(--info-soft-strong);
+  --color-info-line: var(--info-line);
+  --border-color-brand-deep: var(--brand-line);
+  --text-color-brand: var(--brand-ink);
+  --text-color-success: var(--success-ink);
+  --text-color-success-deep: var(--success-deep);
+}
+
+/* Lets light mode deepen these as text without touching dots and buttons. */
+@theme {
+  --text-color-amber-200: var(--color-amber-200);
+  --text-color-amber-300: var(--color-amber-300);
+  --text-color-amber-400: var(--color-amber-400);
+  --text-color-amber-500: var(--color-amber-500);
+  --text-color-orange-300: var(--color-orange-300);
+  --text-color-orange-400: var(--color-orange-400);
+  --text-color-orange-500: var(--color-orange-500);
+  --text-color-emerald-300: var(--color-emerald-300);
+  --text-color-emerald-400: var(--color-emerald-400);
+  --text-color-emerald-500: var(--color-emerald-500);
+  --text-color-red-200: var(--color-red-200);
+  --text-color-red-300: var(--color-red-300);
+  --text-color-red-400: var(--color-red-400);
+  --text-color-rose-400: var(--color-rose-400);
+  --text-color-rose-500: var(--color-rose-500);
+  --text-color-sky-300: var(--color-sky-300);
+  --text-color-sky-400: var(--color-sky-400);
+  --text-color-blue-400: var(--color-blue-400);
+  --text-color-blue-500: var(--color-blue-500);
+  --text-color-indigo-300: var(--color-indigo-300);
+  --text-color-purple-500: var(--color-purple-500);
 }
 
 body {
-  background: #121212;
-  color: #ededed;
+  background: var(--page);
+  color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Changing the theme: the new one opens as a circle from the switch. */
+.theme-changing::view-transition-old(root),
+.theme-changing::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 .desktop-only-notice {
@@ -45,7 +262,7 @@ body {
 
   .desktop-only-notice__brand {
     margin-bottom: 1.5rem;
-    color: #f97316;
+    color: var(--brand-ink);
     font-size: 3.5rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -59,7 +276,7 @@ body {
   }
 
   .desktop-only-notice__content > p:last-child {
-    color: #a1a1aa;
+    color: var(--color-zinc-400);
     line-height: 1.6;
   }
 }

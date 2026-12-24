@@ -63,7 +63,7 @@ export function Settings({ api, onExpired }: SectionProps) {
       {settings && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-lg bg-[#1c1c1c] border border-[#2a2a2a] p-4 space-y-4"
+          className="rounded-lg bg-raised border border-line-strong p-4 space-y-4"
         >
           <label className={label}>
             <span>Address on receipts</span>

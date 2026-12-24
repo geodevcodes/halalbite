@@ -28,6 +28,7 @@ import {
   KitchenStation,
 } from "./types";
 import { INITIAL_KITCHEN_TICKETS } from "./mockKitchenTickets";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 // External clock store for live elapsed time updates (cached to avoid infinite render loop)
 let currentClock = 0;
@@ -301,23 +302,23 @@ export function KitchenDisplayScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-page text-ink flex flex-col font-sans select-none">
       {/* Top Header Bar */}
-      <header className="min-h-14 bg-[#141414] border-b border-[#232323] px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-30">
+      <header className="min-h-14 bg-inset border-b border-line px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-30">
         {/* Left: Back & Title */}
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="w-8 h-8 rounded-[4px] bg-[#1a1a1a] hover:bg-[#252525] border border-[#2e2e2e] flex items-center justify-center text-neutral-300 hover:text-white transition-colors"
+            className="w-8 h-8 rounded-[4px] bg-subtle hover:bg-control border border-line-strong flex items-center justify-center text-neutral-300 hover:text-ink transition-colors"
             title="Back to POS Hub"
           >
             <ArrowLeft size={18} />
           </Link>
           <div className="flex items-center gap-2">
-            <h1 className="text-white font-bold text-base tracking-wide whitespace-nowrap">
+            <h1 className="text-ink font-bold text-base tracking-wide whitespace-nowrap">
               Kitchen Display
             </h1>
-            <span className="hidden lg:inline text-[11px] text-[#22c55e] font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
+            <span className="hidden lg:inline text-[11px] text-success font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
               HalalBite KDS
             </span>
           </div>
@@ -335,7 +336,7 @@ export function KitchenDisplayScreen() {
             className={`px-3.5 py-1.5 rounded-[4px] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               activeTab === "open"
                 ? "bg-[#0daa2b] hover:bg-[#0c9827] text-black shadow-sm"
-                : "bg-[#202020] hover:bg-[#282828] text-neutral-300 border border-[#333]"
+                : "bg-control hover:bg-control-strong text-neutral-300 border border-line-bold"
             }`}
           >
             <span>Open</span>
@@ -352,7 +353,7 @@ export function KitchenDisplayScreen() {
             className={`px-3.5 py-1.5 rounded-[4px] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               activeTab === "completed"
                 ? "bg-[#0daa2b] hover:bg-[#0c9827] text-black shadow-sm"
-                : "bg-[#202020] hover:bg-[#282828] text-neutral-300 border border-[#333]"
+                : "bg-control hover:bg-control-strong text-neutral-300 border border-line-bold"
             }`}
           >
             <span>Completed</span>
@@ -367,7 +368,7 @@ export function KitchenDisplayScreen() {
                 playKitchenBell("chime");
                 setSelectedStation(e.target.value as KitchenStation);
               }}
-              className="bg-[#1c1c1c] text-white px-2.5 py-1.5 rounded-[4px] border border-[#333] text-xs font-medium cursor-pointer focus:outline-none focus:border-[#d36d17]"
+              className="bg-raised text-ink px-2.5 py-1.5 rounded-[4px] border border-line-bold text-xs font-medium cursor-pointer focus:outline-none focus:border-brand-deep"
             >
               <option value="All Stations">All Stations</option>
               <option value="Kitchen Main (Hot Food)">Kitchen Main (Hot Food)</option>
@@ -382,8 +383,8 @@ export function KitchenDisplayScreen() {
             onClick={() => setSoundEnabled((prev) => !prev)}
             className={`w-8 h-8 rounded-[4px] border flex items-center justify-center transition-colors ${
               soundEnabled
-                ? "bg-[#1f1f1f] border-[#383838] text-[#22c55e]"
-                : "bg-[#181818] border-[#2e2e2e] text-neutral-500"
+                ? "bg-bar border-line-bold text-success"
+                : "bg-card border-line-strong text-neutral-500"
             }`}
             title={soundEnabled ? "Mute Kitchen Chime" : "Enable Kitchen Chime"}
           >
@@ -395,20 +396,22 @@ export function KitchenDisplayScreen() {
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="w-8 h-8 rounded-[4px] bg-[#1a1a1a] hover:bg-[#252525] border border-[#2e2e2e] flex items-center justify-center text-neutral-300 hover:text-white transition-all disabled:opacity-50"
+            className="w-8 h-8 rounded-[4px] bg-subtle hover:bg-control border border-line-strong flex items-center justify-center text-neutral-300 hover:text-ink transition-all disabled:opacity-50"
             title="Refresh tickets from POS"
           >
             <RotateCw
               size={15}
-              className={isRefreshing ? "animate-spin text-[#d36d17]" : ""}
+              className={isRefreshing ? "animate-spin text-brand-deep" : ""}
             />
           </button>
+
+          <ThemeToggle className="bg-subtle! hover:bg-control! rounded-[4px]! border border-line-strong" />
 
           {/* Fullscreen Button */}
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="w-8 h-8 rounded-[4px] bg-[#1a1a1a] hover:bg-[#252525] border border-[#2e2e2e] flex items-center justify-center text-neutral-300 hover:text-white transition-all"
+            className="w-8 h-8 rounded-[4px] bg-subtle hover:bg-control border border-line-strong flex items-center justify-center text-neutral-300 hover:text-ink transition-all"
             title="Toggle Fullscreen Mode"
           >
             {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -417,25 +420,25 @@ export function KitchenDisplayScreen() {
       </header>
 
       {/* Sub-bar: Kitchen Stats & Search Strip */}
-      <div className="bg-[#141414] border-b border-[#222222] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="bg-inset border-b border-line px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         {/* Quick KDS Analytics */}
         <div className="flex items-center gap-3 overflow-x-auto py-0.5">
           <div className="flex items-center gap-1.5 text-neutral-400">
             <span className="w-2 h-2 rounded-full bg-[#ff7800] animate-pulse" />
             <span>Cooking Now:</span>
-            <strong className="text-white">{counts.cooking}</strong>
+            <strong className="text-ink">{counts.cooking}</strong>
           </div>
           <span className="text-neutral-700">•</span>
           <div className="flex items-center gap-1.5 text-neutral-400">
             <span className="w-2 h-2 rounded-full bg-neutral-400" />
             <span>In Queue:</span>
-            <strong className="text-white">{counts.queued}</strong>
+            <strong className="text-ink">{counts.queued}</strong>
           </div>
           <span className="text-neutral-700">•</span>
           <div className="flex items-center gap-1.5 text-neutral-400">
             <Clock size={12} className="text-amber-400" />
             <span>Target Prep:</span>
-            <strong className="text-[#22c55e]">≤ 15 mins</strong>
+            <strong className="text-success">≤ 15 mins</strong>
           </div>
         </div>
 
@@ -446,7 +449,7 @@ export function KitchenDisplayScreen() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search order #, table, item..."
-            className="w-full bg-[#181818] border border-[#333] text-white text-xs px-2.5 py-1 pr-7 rounded focus:outline-none focus:border-[#d36d17] placeholder:text-neutral-500"
+            className="w-full bg-card border border-line-bold text-ink text-xs px-2.5 py-1 pr-7 rounded focus:outline-none focus:border-brand-deep placeholder:text-neutral-500"
           />
           <Search
             size={13}
@@ -471,10 +474,10 @@ export function KitchenDisplayScreen() {
                   key={ticket.id}
                   className={`flex flex-col rounded-lg overflow-hidden border shadow-lg transition-all duration-150 ${
                     isCooking
-                      ? "border-[#ff7800]/50 ring-1 ring-[#ff7800]/30 bg-[#161616]"
+                      ? "border-[#ff7800]/50 ring-1 ring-[#ff7800]/30 bg-card"
                       : isCompleted
-                      ? "border-[#24352b] bg-[#141815] opacity-90"
-                      : "border-[#2a2a2a] bg-[#161616] hover:border-[#3a3a3a]"
+                      ? "border-success-line bg-success-soft opacity-90"
+                      : "border-line-strong bg-card hover:border-line-bold"
                   }`}
                 >
                   {/* Card Header */}
@@ -484,7 +487,7 @@ export function KitchenDisplayScreen() {
                         ? "bg-[#ff7800] text-black"
                         : isCompleted
                         ? "bg-[#183624] text-white"
-                        : "bg-[#858585] text-black"
+                        : "bg-[#858585] light:bg-[#d3ccc2] text-black"
                     }`}
                   >
                     {/* Top Row: Order Title & Red Time Pill + Icon */}
@@ -495,7 +498,7 @@ export function KitchenDisplayScreen() {
 
                       <div className="flex items-center gap-1.5">
                         {/* Red Time Badge Pill (e.g. 10:12, 10:15, 10:16) */}
-                        <span className="bg-[#ef4444] text-white font-bold text-[11px] px-2 py-0.5 rounded leading-none shadow-xs">
+                        <span className="bg-[#ef4444] light:bg-red-600 text-white font-bold text-[11px] px-2 py-0.5 rounded leading-none shadow-xs">
                           {ticket.timeString}
                         </span>
 
@@ -535,14 +538,14 @@ export function KitchenDisplayScreen() {
                       {isQueued && (
                         <span
                           className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                            isLate ? "bg-red-950 text-red-200" : "bg-black/20 text-neutral-800"
+                            isLate ? "bg-red-950 text-red-200" : "bg-black/20 light:bg-black/10 text-[#262626]"
                           }`}
                         >
                           {elapsedMins}m ago
                         </span>
                       )}
                       {isCompleted && (
-                        <span className="text-[10px] font-bold text-[#22c55e]">
+                        <span className="text-[10px] font-bold text-success">
                           Plated ✓
                         </span>
                       )}
@@ -550,11 +553,11 @@ export function KitchenDisplayScreen() {
                   </div>
 
                   {/* Channel Strip: Delivery / Take Away / Dine In - T 1 | Printer one */}
-                  <div className="px-3 py-1.5 bg-[#121212] border-b border-[#232323] flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-white">
+                  <div className="px-3 py-1.5 bg-panel border-b border-line flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-ink">
                       {ticket.orderType === "Delivery" ? (
                         <>
-                          <Bike size={13} className="text-[#22c55e]" />
+                          <Bike size={13} className="text-success" />
                           <span>Delivery</span>
                         </>
                       ) : ticket.orderType === "Take Away" ? (
@@ -576,7 +579,7 @@ export function KitchenDisplayScreen() {
                   </div>
 
                   {/* Line Items List */}
-                  <div className="p-3 flex-1 flex flex-col gap-2 min-h-[90px] bg-[#171717]">
+                  <div className="p-3 flex-1 flex flex-col gap-2 min-h-[90px] bg-card">
                     {ticket.items.map((item) => {
                       const isItemReady = Boolean(item.isReady);
                       return (
@@ -586,18 +589,18 @@ export function KitchenDisplayScreen() {
                           className={`flex items-start justify-between p-1.5 rounded cursor-pointer transition-all border ${
                             isItemReady
                               ? "bg-neutral-900/40 border-neutral-800 opacity-40 line-through"
-                              : "bg-[#1f1f1f] hover:bg-[#252525] border-[#292929]"
+                              : "bg-bar hover:bg-control border-line-strong"
                           }`}
                           title="Click to mark item plated"
                         >
                           <div className="flex items-start gap-2.5">
-                            <span className="font-extrabold text-sm text-white shrink-0">
+                            <span className="font-extrabold text-sm text-ink shrink-0">
                               {item.quantity}
                             </span>
                             <div>
                               <div
                                 className={`text-xs font-semibold leading-tight ${
-                                  isItemReady ? "text-neutral-400" : "text-white"
+                                  isItemReady ? "text-neutral-400" : "text-ink"
                                 }`}
                               >
                                 {item.name}
@@ -613,7 +616,7 @@ export function KitchenDisplayScreen() {
                           {/* Item status check circle */}
                           <div className="shrink-0 pt-0.5">
                             {isItemReady ? (
-                              <div className="w-4 h-4 rounded-full bg-[#22c55e]/20 text-[#22c55e] flex items-center justify-center">
+                              <div className="w-4 h-4 rounded-full bg-[#22c55e]/20 text-success flex items-center justify-center">
                                 <Check size={10} className="stroke-[3]" />
                               </div>
                             ) : (
@@ -627,7 +630,7 @@ export function KitchenDisplayScreen() {
 
                   {/* Customer Banner (if Delivery/Takeaway customer specified) */}
                   {ticket.customerName && (
-                    <div className="px-3 py-1 bg-[#141414] border-t border-[#222] text-[10px] text-neutral-400 flex items-center justify-between">
+                    <div className="px-3 py-1 bg-inset border-t border-line text-[10px] text-neutral-400 flex items-center justify-between">
                       <span className="truncate max-w-[140px]">
                         Guest: <strong className="text-neutral-200">{ticket.customerName}</strong>
                       </span>
@@ -640,7 +643,7 @@ export function KitchenDisplayScreen() {
                   )}
 
                   {/* Bottom Action Button */}
-                  <div className="p-2.5 bg-[#121212] border-t border-[#232323]">
+                  <div className="p-2.5 bg-panel border-t border-line">
                     {isCooking && (
                       <button
                         type="button"
@@ -667,7 +670,7 @@ export function KitchenDisplayScreen() {
                       <button
                         type="button"
                         onClick={() => handleRecallToKitchen(ticket.id, ticket.orderNumber)}
-                        className="w-full py-2 rounded-[4px] bg-[#1e293b] hover:bg-[#28394e] text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="w-full py-2 rounded-[4px] bg-info-soft hover:bg-info-soft-strong text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw size={13} />
                         <span>Recall to Kitchen</span>
@@ -680,10 +683,10 @@ export function KitchenDisplayScreen() {
           </div>
         ) : (
           <div className="h-96 flex flex-col items-center justify-center text-center p-8">
-            <div className="w-16 h-16 rounded-full bg-[#181818] border border-[#2a2a2a] flex items-center justify-center text-neutral-500 mb-3">
-              <Sparkles size={28} className="text-[#22c55e]" />
+            <div className="w-16 h-16 rounded-full bg-card border border-line-strong flex items-center justify-center text-neutral-500 mb-3">
+              <Sparkles size={28} className="text-success" />
             </div>
-            <h2 className="text-base font-bold text-white">
+            <h2 className="text-base font-bold text-ink">
               No tickets {activeTab === "open" ? "waiting in queue" : "completed yet"}
             </h2>
             <p className="text-xs text-neutral-500 mt-1 max-w-sm">
@@ -697,27 +700,27 @@ export function KitchenDisplayScreen() {
 
       {/* Reprint KOT Modal Preview */}
       {previewKotTicket && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-[#181818] border border-[#2c2c2c] rounded-lg max-w-sm w-full shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#282828] bg-[#1f1f1f] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-card border border-line-strong rounded-lg max-w-sm w-full shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-4 py-3 border-b border-line-strong bg-bar flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Printer size={16} className="text-[#f59e0b]" />
-                <h3 className="text-white font-bold text-xs">
+                <Printer size={16} className="text-amber-500" />
+                <h3 className="text-ink font-bold text-xs">
                   Reprint KOT Ticket • #{previewKotTicket.orderNumber}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewKotTicket(null)}
-                className="text-neutral-400 hover:text-white p-1 rounded"
+                className="text-neutral-400 hover:text-ink p-1 rounded"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-5 flex justify-center bg-[#101010]">
+            <div className="p-5 flex justify-center bg-inset light:bg-control">
               <div
-                className="w-full max-w-[280px] bg-white text-black p-4 rounded font-mono text-xs shadow-md border border-neutral-300"
+                className="w-full max-w-[280px] paper bg-white text-black p-4 rounded font-mono text-xs shadow-md border border-neutral-300"
                 style={{ fontFamily: "'Courier New', Courier, monospace" }}
               >
                 <div className="text-center font-black text-sm pb-1 border-b-2 border-black">
@@ -774,11 +777,11 @@ export function KitchenDisplayScreen() {
               </div>
             </div>
 
-            <div className="px-4 py-3 bg-[#161616] border-t border-[#282828] flex justify-end gap-2">
+            <div className="px-4 py-3 bg-card border-t border-line-strong flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPreviewKotTicket(null)}
-                className="px-3 py-1.5 text-xs text-neutral-300 hover:text-white rounded bg-neutral-800"
+                className="px-3 py-1.5 text-xs text-neutral-300 hover:text-ink rounded bg-neutral-800"
               >
                 Close
               </button>
@@ -801,8 +804,8 @@ export function KitchenDisplayScreen() {
 
       {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1c] text-white border border-[#3a3a3a] px-4 py-2 rounded-lg shadow-2xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150">
-          <CheckCircle2 size={15} className="text-[#22c55e]" />
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-raised text-ink border border-line-bold px-4 py-2 rounded-lg shadow-2xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <CheckCircle2 size={15} className="text-success" />
           <span>{toastMessage}</span>
         </div>
       )}

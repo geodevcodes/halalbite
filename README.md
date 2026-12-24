@@ -133,6 +133,15 @@ The POS works from 600 px wide: tablets held either way, touch terminals and
 desktops. Below 1024 px, Quick Sales shows the categories as a strip above the
 menu. Phones see a notice instead.
 
+## Light and dark mode
+
+The sun or moon button in every header switches the mode. Each device remembers
+its own choice, also offline; a new device starts dark.
+
+Colours that differ between the modes are named in `app/globals.css` (`bg-card`,
+`text-ink`, `border-line` and so on). Use those names in components instead of
+fixed colours. `tests/e2e/theme.spec.ts` checks that light mode text is readable.
+
 ## Deploy on Vercel
 
 The site is the Vercel project `halalbite`, at https://halalbite-pos.vercel.app.

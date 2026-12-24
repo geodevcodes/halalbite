@@ -13,13 +13,13 @@ export function WalkthroughModal({ isOpen, onClose, onSelectPin }: WalkthroughMo
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-2xl bg-[#1a1a1a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-2xl bg-subtle border border-zinc-800 rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-[#161616]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-card">
           <div className="flex items-center gap-2.5">
             <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
             <h3 className="text-lg font-semibold text-zinc-100">
@@ -28,7 +28,7 @@ export function WalkthroughModal({ isOpen, onClose, onSelectPin }: WalkthroughMo
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-ink hover:bg-zinc-800 transition-colors"
             aria-label="Close walkthrough"
           >
             <X size={18} />
@@ -39,7 +39,7 @@ export function WalkthroughModal({ isOpen, onClose, onSelectPin }: WalkthroughMo
         <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
           {/* Video Placeholder / Demo Card */}
           <div className="relative aspect-video rounded-lg overflow-hidden bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 flex flex-col items-center justify-center text-center p-6 group">
-            <div className="w-16 h-16 rounded-full bg-orange-500/20 text-[#ea580c] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-lg shadow-orange-500/10">
+            <div className="w-16 h-16 rounded-full bg-orange-500/20 text-brand flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-lg shadow-orange-500/10">
               <Play className="fill-current ml-1" size={28} />
             </div>
             <h4 className="text-base font-semibold text-zinc-200">
@@ -110,7 +110,7 @@ export function WalkthroughModal({ isOpen, onClose, onSelectPin }: WalkthroughMo
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-800 bg-[#161616]">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-800 bg-card">
           <span className="text-xs text-zinc-500">
             Demo Store PIN: <strong className="text-orange-400 font-mono">123</strong>
           </span>
@@ -121,14 +121,14 @@ export function WalkthroughModal({ isOpen, onClose, onSelectPin }: WalkthroughMo
                   onSelectPin("123");
                   onClose();
                 }}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-orange-500/20 text-[#ea580c] hover:bg-orange-500/30 transition-colors"
+                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-orange-500/20 text-brand hover:bg-orange-500/30 transition-colors"
               >
                 Auto-fill PIN & Close
               </button>
             )}
             <button
               onClick={onClose}
-              className="px-4 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white transition-colors"
+              className="px-4 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink transition-colors"
             >
               Close
             </button>

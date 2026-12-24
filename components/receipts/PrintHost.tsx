@@ -110,7 +110,7 @@ function PrintNotice({
     <div
       role="status"
       aria-label="Printing"
-      className={`fixed bottom-10 left-1/2 -translate-x-1/2 z-[60] bg-[#1c1c1c] border px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs font-medium text-zinc-200 ${
+      className={`fixed bottom-10 left-1/2 -translate-x-1/2 z-[60] bg-raised border px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs font-medium text-zinc-200 ${
         hasFailed ? "border-amber-500/50" : "border-zinc-700"
       }`}
     >
@@ -136,7 +136,7 @@ function PrintNotice({
             onClick={onClose}
             aria-label="Print later"
             title="Print later from Order Summary"
-            className="text-zinc-400 hover:text-white cursor-pointer"
+            className="text-zinc-400 hover:text-ink cursor-pointer"
           >
             <X size={14} />
           </button>

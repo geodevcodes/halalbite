@@ -46,21 +46,21 @@ export function OrderDrawer({
   const isVoided = order.status === "Voided";
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-40 bg-black/60 light:bg-scrim backdrop-blur-xs flex justify-end animate-in fade-in duration-150">
       <div
-        className="w-full max-w-md bg-[#161616] border-l border-[#262626] h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
+        className="w-full max-w-md bg-card border-l border-line-strong h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
         role="dialog"
         aria-label="Order Details"
       >
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-[#242424] bg-[#1a1a1a] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-line bg-subtle flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-[#22c55e]/15 border border-[#22c55e]/30 flex items-center justify-center font-bold text-[#22c55e] text-base">
+            <div className="w-10 h-10 rounded-md bg-[#22c55e]/15 border border-[#22c55e]/30 flex items-center justify-center font-bold text-success text-base">
               #{order.orderNumber}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-white font-bold text-base leading-none">
+                <h3 className="text-ink font-bold text-base leading-none">
                   Order #{order.orderNumber}
                 </h3>
                 <span
@@ -68,7 +68,7 @@ export function OrderDrawer({
                     isRunning
                       ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
                       : isSettled
-                      ? "bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30"
+                      ? "bg-[#22c55e]/15 text-success border border-[#22c55e]/30"
                       : "bg-red-500/15 text-red-400 border border-red-500/30"
                   }`}
                 >
@@ -85,7 +85,7 @@ export function OrderDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-md text-neutral-400 hover:text-ink hover:bg-neutral-800 transition-colors"
           >
             <X size={18} />
           </button>
@@ -94,34 +94,34 @@ export function OrderDrawer({
         {/* Drawer Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Metadata Grid */}
-          <div className="grid grid-cols-2 gap-3 bg-[#1e1e1e] p-3.5 rounded-lg border border-[#2c2c2c] text-xs">
+          <div className="grid grid-cols-2 gap-3 bg-bar p-3.5 rounded-lg border border-line-strong text-xs">
             <div>
               <span className="text-neutral-400 text-[11px] block">Order Type</span>
-              <span className="font-semibold text-white mt-0.5 block">{order.orderType}</span>
+              <span className="font-semibold text-ink mt-0.5 block">{order.orderType}</span>
             </div>
             <div>
               <span className="text-neutral-400 text-[11px] block">Room - Table</span>
-              <span className="font-semibold text-white mt-0.5 block">
+              <span className="font-semibold text-ink mt-0.5 block">
                 {order.roomTable || "Direct Counter"}
               </span>
             </div>
             <div>
               <span className="text-neutral-400 text-[11px] block">Customer</span>
-              <span className="font-semibold text-white mt-0.5 block">
+              <span className="font-semibold text-ink mt-0.5 block">
                 {order.customer || "Walk-in Guest"}
               </span>
             </div>
             <div>
               <span className="text-neutral-400 text-[11px] block">Server / Cashier</span>
-              <span className="font-semibold text-white mt-0.5 block flex items-center gap-1">
+              <span className="font-semibold text-ink mt-0.5 block flex items-center gap-1">
                 <User size={12} className="text-neutral-400" />
                 {order.waiter}
               </span>
             </div>
 
             {order.customerPhone && (
-              <div className="col-span-2 pt-2 border-t border-[#2a2a2a] flex items-center gap-1.5 text-neutral-300">
-                <Phone size={12} className="text-[#22c55e]" />
+              <div className="col-span-2 pt-2 border-t border-line-strong flex items-center gap-1.5 text-neutral-300">
+                <Phone size={12} className="text-success" />
                 <span>Phone: {order.customerPhone}</span>
               </div>
             )}
@@ -150,7 +150,7 @@ export function OrderDrawer({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-neutral-300">
               <span className="flex items-center gap-1.5">
-                <Receipt size={14} className="text-[#d36d17]" />
+                <Receipt size={14} className="text-brand-deep" />
                 <span>Ordered Items ({order.items.length})</span>
               </span>
               <span className="text-neutral-500 text-[11px]">Qty x Price</span>
@@ -160,14 +160,14 @@ export function OrderDrawer({
               {order.items.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-[#1b1b1b] border border-[#282828] rounded-md p-3 flex justify-between items-start"
+                  className="bg-subtle border border-line-strong rounded-md p-3 flex justify-between items-start"
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded bg-[#252525] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 rounded bg-control text-ink text-xs font-bold flex items-center justify-center shrink-0">
                       {item.quantity}
                     </span>
                     <div>
-                      <div className="text-xs font-medium text-white">{item.name}</div>
+                      <div className="text-xs font-medium text-ink">{item.name}</div>
                       {item.notes && (
                         <div className="text-[10px] text-neutral-400 italic mt-0.5">
                           * {item.notes}
@@ -176,7 +176,7 @@ export function OrderDrawer({
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs font-semibold text-white">
+                    <div className="text-xs font-semibold text-ink">
                       ₦{item.totalPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                     </div>
                     <div className="text-[10px] text-neutral-500">
@@ -189,7 +189,7 @@ export function OrderDrawer({
           </div>
 
           {/* Financial Breakdown */}
-          <div className="bg-[#1a1a1a] border border-[#262626] rounded-lg p-3.5 space-y-2 text-xs">
+          <div className="bg-subtle border border-line-strong rounded-lg p-3.5 space-y-2 text-xs">
             <div className="flex justify-between text-neutral-400">
               <span>Subtotal:</span>
               <span className="text-neutral-200">
@@ -212,11 +212,11 @@ export function OrderDrawer({
             </div>
             <div className="flex justify-between text-neutral-400">
               <span>Payment Tender:</span>
-              <span className="text-white font-medium">{order.paymentMethod}</span>
+              <span className="text-ink font-medium">{order.paymentMethod}</span>
             </div>
-            <div className="pt-2 border-t border-[#2e2e2e] flex justify-between items-center">
-              <span className="text-sm font-bold text-white">Net Total:</span>
-              <span className="text-base font-extrabold text-[#22c55e]">
+            <div className="pt-2 border-t border-line-strong flex justify-between items-center">
+              <span className="text-sm font-bold text-ink">Net Total:</span>
+              <span className="text-base font-extrabold text-success">
                 ₦{order.netAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </span>
             </div>
@@ -224,13 +224,13 @@ export function OrderDrawer({
         </div>
 
         {/* Drawer Action Footer */}
-        <div className="p-4 border-t border-[#242424] bg-[#1a1a1a] space-y-2">
+        <div className="p-4 border-t border-line bg-subtle space-y-2">
           {isRunning && (
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onRecall(order)}
-                className="px-3 py-2 rounded bg-[#1e293b] hover:bg-[#28384d] text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="px-3 py-2 rounded bg-info-soft hover:bg-info-soft-strong text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
                 <RotateCcw size={14} />
                 <span>Recall to POS</span>
@@ -251,9 +251,9 @@ export function OrderDrawer({
             <button
               type="button"
               onClick={() => onPrint(order)}
-              className="px-2 py-2 rounded bg-[#252525] hover:bg-[#303030] text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-[#333]"
+              className="px-2 py-2 rounded bg-control hover:bg-control-active text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-line-bold"
             >
-              <Printer size={13} className="text-[#22c55e]" />
+              <Printer size={13} className="text-success" />
               <span>Print</span>
             </button>
 
@@ -261,9 +261,9 @@ export function OrderDrawer({
               <button
                 type="button"
                 onClick={() => onReprintKot(order)}
-                className="px-2 py-2 rounded bg-[#252525] hover:bg-[#303030] text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-[#333]"
+                className="px-2 py-2 rounded bg-control hover:bg-control-active text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-line-bold"
               >
-                <ChefHat size={13} className="text-[#f59e0b]" />
+                <ChefHat size={13} className="text-amber-500" />
                 <span>KOT</span>
               </button>
             )}
@@ -272,7 +272,7 @@ export function OrderDrawer({
               <button
                 type="button"
                 onClick={() => onVoid(order)}
-                className="px-2 py-2 rounded bg-[#2a1717] hover:bg-[#3d1e1e] text-red-400 text-xs flex items-center justify-center gap-1 transition-colors border border-red-900/40"
+                className="px-2 py-2 rounded bg-danger-soft hover:bg-danger-soft-strong text-red-400 text-xs flex items-center justify-center gap-1 transition-colors border border-red-900/40"
               >
                 <Trash2 size={13} />
                 <span>Void</span>
@@ -281,7 +281,7 @@ export function OrderDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-2 py-2 rounded bg-[#252525] hover:bg-[#303030] text-neutral-300 text-xs flex items-center justify-center gap-1 transition-colors border border-[#333]"
+                className="px-2 py-2 rounded bg-control hover:bg-control-active text-neutral-300 text-xs flex items-center justify-center gap-1 transition-colors border border-line-bold"
               >
                 <span>Done</span>
               </button>
