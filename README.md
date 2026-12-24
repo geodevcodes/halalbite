@@ -41,11 +41,13 @@ The POS can be installed and opens without internet after one successful visit o
 
 ## Menu and tables on the terminal
 
-Until a browser is connected to a restaurant it shows the demo menu, with a **Demo menu** badge. A manager connects it once under **Terminal** on the home screen. After that, Quick Sales and Rooms read the menu and tables from the browser's own database (IndexedDB, through Dexie) and never wait for the network.
+The menu comes only from the restaurant's database; the POS has no menu of its own. Until a browser is connected to a restaurant, Quick Sales asks to connect it. A manager connects it once under **Terminal** on the home screen. After that, Quick Sales and Rooms read the menu and tables from the browser's own database (IndexedDB, through Dexie) and never wait for the network.
 
 - `lib/db/pos-db.ts` is the database schema. Add a new version to change it; never edit a released one.
 - `lib/catalog/sync.ts` asks the server only for changes since the last one it has: at start, when the connection returns, when the window becomes visible, and every 30 seconds. The same answer brings the current stock and the other terminals' open tables.
 - `lib/catalog/store.ts` saves each answer completely or not at all, and ignores answers older than what is stored.
+- Managers change the menu under **Menu Items** and **Category** on the home screen (`components/manager/MenuItems.tsx` and `Categories.tsx`). This needs a connection, and reaches every terminal with its next check.
+- `lib/manager/photo.ts` makes a chosen photo smaller in the browser. The server stores it in Cloudinary, which has to be set up there, and the product keeps its address.
 - Photos are kept in their own cache by `lib/catalog/images.ts`. The image host must allow cross-origin requests; otherwise the photo is only shown online.
 - The terminal's credential is an HttpOnly cookie. Passwords and tokens are never stored where page scripts can read them.
 

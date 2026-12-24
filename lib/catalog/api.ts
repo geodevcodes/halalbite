@@ -100,7 +100,10 @@ async function send<T>(
     cache: "no-store",
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
-      "Content-Type": "application/json",
+      // The browser describes a file upload itself.
+      ...(!(init.body instanceof FormData) && {
+        "Content-Type": "application/json",
+      }),
       "X-HalalBite-Client": "pos",
       ...init.headers,
     },

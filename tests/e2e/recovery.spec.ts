@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { card, openPos, readStored, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, syncNow, test, unique } from "./pos";
-import type { UnreliableServer } from "./unreliable-server";
+import { card, openPos, readStored, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, syncNow, test, unique, openManager } from "./pos";
 
 /**
  * Stands in for the print dialog, which tests cannot operate. It keeps what
@@ -38,14 +37,6 @@ async function payByCard(page: Page) {
   await page.getByRole("button", { name: "Card", exact: true }).click();
   await page.getByRole("button", { name: "Confirm Payment" }).click();
   await expect(page.getByText("Payment Not Confirmed Yet")).toBeVisible();
-}
-
-async function openManager(page: Page, server: UnreliableServer) {
-  await page.goto(`${server.url}/manager`);
-  await page.getByLabel("Manager email").fill(SEED_OWNER_EMAIL);
-  await page.getByLabel("Password").fill(SEED_OWNER_PASSWORD);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
 test("receipts print offline, from the stored order, and can be reprinted", async ({ page, server }) => {

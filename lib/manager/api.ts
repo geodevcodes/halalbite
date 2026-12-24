@@ -52,6 +52,27 @@ export interface Device {
   lastSeenAt: string | null;
 }
 
+export interface MenuCategory {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface MenuProduct {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string | null;
+  priceMinor: number;
+  imageUrl: string | null;
+  isAvailable: boolean;
+}
+
+export type ProductInput = Omit<MenuProduct, "id">;
+
+/** A photo takes longer to send than anything else. */
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 export type StockChange =
   | { kind: "COUNT"; quantity: number }
   | { kind: "RESTOCK" | "WASTE" | "CORRECTION"; quantity: number };
@@ -92,6 +113,26 @@ export function createManagerApi(accessToken: string) {
             requestId,
             ...change,
           }),
+    categories: () => get<MenuCategory[]>("/categories"),
+    addCategory: (category: Omit<MenuCategory, "id">) =>
+      send("POST", "/categories", category),
+    updateCategory: (id: string, changes: Partial<Omit<MenuCategory, "id">>) =>
+      send("PATCH", `/categories/${id}`, changes),
+    deleteCategory: (id: string) => send("DELETE", `/categories/${id}`),
+    products: () => get<MenuProduct[]>("/products"),
+    addProduct: (product: ProductInput) => send("POST", "/products", product),
+    updateProduct: (id: string, changes: Partial<ProductInput>) =>
+      send("PATCH", `/products/${id}`, changes),
+    deleteProduct: (id: string) => send("DELETE", `/products/${id}`),
+    uploadPhoto: (photo: Blob) => {
+      const body = new FormData();
+      body.append("file", photo, "photo.jpg");
+      return request<{ url: string }>(
+        "/upload/menu-image",
+        { method: "POST", headers, body },
+        UPLOAD_TIMEOUT_MS,
+      );
+    },
     devices: () => get<Device[]>("/devices"),
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),

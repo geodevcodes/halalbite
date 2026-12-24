@@ -2,15 +2,23 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { useTerminal } from "@/lib/catalog/hooks";
 import { db } from "@/lib/db/pos-db";
 import { openManagerSession, type ManagerApi } from "@/lib/manager/api";
+import { Categories } from "./Categories";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
+import { MenuItems } from "./MenuItems";
 import { Settings } from "./Settings";
-import { describeError, fieldClass, primaryClass } from "./shared";
+import {
+  describeError,
+  fieldClass,
+  openManagerTab,
+  primaryClass,
+} from "./shared";
 import { Stock } from "./Stock";
 import { TableConflicts } from "./TableConflicts";
 import { UncertainPayments } from "./UncertainPayments";
@@ -19,12 +27,14 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 const IDLE_LIMIT_MS = 10 * 60_000;
 
 const TABS = [
-  { name: "Flagged sales", Content: FlaggedSales },
-  { name: "Payments", Content: UncertainPayments },
-  { name: "Tables", Content: TableConflicts },
-  { name: "Stock", Content: Stock },
-  { name: "Terminals", Content: Devices },
-  { name: "Settings", Content: Settings },
+  { id: "sales", name: "Flagged sales", Content: FlaggedSales },
+  { id: "payments", name: "Payments", Content: UncertainPayments },
+  { id: "tables", name: "Tables", Content: TableConflicts },
+  { id: "menu-items", name: "Menu items", Content: MenuItems },
+  { id: "categories", name: "Categories", Content: Categories },
+  { id: "stock", name: "Stock", Content: Stock },
+  { id: "terminals", name: "Terminals", Content: Devices },
+  { id: "settings", name: "Settings", Content: Settings },
 ];
 
 /**
@@ -36,8 +46,9 @@ export function ManagerScreen() {
   // Only in memory. Leaving the page or doing nothing for a while ends it.
   const [api, setApi] = useState<ManagerApi | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [tab, setTab] = useState<string>(TABS[0].name);
-  const { Content } = TABS.find(({ name }) => name === tab) ?? TABS[0];
+  const wantedTab = useSearchParams().get("tab");
+  const { id: tab, Content } =
+    TABS.find(({ id }) => id === wantedTab) ?? TABS[0];
 
   const handleExpired = useCallback(() => {
     setApi(null);
@@ -113,14 +124,14 @@ export function ManagerScreen() {
         {api && (
           <div className="max-w-2xl mx-auto space-y-5">
             <nav className="flex flex-wrap gap-2" aria-label="Manager tools">
-              {TABS.map(({ name }) => (
+              {TABS.map(({ id, name }) => (
                 <button
-                  key={name}
+                  key={id}
                   type="button"
-                  aria-pressed={tab === name}
-                  onClick={() => setTab(name)}
+                  aria-pressed={tab === id}
+                  onClick={() => openManagerTab(id)}
                   className={`px-3.5 py-1.5 rounded-[4px] text-xs cursor-pointer ${
-                    tab === name
+                    tab === id
                       ? "border border-brand-deep text-ink bg-subtle font-semibold"
                       : "border border-transparent text-zinc-400 hover:text-ink"
                   }`}

@@ -2,14 +2,11 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import type { MenuItem } from "@/components/quick-sales/types";
-import { initialMenuItems } from "@/components/quick-sales/menuData";
-import { NO_TAX, type Pricing } from "@/lib/orders/totals";
+import type { Pricing } from "@/lib/orders/totals";
 import { readStock } from "@/lib/inventory/stock";
 import { db, type LocalSettings, type LocalTable } from "@/lib/db/pos-db";
 
 export interface Menu {
-  /** "demo" until this browser is registered as a restaurant's terminal. */
-  source: "demo" | "restaurant";
   revision: number;
   categories: string[];
   items: MenuItem[];
@@ -17,23 +14,6 @@ export interface Menu {
   /** What to do when more is sold than is in stock. */
   stockPolicy: LocalSettings["negativeStockPolicy"];
 }
-
-const DEMO_MENU: Menu = {
-  source: "demo",
-  revision: 0,
-  categories: [
-    "Breakfast",
-    "Soups",
-    "Pasta",
-    "Main Course",
-    "Burgers",
-    "Drinks",
-    "BBQ",
-  ],
-  items: initialMenuItems,
-  pricing: { ...NO_TAX, maxDiscountBps: 0 },
-  stockPolicy: "ALLOW",
-};
 
 const bySortOrder = (
   a: { sortOrder: number; name: string },
@@ -44,11 +24,15 @@ const bySortOrder = (
  * The menu from this terminal's database; no request is made. It updates by
  * itself when a sync stores changes, in any window.
  */
-export function useMenu(): Menu | "loading" | "not-downloaded" {
+export function useMenu():
+  | Menu
+  | "loading"
+  | "not-connected"
+  | "not-downloaded" {
   return (
     useLiveQuery(async () => {
       const terminal = await db.terminal.get("current");
-      if (!terminal) return DEMO_MENU;
+      if (!terminal) return "not-connected" as const;
       const settings = await db.settings.get("current");
       // Without the tax settings, totals would be wrong.
       if (!terminal.hasFullCatalog || !settings) {
@@ -60,7 +44,6 @@ export function useMenu(): Menu | "loading" | "not-downloaded" {
       const stock = await readStock(db);
       products.sort((a, b) => a.name.localeCompare(b.name));
       return {
-        source: "restaurant" as const,
         revision: terminal.catalogRevision,
         categories: categories.map((category) => category.name),
         pricing: settings,
@@ -71,6 +54,7 @@ export function useMenu(): Menu | "loading" | "not-downloaded" {
             .map((product) => ({
               id: product.id,
               name: product.name,
+              description: product.description ?? undefined,
               category: category.name,
               price: product.priceMinor / 100,
               image: product.imageUrl ?? undefined,

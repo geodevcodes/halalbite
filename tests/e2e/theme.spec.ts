@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { connectTerminal, openPos, test } from "./pos";
+import { connectTerminal, openManager, openPos, test } from "./pos";
 
 const SCREENS = [
   "/",
@@ -90,13 +90,13 @@ test("the switch works, is remembered, and other windows follow", async ({ page,
   expect(problems).toEqual([]);
 });
 
-test("switching in the middle of a sale keeps the ticket", async ({ page }) => {
-  await page.goto(`${DEMO}/quick-sales`);
-  await page.getByText("Strawberry Juice").first().click();
-  await expect(page.getByTitle("Remove")).toHaveCount(2);
+test("switching in the middle of a sale keeps the ticket", async ({ page, server }) => {
+  await openPos(page, server);
+  await page.getByText("Fried rice").first().click();
+  await expect(page.getByTitle("Remove")).toHaveCount(1);
   await toggle(page).click();
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
-  await expect(page.getByTitle("Remove")).toHaveCount(2);
+  await expect(page.getByTitle("Remove")).toHaveCount(1);
 });
 
 test("every screen has a switch and readable text in light mode", async ({ page }) => {
@@ -114,7 +114,7 @@ test("every screen has a switch and readable text in light mode", async ({ page 
   expect.soft(await hardToRead(page), "home").toEqual([]);
 });
 
-test("pop-ups are readable in light mode", async ({ page }) => {
+test("pop-ups are readable in light mode", async ({ page, server }) => {
   await chooseLight(page);
   const check = async (name: string) => {
     await page.waitForTimeout(250);
@@ -125,14 +125,15 @@ test("pop-ups are readable in light mode", async ({ page }) => {
     }
   };
 
-  await page.goto(`${DEMO}/quick-sales`);
+  await openPos(page, server);
+  await page.getByText("Fried rice").first().click();
   await page.getByTitle("Edit Order Type / Customer").click();
   await check("customer");
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Quick Pay" }).click();
   await check("quick pay");
   await page.getByRole("button", { name: "Next Order" }).click();
-  await page.getByText("Strawberry Juice").first().click();
+  await page.getByText("Fried rice").first().click();
   await page.getByRole("button", { name: "Payment" }).click();
   await check("payment");
   await page.getByRole("button", { name: "OK", exact: true }).click();
@@ -171,6 +172,22 @@ test("a connected terminal is readable in light mode, also offline", async ({ pa
   await expect(page.getByRole("button", { name: "Connection: Offline" })).toBeVisible();
   await page.getByRole("button", { name: "Connection: Offline" }).click();
   expect.soft(await hardToRead(page), "offline").toEqual([]);
+});
+
+test("menu management is readable in light mode", async ({ page, server }) => {
+  await chooseLight(page);
+  await connectTerminal(page, server);
+  await openManager(page, server, "categories");
+  await expect(page.getByRole("listitem", { name: "Drinks", exact: true })).toBeVisible();
+  expect.soft(await hardToRead(page), "categories").toEqual([]);
+  await page.getByRole("button", { name: "Menu items", exact: true }).click();
+  const item = page.getByRole("listitem", { name: "Fried rice", exact: true });
+  await item.getByRole("button", { name: "Delete Fried rice" }).click();
+  expect.soft(await hardToRead(page), "menu items").toEqual([]);
+  await item.getByRole("button", { name: "Keep" }).click();
+  await item.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect.soft(await hardToRead(page), "form").toEqual([]);
 });
 
 test("the choice survives an offline restart, even on the fallback page", async ({ page, server }) => {

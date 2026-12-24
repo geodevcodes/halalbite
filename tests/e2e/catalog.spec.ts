@@ -10,7 +10,6 @@ test("a connected terminal shows, searches and filters its menu offline", async 
   await page.goto(`${server.url}/quick-sales`);
   await signIn(page);
   await expect(page.getByText("Ticket is empty")).toBeVisible();
-  await expect(page.getByText("Demo menu")).toBeHidden();
   await page.getByPlaceholder("Search").fill(suya.toLowerCase());
   await page.getByText(suya, { exact: true }).click();
   await expect(page.getByText("₦3,125.5 × 1")).toBeVisible();
@@ -141,7 +140,7 @@ test("a wrong password is explained and nothing is stored", async ({ page, serve
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText("Incorrect email or password.")).toBeVisible();
   await page.goto(`${server.url}/quick-sales`);
-  await expect(page.getByText("Demo menu")).toBeVisible();
+  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
 });
 
 test("no password or token is left in browser storage", async ({ page, server }) => {

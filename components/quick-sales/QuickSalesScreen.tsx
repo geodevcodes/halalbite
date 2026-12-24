@@ -49,6 +49,20 @@ export function QuickSalesScreen() {
       </div>
     );
   }
+  if (menu === "not-connected") {
+    return (
+      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-400 text-xs">
+        <ThemeToggle className="absolute! top-3 right-3" />
+        <p>Connect this terminal to your restaurant to load its menu.</p>
+        <Link href="/terminal" className="text-orange-400 font-semibold">
+          Connect terminal
+        </Link>
+        <Link href="/" className="text-zinc-300 font-semibold">
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
   if (menu === "not-downloaded") {
     return (
       <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
@@ -59,8 +73,6 @@ export function QuickSalesScreen() {
       </div>
     );
   }
-  if (menu.source === "demo") return <OrderEntry menu={menu} order={null} />;
-
   if (orderId && !savedOrder) {
     return (
       <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
@@ -91,9 +103,7 @@ export function QuickSalesScreen() {
 }
 
 /** Shows what can be done with an order, judged when it is opened. */
-function Ticket(
-  props: OrderEntryProps & { onFinished: (next?: string) => void },
-) {
+function Ticket(props: OrderEntryProps) {
   const currentStatus = props.order?.order.status;
   const [status, setStatus] = useState(currentStatus);
   // The payment failed, so the order can be paid again. Changes in the other
@@ -125,8 +135,8 @@ interface OrderEntryProps {
   menu: Menu;
   /** The saved order being changed or paid, or null for a new one. */
   order: SavedOrder | null;
-  /** Ends this ticket after it is saved. The demo has nothing to save. */
-  onFinished?: (next?: string) => void;
+  /** Ends this ticket after it is saved. */
+  onFinished: (next?: string) => void;
 }
 
 function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
@@ -136,7 +146,6 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const [ticketId] = useState<string>(
     () => opened?.order.localId ?? crypto.randomUUID(),
   );
-  const isDemo = menu.source === "demo";
   // Items keep the price they were added at, even if the menu changes later.
   const [catalogRevision] = useState(menu.revision);
   const [selectedCategory, setActiveCategory] = useState<CategoryType>("All");
@@ -146,20 +155,16 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
     : "All";
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [orderItems, setOrderItems] = useState<OrderItem[]>(
-    // The demo starts with one item on the ticket (Jollof Rice and Chicken)
-    isDemo
-      ? [{ menuItem: menu.items[0], quantity: 1 }]
-      : (opened?.items ?? []).map((item) => ({
-          menuItem: {
-            id: item.productId,
-            name: item.name,
-            category: "",
-            price: fromMinor(item.unitPriceMinor),
-          },
-          quantity: item.quantity,
-        })),
+    (opened?.items ?? []).map((item) => ({
+      menuItem: {
+        id: item.productId,
+        name: item.name,
+        category: "",
+        price: fromMinor(item.unitPriceMinor),
+      },
+      quantity: item.quantity,
+    })),
   );
-  const [demoOrderNumber, setOrderNumber] = useState<number>(8);
   const [discountBps, setDiscountBps] = useState<number>(
     opened?.order.discountBps ?? 0,
   );
@@ -167,9 +172,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const isSavingRef = useRef<boolean>(false);
-  const orderNumber: string | number = isDemo
-    ? demoOrderNumber
-    : (finished?.number ?? opened?.order.number ?? "New");
+  const orderNumber = finished?.number ?? opened?.order.number ?? "New";
 
   // Read URL query parameters reactively
   const searchParams = useSearchParams();
@@ -186,23 +189,6 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
     if (paramMode === "delivery") return "Delivery";
     return "Quick Sales";
   }, [paramTable, paramMode]);
-
-  // Derive customer label from URL parameters
-  const urlCustomerName = useMemo(() => {
-    if (paramTable) {
-      return paramTable.startsWith("T") ? `Table ${paramTable}` : paramTable;
-    }
-    if (paramCustomer) {
-      const decoded = decodeURIComponent(paramCustomer);
-      return paramPhone
-        ? `${decoded} | ${decodeURIComponent(paramPhone)}`
-        : decoded;
-    }
-    if (paramMode === "takeaway" || paramMode === "take-away")
-      return "Take Away Customer";
-    if (paramMode === "delivery") return "Delivery Customer";
-    return "Cash Customer";
-  }, [paramTable, paramCustomer, paramPhone, paramMode]);
 
   // Support manual overrides if cashier edits them
   const [customOrderType, setCustomOrderType] = useState<string | null>(null);
@@ -222,9 +208,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
       customCustomerName ?? opened?.order.customerName ?? paramCustomer ?? "",
     customerPhone: opened?.order.customerPhone ?? paramPhone ?? "",
   };
-  const customerName = isDemo
-    ? (customCustomerName ?? urlCustomerName)
-    : customerLabel(details);
+  const customerName = customerLabel(details);
 
   const [isCustomerModalOpen, setIsCustomerModalOpen] =
     useState<boolean>(false);
@@ -235,7 +219,6 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const [isPaymentViewOpen, setIsPaymentViewOpen] = useState<boolean>(false);
   const [quickPaySuccess, setQuickPaySuccess] = useState<boolean>(false);
   const [orderPlacedSuccess, setOrderPlacedSuccess] = useState<boolean>(false);
-  const router = useRouter();
 
   // Play subtle POS beep
   const playBeep = useCallback((freq = 800, duration = 0.035) => {
@@ -344,8 +327,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   const tax = fromMinor(totals.taxMinor);
   const grandTotal = fromMinor(totals.totalMinor);
   const handlePrint = (kind: "RECEIPT" | "KITCHEN") => {
-    if (isDemo) window.print();
-    else void printOrder(ticketId, kind);
+    void printOrder(ticketId, kind);
   };
 
   const hasItems = orderItems.length > 0;
@@ -410,39 +392,24 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
   };
 
   const startNextOrder = () => {
-    if (onFinished) {
-      // The next order is not for the same table, order or customer.
-      if (opened || searchParams.has("tableId")) onFinished("/quick-sales");
-      else if (paramCustomer) onFinished(`/quick-sales?mode=${paramMode}`);
-      else onFinished();
-      return;
-    }
-    setOrderItems([]);
-    setOrderNumber((prev) => prev + 1);
+    // The next order is not for the same table, order or customer.
+    if (opened || searchParams.has("tableId")) onFinished("/quick-sales");
+    else if (paramCustomer) onFinished(`/quick-sales?mode=${paramMode}`);
+    else onFinished();
   };
 
   // Handle Order button for Rooms (Dine In / Take Away / Delivery)
   const handlePlaceOrder = () => {
     if (!hasItems) return;
-    if (!isDemo) {
-      void saveThen(null, () => setOrderPlacedSuccess(true));
-      return;
-    }
-    playBeep(1100, 0.1);
-    setOrderPlacedSuccess(true);
+    void saveThen(null, () => setOrderPlacedSuccess(true));
   };
 
   // Quick Pay by Cash (1-click completion for Quick Sales)
   const handleQuickPayCash = () => {
     if (!hasItems) return;
-    if (!isDemo) {
-      void saveThen({ method: "CASH", tenderedMinor: totals.totalMinor }, () =>
-        setQuickPaySuccess(true),
-      );
-      return;
-    }
-    playBeep(1100, 0.1);
-    setQuickPaySuccess(true);
+    void saveThen({ method: "CASH", tenderedMinor: totals.totalMinor }, () =>
+      setQuickPaySuccess(true),
+    );
   };
 
   // If in payment mode, render PaymentScreen (Screenshot 2)
@@ -458,9 +425,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         tax={tax}
         grandTotal={grandTotal}
         onPay={
-          isDemo
-            ? undefined
-            : (method, tenderedMinor) => saveOrder({ method, tenderedMinor })
+          (method, tenderedMinor) => saveOrder({ method, tenderedMinor })
         }
         onBack={() => setIsPaymentViewOpen(false)}
         onPaymentComplete={() => {
@@ -560,13 +525,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
             <button
               type="button"
               onClick={() => {
-                setCustomerInput(
-                  isDemo
-                    ? customerName === "Cash Customer"
-                      ? ""
-                      : customerName
-                    : details.customerName,
-                );
+                setCustomerInput(details.customerName);
                 setOrderTypeInput(orderType);
                 setIsCustomerModalOpen(true);
               }}
@@ -620,11 +579,24 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
 
           {/* COLUMN 2: Menu Items Grid (The only scrollable section!) */}
           <section className="flex-1 bg-well p-3 lg:p-4 overflow-y-auto min-h-0">
-            {filteredItems.length === 0 ? (
+            {menu.items.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-zinc-400 gap-3 text-xs text-center">
+                <Utensils size={32} className="text-zinc-500" />
+                <p>There are no menu items yet.</p>
+                <Link
+                  href="/manager?tab=menu-items"
+                  className="text-orange-400 font-semibold"
+                >
+                  Add menu items
+                </Link>
+              </div>
+            ) : filteredItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-zinc-500 space-y-2">
                 <Search size={32} />
                 <p className="text-xs">
-                  No menu items found for &quot;{searchQuery}&quot;
+                  {searchQuery
+                    ? `No menu items found for "${searchQuery}"`
+                    : "There is nothing in this category yet."}
                 </p>
               </div>
             ) : activeCategory === "All" ? (
@@ -915,16 +887,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 type="button"
                 onClick={() => {
                   setCustomOrderType(orderTypeInput);
-                  setCustomCustomerName(
-                    customerInput.trim() ||
-                      (!isDemo
-                        ? ""
-                        : orderTypeInput === "Take Away"
-                          ? "Take Away Customer"
-                          : orderTypeInput === "Delivery"
-                            ? "Delivery Customer"
-                            : "Cash Customer"),
-                  );
+                  setCustomCustomerName(customerInput.trim());
                   setIsCustomerModalOpen(false);
                 }}
                 className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-medium cursor-pointer"
@@ -993,7 +956,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 <span className="text-orange-400 font-semibold">
                   {orderType}
                 </span>
-                {isDemo ? " and sent to kitchen." : "."}
+                .
               </p>
             </div>
             <div className="bg-inset rounded-lg p-2.5 text-xs text-zinc-400 font-mono flex justify-between border border-zinc-800">
@@ -1026,8 +989,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                 type="button"
                 onClick={() => {
                   setOrderPlacedSuccess(false);
-                  if (onFinished) onFinished("/sales-room");
-                  else router.push("/sales-room");
+                  onFinished("/sales-room");
                 }}
                 className="w-full py-2 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
               >
@@ -1058,6 +1020,7 @@ function MenuItemCard({
     <div
       onClick={isUnavailable ? undefined : onAdd}
       aria-disabled={isUnavailable}
+      title={item.description}
       className={`relative aspect-square rounded-[3px] overflow-hidden border border-line-strong bg-control transition-all group shadow-sm flex flex-col justify-between p-2 select-none ${
         isUnavailable
           ? "opacity-40 cursor-not-allowed"
@@ -1106,6 +1069,11 @@ function MenuItemCard({
         <span className="text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2">
           {item.name}
         </span>
+        {item.description && (
+          <span className="block text-[9px] leading-tight opacity-80 truncate">
+            {item.description}
+          </span>
+        )}
         {(item.isAvailable === false || item.stock !== undefined) && (
           <span
             className={`block text-[10px] font-bold ${

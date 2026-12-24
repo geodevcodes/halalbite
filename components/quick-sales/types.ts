@@ -4,10 +4,10 @@ export type CategoryType = string;
 export interface MenuItem {
   id: string;
   name: string;
+  description?: string;
   category: CategoryType;
   price: number;
   image?: string;
-  hasPhoto?: boolean;
   /** Items marked unavailable are shown but cannot be ordered. */
   isAvailable?: boolean;
   /** How many are left. Undefined when the stock is not tracked. */

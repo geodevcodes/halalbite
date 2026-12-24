@@ -86,6 +86,15 @@ export async function signIn(page: Page, pin = SEED_CASHIER_PIN) {
   await expect(page.getByRole("button", { name: "Helpdesk & Diagnostics" })).toBeHidden();
 }
 
+/** Signs in a manager on a connected terminal, on one of the manager tabs. */
+export async function openManager(page: Page, server: UnreliableServer, tab = "") {
+  await page.goto(`${server.url}/manager${tab && `?tab=${tab}`}`);
+  await page.getByLabel("Manager email").fill(SEED_OWNER_EMAIL);
+  await page.getByLabel("Password").fill(SEED_OWNER_PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+}
+
 /** Connects the terminal, signs in a cashier and opens Quick Sales. */
 export async function openPos(page: Page, server: UnreliableServer) {
   await connectTerminal(page, server);

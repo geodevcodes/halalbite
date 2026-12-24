@@ -4,8 +4,6 @@ export interface Pricing {
   pricesIncludeTax: boolean;
 }
 
-export const NO_TAX: Pricing = { taxRateBps: 0, pricesIncludeTax: false };
-
 export interface Totals {
   subtotalMinor: number;
   discountMinor: number;

@@ -21,6 +21,8 @@ export interface LocalProduct {
   id: string;
   categoryId: string;
   name: string;
+  /** Missing on products stored before descriptions were added. */
+  description?: string | null;
   /** Price in the smallest currency unit (kobo). */
   priceMinor: number;
   imageUrl: string | null;

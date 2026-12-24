@@ -185,11 +185,13 @@ export function PosDashboardHub({
           id: "category",
           label: "Category",
           icon: <Shapes size={26} />,
+          action: () => router.push("/manager?tab=categories"),
         },
         {
           id: "menu-items",
           label: "Menu Items",
           icon: <Package size={26} />,
+          action: () => router.push("/manager?tab=menu-items"),
         },
         {
           id: "printers",

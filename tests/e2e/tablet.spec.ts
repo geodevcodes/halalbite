@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openManager, openPos, test } from "./pos";
 
-// Selling on tablets, held either way. These use the demo menu.
+// Selling on tablets, held either way.
 test.use({ baseURL: "http://localhost:3210" });
 
 const TABLETS = [
@@ -45,8 +46,9 @@ for (const { name, width, height } of TABLETS) {
       }
     });
 
-    test("a cash sale can be made by touch", async ({ page }) => {
-      await page.goto("/quick-sales");
+    test("a cash sale can be made by touch", async ({ page, server }) => {
+      await openPos(page, server);
+      expect(await cutOff(page)).toEqual([]);
       await page.getByRole("button", { name: "Drinks" }).tap();
       await page.getByText("Strawberry Juice").first().tap();
       const pay = page.getByRole("button", { name: "Payment" });
@@ -57,6 +59,21 @@ for (const { name, width, height } of TABLETS) {
       await ok.tap();
       await page.getByRole("button", { name: "Confirm Payment" }).tap();
       await expect(page.getByText("Payment Successful!")).toBeVisible();
+    });
+
+    test("the menu can be managed by touch", async ({ page, server }) => {
+      await openPos(page, server);
+      await openManager(page, server, "categories");
+      await expect(page.getByRole("listitem", { name: "Drinks", exact: true })).toBeVisible();
+      expect(await cutOff(page), "categories").toEqual([]);
+      await page.getByRole("button", { name: "Menu items", exact: true }).tap();
+      await expect(page.getByRole("listitem", { name: "Fried rice", exact: true })).toBeVisible();
+      expect(await cutOff(page), "menu items").toEqual([]);
+      await page.getByRole("button", { name: "Add item" }).tap();
+      const save = page.getByRole("button", { name: "Save item" });
+      await save.scrollIntoViewIfNeeded();
+      await expect(save).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "form").toEqual([]);
     });
   });
 }

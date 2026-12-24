@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, expect, test as base, type Page } from "@playwright/test";
+import { connectTerminal, signIn } from "./pos";
 import { UnreliableServer } from "./unreliable-server";
 
 const test = base.extend<{ server: UnreliableServer }>({
@@ -15,7 +16,7 @@ const test = base.extend<{ server: UnreliableServer }>({
 
 const SCREENS = [
   { path: "/", text: "Default PIN for demo store" },
-  { path: "/quick-sales", text: "Grand Total" },
+  { path: "/quick-sales", text: "Connect this terminal to your restaurant" },
   { path: "/sales-room", text: "T 2" },
   { path: "/rooms", text: "T 2" },
   { path: "/order-summary", text: "Order Type" },
@@ -86,7 +87,7 @@ test("every screen opens and refreshes with the server gone", async ({ page, ser
 test("styles and fonts are available offline", async ({ page, server }) => {
   await installShell(page, server);
   await server.goDown();
-  await page.goto(`${server.url}/quick-sales`);
+  await page.goto(`${server.url}/manager`);
   await expect(page.locator("header").first()).toHaveCSS("height", "56px");
   const failed = await page.evaluate(async () => {
     const results = await Promise.allSettled(
@@ -111,15 +112,16 @@ test("moving between screens offline does not reload the app", async ({ page, se
   await page.waitForURL("**/sales-room");
   await page.getByText("T 2", { exact: true }).click();
   await page.waitForURL("**/quick-sales?mode=dine-in&table=T%202");
-  await expect(page.getByText("Table T 2").first()).toBeVisible();
+  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
 
   expect(await page.evaluate(() => "stillSamePage" in window)).toBe(true);
 });
 
 test("query strings survive an offline refresh", async ({ page, server }) => {
-  await installShell(page, server);
+  await connectTerminal(page, server);
   await server.goDown();
   await page.goto(`${server.url}/quick-sales?mode=delivery&customer=Tariq`);
+  await signIn(page);
   await page.reload();
   await expect(page.getByText("Tariq").first()).toBeVisible();
 });
@@ -207,9 +209,9 @@ test("an update waits for the cashier and keeps local data", async ({ page, serv
   // The prompt stays out of the way while an order is being entered.
   await page.getByText("Quick Sales", { exact: true }).click();
   await page.waitForURL("**/quick-sales");
-  await expect(page.getByText("Grand Total").first()).toBeVisible();
+  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
   await expect(updateButton(page)).toBeHidden();
-  await page.getByTitle("Back to Dashboard").click();
+  await page.getByText("Back to Dashboard").click();
 
   await Promise.all([page.waitForEvent("load"), updateButton(page).click()]);
   await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
@@ -246,18 +248,20 @@ test("only the current and previous builds are kept", async ({ page, server }) =
 });
 
 test("a second window is not reloaded by an update", async ({ page, server }) => {
-  await installShell(page, server);
+  await connectTerminal(page, server);
   const other = await page.context().newPage();
   await other.goto(`${server.url}/quick-sales`);
+  await signIn(other);
   await other.getByText("Fried rice").first().click();
-  await expect(other.getByText("7500.00").first()).toBeVisible();
+  await expect(other.getByText("₦4,000 × 1")).toBeVisible();
 
   await server.deploy("second-build");
   await page.bringToFront();
+  await page.goto(server.url);
   await checkForUpdate(page);
   await Promise.all([page.waitForEvent("load"), updateButton(page).click()]);
-  await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
-  await expect(other.getByText("7500.00").first()).toBeVisible();
+  await expect(page.getByText("Quick Access")).toBeVisible();
+  await expect(other.getByText("₦4,000 × 1")).toBeVisible();
 });
 
 test("a download cut off halfway leaves the old version working", async ({ page, server }) => {

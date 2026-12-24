@@ -25,8 +25,8 @@ interface PaymentScreenProps {
   discount?: number;
   tax: number;
   grandTotal: number;
-  /** Saves the sale. The demo has no database and leaves this out. */
-  onPay?: (
+  /** Saves the sale. */
+  onPay: (
     method: PaymentMethod,
     tenderedMinor: number
   ) => Promise<{ order: LocalOrder; payment: LocalPayment | null }>;
@@ -141,34 +141,24 @@ export function PaymentScreen({
     const tendered =
       activeTab === "cash" && typed > 0 ? typed : paidAmount || grandTotal;
 
-    if (onPay) {
-      if (isSavingRef.current) return;
-      isSavingRef.current = true;
-      setIsSaving(true);
-      setError(null);
-      const method = activeTab === "cash" ? "CASH" : OTHER_METHODS[otherMethod];
-      onPay(method, toMinor(tendered))
-        .then(({ order, payment }) => {
-          if (!payment) throw new Error("The payment was not stored");
-          playBeep(1200, 0.12);
-          setPaidAmount(fromMinor(payment.tenderedMinor));
-          setSaved({ order, payment });
-          setIsSuccessModalOpen(true);
-        })
-        .catch((cause) => setError(describeSaveError(cause)))
-        .finally(() => {
-          isSavingRef.current = false;
-          setIsSaving(false);
-        });
-      return;
-    }
-
-    playBeep(1200, 0.12);
-    // If cashier didn't explicitly type tender, auto-tender exact amount
-    if (paidAmount === 0 && grandTotal > 0) {
-      setPaidAmount(grandTotal);
-    }
-    setIsSuccessModalOpen(true);
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    setIsSaving(true);
+    setError(null);
+    const method = activeTab === "cash" ? "CASH" : OTHER_METHODS[otherMethod];
+    onPay(method, toMinor(tendered))
+      .then(({ order, payment }) => {
+        if (!payment) throw new Error("The payment was not stored");
+        playBeep(1200, 0.12);
+        setPaidAmount(fromMinor(payment.tenderedMinor));
+        setSaved({ order, payment });
+        setIsSuccessModalOpen(true);
+      })
+      .catch((cause) => setError(describeSaveError(cause)))
+      .finally(() => {
+        isSavingRef.current = false;
+        setIsSaving(false);
+      });
   }, [tenderInput, activeTab, otherMethod, paidAmount, grandTotal, onPay, playBeep]);
 
   // Keyboard shortcut listener
@@ -226,7 +216,7 @@ export function PaymentScreen({
             <span>Back</span>
           </button>
           <div className="flex items-center gap-2">
-            {onPay && <ConnectionIndicator align="right" />}
+            <ConnectionIndicator align="right" />
             <ThemeToggle />
           </div>
           </div>
@@ -386,11 +376,9 @@ export function PaymentScreen({
               <div className="pt-2 text-xs text-zinc-400">
                 Method selected: <strong className="text-ink">{otherMethod}</strong>. Click{" "}
                 <span className="text-emerald-400 font-bold">Confirm Payment</span> on the left to process.
-                {onPay && (
-                  <p className="pt-2 text-amber-300">
-                    The order will wait as not paid until this payment is confirmed.
-                  </p>
-                )}
+                <p className="pt-2 text-amber-300">
+                  The order will wait as not paid until this payment is confirmed.
+                </p>
               </div>
             </div>
           ) : (

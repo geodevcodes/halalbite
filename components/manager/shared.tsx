@@ -32,6 +32,10 @@ export function describeError(error: unknown): string {
   return error.message || "That did not work. Please try again.";
 }
 
+/** Shows another part of the manager page, keeping the sign-in. */
+export const openManagerTab = (tab: string) =>
+  window.history.replaceState(null, "", `/manager?tab=${tab}`);
+
 /** Loads a list from the server, and again after every change. */
 export function useServerData<T>(
   load: () => Promise<T>,
@@ -40,6 +44,7 @@ export function useServerData<T>(
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [attempt, setAttempt] = useState<number>(0);
 
   const handle = useCallback(
     (cause: unknown) => {
@@ -58,7 +63,7 @@ export function useServerData<T>(
     return () => {
       isActive = false;
     };
-  }, [load, handle]);
+  }, [load, handle, attempt]);
 
   /** Returns whether it worked. */
   const change = async (work: () => Promise<unknown>): Promise<boolean> => {
@@ -78,7 +83,13 @@ export function useServerData<T>(
     }
   };
 
-  return { data, error, isBusy, change };
+  const clearError = () => setError(null);
+  const reload = () => {
+    clearError();
+    setAttempt((count) => count + 1);
+  };
+
+  return { data, error, isBusy, change, clearError, reload };
 }
 
 export function Section({
@@ -87,6 +98,7 @@ export function Section({
   error,
   isLoading,
   emptyText,
+  onRetry,
   children,
 }: {
   title: string;
@@ -95,6 +107,8 @@ export function Section({
   isLoading: boolean;
   /** Set when there is nothing to show. */
   emptyText?: string | false;
+  /** Offered next to the error. */
+  onRetry?: () => void;
   children?: React.ReactNode;
 }) {
   return (
@@ -107,6 +121,11 @@ export function Section({
         <p role="alert" className="text-xs text-red-400">
           {error}
         </p>
+      )}
+      {error && onRetry && (
+        <button type="button" onClick={onRetry} className={buttonClass}>
+          Try again
+        </button>
       )}
       {isLoading
         ? !error && <p className="text-xs text-zinc-500">Loading...</p>
@@ -121,5 +140,57 @@ export function Card({ children }: { children: React.ReactNode }) {
     <li className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs">
       {children}
     </li>
+  );
+}
+
+/** Deletes after a second tap. */
+export function ConfirmDelete({
+  name,
+  isBusy,
+  blockedReason,
+  onDelete,
+}: {
+  name: string;
+  isBusy: boolean;
+  /** Set when it cannot be deleted now. */
+  blockedReason?: string;
+  onDelete: () => Promise<boolean>;
+}) {
+  const [isAsking, setIsAsking] = useState<boolean>(false);
+  if (!isAsking) {
+    return (
+      <button
+        type="button"
+        disabled={isBusy || blockedReason !== undefined}
+        title={blockedReason}
+        onClick={() => setIsAsking(true)}
+        aria-label={`Delete ${name}`}
+        className={buttonClass}
+      >
+        Delete
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={async () => {
+          if (!(await onDelete())) setIsAsking(false);
+        }}
+        className="px-3 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+      >
+        Yes, delete
+      </button>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={() => setIsAsking(false)}
+        className={buttonClass}
+      >
+        Keep
+      </button>
+    </div>
   );
 }
