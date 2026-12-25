@@ -313,7 +313,7 @@ export function PaymentScreen({
         <div className="max-w- w-full mx-auto space-y-5">
           {/* Payable Amount Header */}
           <div className="space-y-1">
-            <span className="text-xs font-medium text-zinc-400">Payable Amountt</span>
+            <span className="text-xs font-medium text-zinc-400">Payable Amount</span>
             <div className="text-3xl sm:text-4xl font-bold font-mono text-success tracking-tight">
               {formatCurrency(grandTotal)}
             </div>
