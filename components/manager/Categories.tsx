@@ -1,20 +1,18 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   buttonClass,
   ConfirmDelete,
   fieldClass,
+  MoveButtons,
   primaryClass,
   RenameForm,
+  saveMove,
   Section,
   useServerData,
   type SectionProps,
 } from "./shared";
-
-const iconButtonClass =
-  "w-9 h-9 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default";
 
 /** The sections of the menu, in the order the cashier sees them. */
 export function Categories({ api, onExpired }: SectionProps) {
@@ -36,17 +34,12 @@ export function Categories({ api, onExpired }: SectionProps) {
     if (isDone) setNewName("");
   };
 
-  const move = (index: number, step: -1 | 1) => {
-    const order = [...categories];
-    [order[index], order[index + step]] = [order[index + step], order[index]];
-    return change(async () => {
-      for (const [sortOrder, category] of order.entries()) {
-        if (category.sortOrder !== sortOrder) {
-          await api.updateCategory(category.id, { sortOrder });
-        }
-      }
-    });
-  };
+  const move = (index: number, step: -1 | 1) =>
+    change(() =>
+      saveMove(categories, index, step, ({ id }, sortOrder) =>
+        api.updateCategory(id, { sortOrder }),
+      ),
+    );
 
   return (
     <Section
@@ -110,24 +103,13 @@ export function Categories({ api, onExpired }: SectionProps) {
                             {itemCount === 1 ? "1 item" : `${itemCount} items`}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          disabled={isBusy || index === 0}
-                          onClick={() => void move(index, -1)}
-                          aria-label={`Move ${category.name} up`}
-                          className={iconButtonClass}
-                        >
-                          <ArrowUp size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy || index === categories.length - 1}
-                          onClick={() => void move(index, 1)}
-                          aria-label={`Move ${category.name} down`}
-                          className={iconButtonClass}
-                        >
-                          <ArrowDown size={14} />
-                        </button>
+                        <MoveButtons
+                          name={category.name}
+                          isBusy={isBusy}
+                          isFirst={index === 0}
+                          isLast={index === categories.length - 1}
+                          onMove={(step) => void move(index, step)}
+                        />
                         <button
                           type="button"
                           onClick={() => setEditingId(category.id)}

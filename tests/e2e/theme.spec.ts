@@ -235,6 +235,9 @@ test("cashiers and terminals are readable in light mode", async ({ page, server 
   await page.getByRole("button", { name: "Connection code" }).click();
   expect.soft(await hardToRead(page), "connection code").toEqual([]);
   await connectTerminal(page, server);
+  await openManager(page, server, "tables");
+  await expect(page.getByLabel("New table")).toBeVisible();
+  expect.soft(await hardToRead(page), "tables").toEqual([]);
   await openManager(page, server, "cashiers");
   await page.getByRole("button", { name: "Delete Cashier", exact: true }).click();
   await page.getByRole("button", { name: "Add cashier" }).click();

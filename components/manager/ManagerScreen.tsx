@@ -17,14 +17,14 @@ import { Settings } from "./Settings";
 import { ManagerSignInForm, useManagerSession } from "./ManagerSignIn";
 import { openManagerTab } from "./shared";
 import { Stock } from "./Stock";
-import { TableConflicts } from "./TableConflicts";
+import { Tables } from "./Tables";
 import { UncertainPayments } from "./UncertainPayments";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const TABS = [
   { id: "sales", name: "Flagged sales", Content: FlaggedSales },
   { id: "payments", name: "Payments", Content: UncertainPayments },
-  { id: "tables", name: "Tables", Content: TableConflicts },
+  { id: "tables", name: "Tables", Content: Tables },
   { id: "menu-items", name: "Menu items", Content: MenuItems },
   { id: "categories", name: "Categories", Content: Categories },
   { id: "stock", name: "Stock", Content: Stock },

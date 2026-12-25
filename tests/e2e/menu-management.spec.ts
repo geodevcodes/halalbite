@@ -33,8 +33,11 @@ test("a manager adds, renames, orders and deletes categories", async ({ page, se
       (rows, wanted) => rows.findIndex((r) => r.getAttribute("aria-label") === wanted),
       name,
     );
-  await button(page, `Move ${better} up`).click();
-  await expect.poll(async () => (await position(better)) < (await position(grill))).toBe(true);
+  // Other tests may have put a category in between.
+  await expect(async () => {
+    await button(page, `Move ${better} up`).click();
+    await expect.poll(async () => (await position(better)) < (await position(grill)), { timeout: 1500 }).toBe(true);
+  }).toPass();
 
   // The cashier sees the same names, in the same order.
   await page.goto(`${server.url}/quick-sales`);

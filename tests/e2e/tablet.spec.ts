@@ -104,6 +104,9 @@ for (const { name, width, height } of TABLETS) {
 
     test("cashiers and terminals can be managed by touch", async ({ page, server }) => {
       await openPos(page, server);
+      await openManager(page, server, "tables");
+      await expect(page.getByLabel("New table")).toBeVisible();
+      expect(await cutOff(page), "tables").toEqual([]);
       await openManager(page, server, "cashiers");
       await page.getByRole("button", { name: "Edit Cashier", exact: true }).tap();
       await expect(page.getByRole("button", { name: "Save cashier" })).toBeInViewport({ ratio: 1 });

@@ -133,7 +133,7 @@ function PrintNotice({
               onClose();
               if (job) void printOrder(job.orderId, receipt.kind);
             }}
-            className={`${button} bg-orange-600 hover:bg-orange-500 text-white`}
+            className={`${button} bg-orange-600 hover:bg-orange-700 text-white`}
           >
             Print again
           </button>

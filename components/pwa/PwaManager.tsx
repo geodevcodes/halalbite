@@ -109,7 +109,7 @@ export function PwaManager() {
         <button
           type="button"
           onClick={applyUpdate}
-          className="px-3 py-1.5 rounded bg-orange-600 hover:bg-orange-500 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <RotateCw size={12} /> Update now
         </button>

@@ -103,6 +103,14 @@ export interface MenuProduct {
   isAvailable: boolean;
 }
 
+export interface DiningTable {
+  id: string;
+  name: string;
+  sortOrder: number;
+  /** Guests at it have not paid yet, on any terminal. */
+  hasOpenOrder: boolean;
+}
+
 export type ProductInput = Omit<MenuProduct, "id">;
 
 /** A photo takes longer to send than anything else. */
@@ -136,6 +144,12 @@ export function createManagerApi(
       }),
     failPayment: (id: string) =>
       send("POST", `/payments/${id}/settle`, { outcome: "FAILED" }),
+    tables: () => get<DiningTable[]>("/tables"),
+    /** Adds all of them after the last table, or none. */
+    addTables: (names: string[]) => send("POST", "/tables/batch", { names }),
+    updateTable: (id: string, changes: { name?: string; sortOrder?: number }) =>
+      send("PATCH", `/tables/${id}`, changes),
+    deleteTable: (id: string) => send("DELETE", `/tables/${id}`),
     tableConflicts: () => get<TableConflict[]>("/table-conflicts"),
     shareTable: (id: string) => send("POST", `/table-conflicts/${id}/share`),
     stock: () =>

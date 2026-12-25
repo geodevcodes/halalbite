@@ -106,7 +106,19 @@ export function SalesRoomScreen() {
   const restaurantTables = useRestaurantTables();
   const tables = useMemo<TableData[]>(() => {
     if (restaurantTables === "loading") return [];
-    return restaurantTables.map(({ id, name }) => {
+    // A table that was deleted while its guests sit here stays until they paid.
+    const known = new Set(restaurantTables.map(({ id }) => id));
+    const deleted = new Map<string, string>();
+    for (const { order } of openOrders ?? []) {
+      if (order.tableId && !known.has(order.tableId)) {
+        deleted.set(order.tableId, order.tableName ?? "Table");
+      }
+    }
+    const shown = [
+      ...restaurantTables,
+      ...[...deleted].map(([id, name]) => ({ id, name })),
+    ];
+    return shown.map(({ id, name }) => {
       const saved = openOrders?.find(({ order }) => order.tableId === id);
       const others = (otherTables ?? []).filter((t) => t.tableId === id);
       if (!saved) {
@@ -302,6 +314,20 @@ export function SalesRoomScreen() {
       {/* Main Content Area */}
       <main className="flex-1 bg-well p-5 overflow-y-auto">
         {/* TAB 1: DINE IN (Screenshot 1) */}
+        {activeTab === "dine-in" &&
+          restaurantTables !== "loading" &&
+          tables.length === 0 && (
+            <p className="text-xs text-zinc-400 text-center">
+              There are no tables yet. A manager adds them under{" "}
+              <Link
+                href="/manager?tab=tables"
+                className="text-orange-400 font-semibold"
+              >
+                Manager, Tables
+              </Link>
+              .
+            </p>
+          )}
         {activeTab === "dine-in" && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
             {tables.map((table) => {
@@ -326,7 +352,12 @@ export function SalesRoomScreen() {
 
                     {/* Central Table Circle */}
                     <div className="w-16 h-16 rounded-full bg-control border border-zinc-700/60 flex flex-col items-center justify-center p-1 text-center shadow-inner group-hover:border-zinc-500">
-                      <span className="font-bold text-base text-ink tracking-tight">
+                      <span
+                        title={table.name}
+                        className={`max-w-full font-bold text-ink tracking-tight line-clamp-2 break-words leading-tight ${
+                          table.name.length > 5 ? "text-[10px]" : "text-base"
+                        }`}
+                      >
                         {table.name}
                       </span>
 
@@ -559,7 +590,7 @@ export function SalesRoomScreen() {
                   setSelectedTable(null);
                   router.push(`/quick-sales?order=${selectedTable.savedOrderId}`);
                 }}
-                className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Utensils size={14} /> Open in POS / Add Items
               </button>

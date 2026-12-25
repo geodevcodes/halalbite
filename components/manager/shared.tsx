@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { ApiError } from "@/lib/catalog/api";
 import { syncCatalog, WrongRestaurantError } from "@/lib/catalog/sync";
 import type { ManagerApi } from "@/lib/manager/api";
@@ -211,12 +212,14 @@ export function ConfirmDelete({
 export function RenameForm({
   label,
   currentName,
+  maxLength = 60,
   isBusy,
   onSave,
   onCancel,
 }: {
   label: string;
   currentName: string;
+  maxLength?: number;
   isBusy: boolean;
   onSave: (name: string) => void;
   onCancel: () => void;
@@ -237,7 +240,7 @@ export function RenameForm({
         required
         pattern=".*\S.*"
         title="Type a name"
-        maxLength={60}
+        maxLength={maxLength}
         autoFocus
         className={`${fieldClass} flex-1 min-w-32`}
       />
@@ -250,6 +253,67 @@ export function RenameForm({
     </form>
   );
 }
+
+const iconButtonClass =
+  "w-9 h-9 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default";
+
+/** Moves one entry of a list. The two that change places swap positions. */
+export async function saveMove<T extends { sortOrder: number }>(
+  list: T[],
+  index: number,
+  step: -1 | 1,
+  save: (entry: T, sortOrder: number) => Promise<unknown>,
+) {
+  const order = [...list];
+  [order[index], order[index + step]] = [order[index + step], order[index]];
+  const isNumbered = list.every(
+    ({ sortOrder }, i) => i === 0 || sortOrder > list[i - 1].sortOrder,
+  );
+  if (isNumbered) {
+    await save(list[index], list[index + step].sortOrder);
+    await save(list[index + step], list[index].sortOrder);
+    return;
+  }
+  // Entries that share a position cannot swap, so all are numbered again.
+  for (const [sortOrder, entry] of order.entries()) {
+    if (entry.sortOrder !== sortOrder) await save(entry, sortOrder);
+  }
+}
+
+export const MoveButtons = ({
+  name,
+  isBusy,
+  isFirst,
+  isLast,
+  onMove,
+}: {
+  name: string;
+  isBusy: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (step: -1 | 1) => void;
+}) => (
+  <>
+    <button
+      type="button"
+      disabled={isBusy || isFirst}
+      onClick={() => onMove(-1)}
+      aria-label={`Move ${name} up`}
+      className={iconButtonClass}
+    >
+      <ArrowUp size={14} />
+    </button>
+    <button
+      type="button"
+      disabled={isBusy || isLast}
+      onClick={() => onMove(1)}
+      aria-label={`Move ${name} down`}
+      className={iconButtonClass}
+    >
+      <ArrowDown size={14} />
+    </button>
+  </>
+);
 
 /** How often to look whether a shown code was used. */
 const CODE_CHECK_MS = 5_000;

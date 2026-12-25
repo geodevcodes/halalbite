@@ -878,7 +878,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
                   setCustomCustomerName(customerInput.trim());
                   setIsCustomerModalOpen(false);
                 }}
-                className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-medium cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-medium cursor-pointer"
               >
                 Save
               </button>
