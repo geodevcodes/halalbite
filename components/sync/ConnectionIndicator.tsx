@@ -10,6 +10,7 @@ import {
 } from "@/lib/connection/hooks";
 import { checkServer } from "@/lib/connection/status";
 import { syncCatalog } from "@/lib/catalog/sync";
+import { TerminalName } from "@/components/terminal/TerminalName";
 import { retrySales } from "@/lib/sync/run";
 
 const STATES: Record<
@@ -44,7 +45,7 @@ const STATES: Record<
   },
 };
 
-/** The connection, always visible; more about it after a click. */
+/** This terminal's name and connection, always visible; more about it after a click. */
 export function ConnectionIndicator({
   align = "left",
 }: {
@@ -76,15 +77,16 @@ export function ConnectionIndicator({
 
   return (
     <div
-      className="relative"
+      className={`relative flex flex-col gap-0.5 ${align === "right" ? "items-end" : "items-start"}`}
       onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}
     >
+      <TerminalName className="max-w-20 lg:max-w-40 text-[11px] leading-tight font-bold text-ink" />
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-label={`Connection: ${label}`}
-        className={`px-2 py-1 rounded border border-line-strong bg-subtle hover:bg-control text-[10px] font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${text}`}
+        className={`px-2 py-0.5 rounded border border-line-strong bg-subtle hover:bg-control text-[10px] font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${text}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
         {label}

@@ -67,13 +67,12 @@ export function useMenu():
   );
 }
 
-/** The restaurant's tables, or "demo" when this browser is not registered. */
-export function useRestaurantTables(): LocalTable[] | "loading" | "demo" {
+/** The restaurant's tables, as stored on this terminal. */
+export function useRestaurantTables(): LocalTable[] | "loading" {
   return (
-    useLiveQuery(async () => {
-      if (!(await db.terminal.get("current"))) return "demo" as const;
-      return (await db.restaurantTables.toArray()).sort(bySortOrder);
-    }) ?? "loading"
+    useLiveQuery(async () =>
+      (await db.restaurantTables.toArray()).sort(bySortOrder),
+    ) ?? "loading"
   );
 }
 

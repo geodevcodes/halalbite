@@ -86,6 +86,16 @@ export async function signIn(page: Page, pin = SEED_CASHIER_PIN) {
   await expect(page.getByRole("button", { name: "Helpdesk & Diagnostics" })).toBeHidden();
 }
 
+/** The same on the home screen, where the hub opens. */
+export async function signInAtHome(page: Page, pin = SEED_CASHIER_PIN) {
+  await expect(page.getByText("Enter PIN")).toBeVisible();
+  for (const digit of pin) {
+    await page.getByRole("button", { name: digit, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Login" }).click();
+  await expect(page.getByText("Quick Access")).toBeVisible();
+}
+
 /** Signs in a manager on a connected terminal, on one of the manager tabs. */
 export async function openManager(page: Page, server: UnreliableServer, tab = "") {
   await page.goto(`${server.url}/manager${tab && `?tab=${tab}`}`);

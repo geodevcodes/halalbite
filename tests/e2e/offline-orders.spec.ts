@@ -173,7 +173,7 @@ test("locking keeps the open ticket, and only a real PIN opens it", async ({ pag
   );
   // Screens notice changes made outside the app when they next load data.
   await expect(page.getByText("Enter PIN")).toBeVisible({ timeout: 40_000 });
-  await page.keyboard.type("123"); // the demo PIN
+  await page.keyboard.type("123"); // the PIN of the old demo mode
   await page.keyboard.press("Enter");
   await expect(page.getByText("Incorrect PIN")).toBeVisible();
   await signIn(page);

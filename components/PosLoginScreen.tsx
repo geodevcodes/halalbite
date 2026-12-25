@@ -4,13 +4,14 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { FaWhatsapp, FaHeadset } from "react-icons/fa";
 import { Volume2, VolumeX, AlertCircle } from "lucide-react";
-import { WalkthroughModal } from "./WalkthroughModal";
 import { SupportModal } from "./SupportModal";
 import { PosDashboardHub } from "./PosDashboardHub";
 import { db } from "@/lib/db/pos-db";
 import { useCashier } from "@/lib/session/hooks";
 import { signInWithPin, signOut } from "@/lib/session/session";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ConnectNotice } from "@/components/terminal/ConnectNotice";
+import { TerminalName } from "@/components/terminal/TerminalName";
 
 export function PosLoginScreen() {
   const [pin, setPin] = useState<string>("");
@@ -19,21 +20,14 @@ export function PosLoginScreen() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   // Modals state
-  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState<boolean>(false);
   const [supportModal, setSupportModal] = useState<{ isOpen: boolean; type: "support" | "whatsapp" }>({
     isOpen: false,
     type: "support",
   });
 
-  // A connected terminal signs in real cashiers; the demo keeps its own PIN.
   const cashier = useCashier();
-  const isConnected =
-    cashier.status === "signed-in" || cashier.status === "signed-out";
-  const [isDemoAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const isSignedOut = cashier.status === "signed-out";
   const [isCheckingPin, setIsCheckingPin] = useState<boolean>(false);
-  const isAuthenticated = isConnected
-    ? cashier.status === "signed-in"
-    : cashier.status === "demo" && isDemoAuthenticated;
 
   // Synthesize tactile POS beep using Web Audio API
   const playBeep = useCallback((freq = 700, duration = 0.04) => {
@@ -102,56 +96,40 @@ export function PosLoginScreen() {
       return;
     }
 
-    if (cashier.status === "loading" || isCheckingPin) return;
+    if (isCheckingPin) return;
 
-    if (isConnected) {
-      const showError = (message: string) => {
-        playErrorTone();
-        setPin("");
-        setIsShaking(true);
-        setErrorMessage(message);
-        setTimeout(() => setIsShaking(false), 500);
-      };
-      setIsCheckingPin(true);
-      signInWithPin(db, pin)
-        .then((result) => {
-          if (result.status === "signed-in") {
-            playBeep(1200, 0.1);
-            setPin("");
-          } else if (result.status === "locked") {
-            const minutes = Math.ceil((result.until - Date.now()) / 60_000);
-            showError(`Too many attempts. Try again in ${minutes} min.`);
-          } else {
-            showError("Incorrect PIN");
-          }
-        })
-        .catch((error) => {
-          console.error("Sign-in failed:", error);
-          showError("Sign-in did not work. Please try again.");
-        })
-        .finally(() => setIsCheckingPin(false));
-      return;
-    }
-
-    // Default demo PIN is '123'
-    if (pin === "123") {
-      playBeep(1200, 0.1);
-      setTimeout(() => {
-        setIsAuthenticated(true);
-      }, 100);
-    } else {
+    const showError = (message: string) => {
       playErrorTone();
+      setPin("");
       setIsShaking(true);
-      setErrorMessage("Incorrect PIN. Demo store PIN is '123'");
+      setErrorMessage(message);
       setTimeout(() => setIsShaking(false), 500);
-    }
-  }, [pin, cashier.status, isConnected, isCheckingPin, playBeep, playErrorTone]);
+    };
+    setIsCheckingPin(true);
+    signInWithPin(db, pin)
+      .then((result) => {
+        if (result.status === "signed-in") {
+          playBeep(1200, 0.1);
+          setPin("");
+        } else if (result.status === "locked") {
+          const minutes = Math.ceil((result.until - Date.now()) / 60_000);
+          showError(`Too many attempts. Try again in ${minutes} min.`);
+        } else {
+          showError("Incorrect PIN");
+        }
+      })
+      .catch((error) => {
+        console.error("Sign-in failed:", error);
+        showError("Sign-in did not work. Please try again.");
+      })
+      .finally(() => setIsCheckingPin(false));
+  }, [pin, isCheckingPin, playBeep, playErrorTone]);
 
   // Keyboard wedge / Hardware Numpad listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if a modal is open
-      if (isWalkthroughOpen || supportModal.isOpen || isAuthenticated) return;
+      if (supportModal.isOpen || !isSignedOut) return;
 
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
@@ -172,28 +150,27 @@ export function PosLoginScreen() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleDigit, handleClear, handleLogin, isWalkthroughOpen, supportModal.isOpen, isAuthenticated, playBeep]);
+  }, [handleDigit, handleClear, handleLogin, supportModal.isOpen, isSignedOut, playBeep]);
 
   // If logged in, show the full POS Dashboard Navigation Hub
-  if (isAuthenticated) {
+  if (cashier.status === "signed-in") {
     return (
       <PosDashboardHub
-        cashierName={cashier.status === "signed-in" ? cashier.name : "Admin"}
-        restaurantName={
-          cashier.status === "signed-in" ? cashier.restaurantName : undefined
-        }
+        cashierName={cashier.name}
+        restaurantName={cashier.restaurantName}
         onLogout={() => {
-          if (isConnected) {
-            signOut(db).catch((error) =>
-              console.error("Sign-out failed:", error),
-            );
-          }
-          setIsAuthenticated(false);
+          signOut(db).catch((error) =>
+            console.error("Sign-out failed:", error),
+          );
           setPin("");
           setErrorMessage("");
         }}
       />
     );
+  }
+  if (cashier.status === "not-connected") return <ConnectNotice />;
+  if (cashier.status === "loading") {
+    return <div className="h-dvh w-full bg-page" />;
   }
 
   return (
@@ -227,10 +204,14 @@ export function PosLoginScreen() {
       <div className="w-full md:w-1/2 min-h-[38vh] md:min-h-screen bg-subtle flex flex-col items-center justify-center p-8 transition-colors">
         <div className="text-center space-y-1">
           <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-bold tracking-tight text-zinc-200">
-            {isConnected ? cashier.restaurantName : "HalalBite Restaurant"}
+            {cashier.restaurantName}
           </h1>
           <p className="text-sm font-medium text-success flex items-center justify-center gap-1.5">
             Cloud
+          </p>
+          <p className="flex justify-center text-sm text-zinc-400">
+            Terminal:&nbsp;
+            <TerminalName className="max-w-60 font-semibold text-ink" />
           </p>
         </div>
       </div>
@@ -366,12 +347,7 @@ export function PosLoginScreen() {
 
           {/* Helper captions beneath the keypad */}
           <div className="mt-6 text-center space-y-1">
-            {cashier.status === "demo" && (
-              <p className="text-xs sm:text-[13px] italic text-zinc-400">
-                Default PIN for demo store is &apos;123&apos;
-              </p>
-            )}
-            {cashier.status === "signed-out" && !cashier.hasStaff && (
+            {!cashier.hasStaff && (
               <p className="text-xs sm:text-[13px] text-amber-300">
                 No cashier has been added yet.{" "}
                 <Link
@@ -384,7 +360,7 @@ export function PosLoginScreen() {
                 </Link>
               </p>
             )}
-            {cashier.status === "signed-out" && cashier.hasStaff && (
+            {cashier.hasStaff && (
               <p className="text-xs sm:text-[13px] text-zinc-400">
                 Manager without a PIN?{" "}
                 <Link href="/manager?tab=my-pin" className="underline">
@@ -392,12 +368,6 @@ export function PosLoginScreen() {
                 </Link>
               </p>
             )}
-            <p
-              // onClick={() => setIsWalkthroughOpen(true)}
-              className="text-xs sm:text-[13px] italic text-zinc-400 hover:text-ink transition-colors cursor-pointer"
-            >
-              Click here to watch walkthrough video
-            </p>
           </div>
         </div>
 
@@ -424,15 +394,6 @@ export function PosLoginScreen() {
           </button>
         </div>
       </div>
-
-      {/* Walkthrough Video Modal */}
-      <WalkthroughModal
-        isOpen={isWalkthroughOpen}
-        onClose={() => setIsWalkthroughOpen(false)}
-        onSelectPin={(demoPin) => {
-          setPin(demoPin);
-        }}
-      />
 
       {/* Support / WhatsApp Dialog */}
       <SupportModal

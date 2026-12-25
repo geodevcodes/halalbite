@@ -9,12 +9,12 @@ import { keepSessionActive } from "@/lib/session/session";
 const ACTIVITY_INTERVAL_MS = 60 * 1000;
 
 /**
- * Asks for a cashier PIN before showing a screen on a connected terminal. The
- * demo is open, as it always was.
+ * Asks for a cashier PIN before showing a screen. A device that is not connected
+ * to a restaurant is asked to connect first.
  */
 export function CashierGate({ children }: { children: React.ReactNode }) {
   const cashier = useCashier();
-  const isOpen = cashier.status === "demo" || cashier.status === "signed-in";
+  const isOpen = cashier.status === "signed-in";
   const [wasOpened, setWasOpened] = useState<boolean>(false);
   if (isOpen && !wasOpened) setWasOpened(true);
 
@@ -41,10 +41,11 @@ export function CashierGate({ children }: { children: React.ReactNode }) {
       {cashier.status === "loading" && !wasOpened && (
         <div className="h-dvh w-full bg-page" />
       )}
-      {cashier.status === "signed-out" && <PosLoginScreen />}
+      {(cashier.status === "signed-out" ||
+        cashier.status === "not-connected") && <PosLoginScreen />}
       {/* Hidden, not removed, so that locking does not lose an open ticket. */}
       {wasOpened && (
-        <Activity mode={cashier.status === "signed-out" ? "hidden" : "visible"}>
+        <Activity mode={isOpen || cashier.status === "loading" ? "visible" : "hidden"}>
           {children}
         </Activity>
       )}

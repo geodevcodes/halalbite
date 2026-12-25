@@ -1,6 +1,5 @@
 export type OrderType = "Quick Sales" | "Dine In" | "Take Away" | "Delivery";
 export type OrderStatus = "Running" | "Settled" | "Voided";
-export type PaymentMethod = "Cash" | "Card" | "Transfer" | "Unpaid";
 
 export interface OrderItem {
   id: string;
@@ -18,10 +17,10 @@ export interface OrderSummaryRecord {
   rawTimestamp: string;
   orderType: OrderType;
   roomTable: string; // e.g. "Dine In - T 2", "Take Away", "Delivery", "Dine In - T 1"
-  customer: string; // e.g. "Abdullah", "geodevinstitute", ""
+  customer: string;
   customerPhone?: string;
   customerAddress?: string;
-  waiter: string; // e.g. "Admin"
+  waiter: string;
   status: OrderStatus;
   netAmount: number; // e.g. 11500.00
   tax: number;
@@ -31,8 +30,6 @@ export interface OrderSummaryRecord {
   /** A method, or a note such as "Card (not confirmed)". */
   paymentMethod: string;
   voidReason?: string;
-  kotPrintedCount: number;
-  receiptPrintedCount: number;
 }
 
 export type OrderSummaryFilterTab = "All" | "Running" | "Settled" | "Voided";

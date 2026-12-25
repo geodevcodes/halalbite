@@ -14,7 +14,7 @@ const SCREENS = [
   "/manager",
   "/activate",
 ];
-const DEMO = "http://localhost:3210";
+const SITE = "http://localhost:3210";
 
 const toggle = (page: Page) =>
   page.getByRole("button", { name: "Switch between light and dark mode" });
@@ -74,10 +74,10 @@ test("the switch works, is remembered, and other windows follow", async ({ page,
     if (/hydrat|script tag/i.test(message.text())) problems.push(message.text());
   });
   const html = page.locator("html");
-  await page.goto(`${DEMO}/quick-sales`);
+  await page.goto(`${SITE}/quick-sales`);
   await expect(html).toHaveClass(/\bdark\b/);
   const other = await context.newPage();
-  await other.goto(`${DEMO}/kitchen`);
+  await other.goto(`${SITE}/kitchen`);
 
   await page.bringToFront();
   await toggle(page).click();
@@ -102,22 +102,27 @@ test("switching in the middle of a sale keeps the ticket", async ({ page, server
   await expect(page.getByTitle("Remove")).toHaveCount(1);
 });
 
-test("every screen has a switch and readable text in light mode", async ({ page }) => {
+test("every screen has a switch and readable text in light mode", async ({ page, server }) => {
   await chooseLight(page);
+  await page.goto(server.url);
+  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
+  expect.soft(await hardToRead(page), "not connected").toEqual([]);
+  await openPos(page, server);
   for (const path of SCREENS) {
-    await page.goto(DEMO + path);
+    await page.goto(server.url + path);
     await expect(toggle(page)).toBeInViewport({ ratio: 1 });
+    if (path !== "/activate") await expect(page.getByTestId("terminal-name").first()).toBeVisible();
     expect.soft(await hardToRead(page), path).toEqual([]);
   }
-  await page.goto(DEMO);
-  for (const name of ["1", "2", "3", "Login"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-  }
-  await expect(page.getByText("Quick Access")).toBeVisible();
-  expect.soft(await hardToRead(page), "home").toEqual([]);
+  await page.goto(server.url);
+  await page.getByRole("button", { name: "Logout" }).click();
+  await expect(page.getByText("Enter PIN")).toBeVisible();
+  expect.soft(await hardToRead(page), "PIN").toEqual([]);
 });
 
-test("pop-ups are readable in light mode", async ({ page, server }) => {
+test("pop-ups are readable in light mode", async ({ page, server, manager }) => {
+  const table = unique("L");
+  await manager.send("POST", "/tables", { name: table });
   await chooseLight(page);
   const check = async (name: string) => {
     await page.waitForTimeout(250);
@@ -143,16 +148,24 @@ test("pop-ups are readable in light mode", async ({ page, server }) => {
   await page.getByRole("button", { name: "Confirm Payment" }).click();
   await check("paid");
 
-  await page.goto(`${DEMO}/sales-room`);
-  await page.getByText("T 1", { exact: true }).click();
+  await page.goto(`${server.url}/sales-room`);
+  await page.getByText(table, { exact: true }).click();
+  await page.getByText("Fried rice").first().click();
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await page.getByRole("button", { name: /Return to Rooms/ }).click();
+  await page.getByText(table, { exact: true }).click();
   await check("table");
 
-  for (const button of ["Settle Order", "Print", "KOT", "Void"]) {
-    await page.goto(`${DEMO}/order-summary`);
-    await page.getByText("Abdullah").click();
-    await page.getByRole("button", { name: button, exact: true }).click();
-    await check(button);
-  }
+  await page.goto(`${server.url}/order-summary`);
+  await page.getByRole("row").nth(1).click();
+  await expect(page.getByRole("button", { name: "Settle Order" })).toBeVisible();
+  await check("order");
+  await page.getByRole("button", { name: "Print", exact: true }).click();
+  await check("receipt");
+
+  await page.goto(server.url);
+  await page.getByRole("button", { name: "Helpdesk & Diagnostics" }).click();
+  await check("helpdesk");
 
   await page.goto(`${server.url}/kitchen`);
   await check("open kitchen tickets");

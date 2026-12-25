@@ -6,12 +6,10 @@ import {
   Printer,
   RotateCcw,
   CreditCard,
-  Trash2,
   Clock,
   User,
   MapPin,
   Phone,
-  ChefHat,
   Receipt,
 } from "lucide-react";
 import { OrderSummaryRecord } from "./types";
@@ -22,11 +20,7 @@ interface OrderDrawerProps {
   onClose: () => void;
   onRecall: (order: OrderSummaryRecord) => void;
   onPrint: (order: OrderSummaryRecord) => void;
-  /** Left out where kitchen tickets are not available. */
-  onReprintKot?: (order: OrderSummaryRecord) => void;
   onSettle: (order: OrderSummaryRecord) => void;
-  /** Left out where voiding is not available. */
-  onVoid?: (order: OrderSummaryRecord) => void;
 }
 
 export function OrderDrawer({
@@ -35,9 +29,7 @@ export function OrderDrawer({
   onClose,
   onRecall,
   onPrint,
-  onReprintKot,
   onSettle,
-  onVoid,
 }: OrderDrawerProps) {
   if (!isOpen || !order) return null;
 
@@ -247,7 +239,7 @@ export function OrderDrawer({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => onPrint(order)}
@@ -257,27 +249,6 @@ export function OrderDrawer({
               <span>Print</span>
             </button>
 
-            {onReprintKot && (
-              <button
-                type="button"
-                onClick={() => onReprintKot(order)}
-                className="px-2 py-2 rounded bg-control hover:bg-control-active text-neutral-200 text-xs flex items-center justify-center gap-1 transition-colors border border-line-bold"
-              >
-                <ChefHat size={13} className="text-amber-500" />
-                <span>KOT</span>
-              </button>
-            )}
-
-            {isRunning && onVoid ? (
-              <button
-                type="button"
-                onClick={() => onVoid(order)}
-                className="px-2 py-2 rounded bg-danger-soft hover:bg-danger-soft-strong text-red-400 text-xs flex items-center justify-center gap-1 transition-colors border border-red-900/40"
-              >
-                <Trash2 size={13} />
-                <span>Void</span>
-              </button>
-            ) : (
               <button
                 type="button"
                 onClick={onClose}
@@ -285,7 +256,6 @@ export function OrderDrawer({
               >
                 <span>Done</span>
               </button>
-            )}
           </div>
         </div>
       </div>

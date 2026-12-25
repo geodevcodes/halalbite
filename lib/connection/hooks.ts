@@ -9,7 +9,7 @@ const STORAGE_CHECK_MS = 5 * 60_000;
 
 export type ConnectionState = "ONLINE" | "OFFLINE" | "SYNCING" | "SYNC_ERROR";
 
-/** The connection as shown to staff. Undefined while loading and in the demo. */
+/** The connection as shown to staff. Undefined on a terminal that is not connected. */
 export function useConnection() {
   const server = useSyncExternalStore(
     subscribeToServer,

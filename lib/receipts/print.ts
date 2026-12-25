@@ -6,7 +6,7 @@ import { startPrintJob } from "./store";
 export type PrintRequest =
   | {
       receipt: Receipt;
-      /** The stored order. Left out by the demo, which stores nothing. */
+      /** The stored order. Left out by papers that are not kept. */
       job?: { id: number; orderId: string };
     }
   /** Any other paper, such as a report. It is not kept. */

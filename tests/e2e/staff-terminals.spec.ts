@@ -109,7 +109,7 @@ test("a new device is connected with a code from Manager, without a password", a
   await bar.getByLabel("Code", { exact: true }).fill(code.toLowerCase());
   await button(bar, "Connect").click();
   await expect(bar.getByText("Menu stored on this terminal")).toBeVisible();
-  await expect(bar.getByText(name)).toBeVisible();
+  await expect(bar.getByTestId("terminal-name")).toHaveText(name);
   await bar.goto(`${other.url}/quick-sales`);
   await signIn(bar);
   await expect(bar.getByText("Ticket is empty")).toBeVisible();
@@ -125,7 +125,7 @@ test("a new device is connected with a code from Manager, without a password", a
   await button(page, "Save").click();
   await expect(row(page, better)).toBeVisible();
   await bar.goto(`${other.url}/terminal`);
-  await expect(bar.getByText(better)).toBeVisible();
+  await expect(bar.getByTestId("terminal-name")).toHaveText(better);
   await context.close();
   await other.goDown();
 });

@@ -24,6 +24,7 @@ import { PaymentScreen } from "./PaymentScreen";
 import { useMenu, type Menu } from "@/lib/catalog/hooks";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { printOrder } from "@/lib/receipts/print";
+import { ConnectNotice } from "@/components/terminal/ConnectNotice";
 import { TerminalBadge } from "@/components/terminal/TerminalBadge";
 import { db, type LocalOrder, type OrderType } from "@/lib/db/pos-db";
 import { useSavedOrder, type SavedOrder } from "@/lib/orders/hooks";
@@ -49,20 +50,7 @@ export function QuickSalesScreen() {
       </div>
     );
   }
-  if (menu === "not-connected") {
-    return (
-      <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-400 text-xs">
-        <ThemeToggle className="absolute! top-3 right-3" />
-        <p>Connect this terminal to your restaurant to load its menu.</p>
-        <Link href="/terminal" className="text-orange-400 font-semibold">
-          Connect terminal
-        </Link>
-        <Link href="/" className="text-zinc-300 font-semibold">
-          Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
+  if (menu === "not-connected") return <ConnectNotice />;
   if (menu === "not-downloaded") {
     return (
       <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">

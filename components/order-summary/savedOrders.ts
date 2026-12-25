@@ -46,7 +46,5 @@ export function toOrderSummaryRecord({
       : payment.status === "CONFIRMED"
         ? method
         : `${method} (not confirmed)`,
-    kotPrintedCount: 0,
-    receiptPrintedCount: 0,
   };
 }

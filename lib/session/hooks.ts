@@ -9,8 +9,8 @@ const EXPIRY_CHECK_MS = 30 * 1000;
 
 export type CashierState =
   | { status: "loading" }
-  /** Not a restaurant's terminal: the demo has no sign-in of its own. */
-  | { status: "demo" }
+  /** This device belongs to no restaurant yet. */
+  | { status: "not-connected" }
   | {
       status: "signed-out";
       restaurantName: string;
@@ -32,7 +32,7 @@ export function useCashier(): CashierState {
   return (
     useLiveQuery(async (): Promise<CashierState> => {
       const terminal = await db.terminal.get("current");
-      if (!terminal) return { status: "demo" };
+      if (!terminal) return { status: "not-connected" };
       const { restaurantName } = terminal;
       const cashier = await readCashier(db);
       if (cashier) {

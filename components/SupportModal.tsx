@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
-import { X, Headphones, CheckCircle2, HardDrive, Wifi } from "lucide-react";
+import { X, Headphones } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { useTerminal } from "@/lib/catalog/hooks";
+import { useConnection, type ConnectionState } from "@/lib/connection/hooks";
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -64,45 +66,11 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
                   <FaWhatsapp size={18} />
                   Start WhatsApp Chat
                 </a>
-                <p className="text-[11px] text-center text-zinc-500">
-                  Available 24/7 for active restaurant service shifts
-                </p>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-800 space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Terminal Diagnostics
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between items-center py-1 border-b border-zinc-800/60">
-                    <span className="text-zinc-400 flex items-center gap-1.5">
-                      <HardDrive size={13} className="text-orange-400" /> Local Storage Engine
-                    </span>
-                    <span className="text-emerald-400 font-mono font-medium">Ready (IndexedDB / SQLite)</span>
-                  </div>
-                  <div className="flex justify-between items-center py-1 border-b border-zinc-800/60">
-                    <span className="text-zinc-400 flex items-center gap-1.5">
-                      <Wifi size={13} className="text-blue-400" /> Mode
-                    </span>
-                    <span className="text-zinc-300 font-mono">Offline-First Capable</span>
-                  </div>
-                  <div className="flex justify-between items-center py-1">
-                    <span className="text-zinc-400">Terminal ID</span>
-                    <span className="text-zinc-300 font-mono">TERM-MAIN-001</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-zinc-300 space-y-1">
-                <div className="font-medium text-emerald-400 flex items-center gap-1.5">
-                  <CheckCircle2 size={14} /> Quick Cashier Tip
-                </div>
-                <p className="text-zinc-400">
-                  Default demo PIN is <strong className="text-orange-400 font-mono">123</strong>. You can type directly with hardware numpad or click the touch buttons.
-                </p>
-              </div>
+              <Diagnostics />
             </div>
           )}
         </div>
@@ -118,5 +86,44 @@ export function SupportModal({ isOpen, onClose, type = "support" }: SupportModal
         </div>
       </div>
     </div>
+  );
+}
+
+const CONNECTIONS: Record<ConnectionState, string> = {
+  ONLINE: "Online",
+  OFFLINE: "Offline",
+  SYNCING: "Syncing",
+  SYNC_ERROR: "Sync problem",
+};
+
+/** What support asks for first. */
+function Diagnostics() {
+  const registration = useTerminal()?.registration;
+  const connection = useConnection();
+  if (!registration || !connection) return null;
+  const { sales, state } = connection;
+  const rows = [
+    ["Restaurant", registration.restaurantName],
+    ["Terminal", registration.deviceName],
+    ["Terminal number", String(registration.deviceNumber ?? "Not given yet")],
+    ["Connection", CONNECTIONS[state]],
+    ["Orders to send", String(sales.waitingOrderCount)],
+    ["Refused by the server", String(sales.failed.length)],
+    [
+      "Menu last updated",
+      registration.lastSyncedAt
+        ? new Date(registration.lastSyncedAt).toLocaleString()
+        : "Not yet",
+    ],
+  ];
+  return (
+    <dl className="p-4 rounded-lg bg-zinc-900 border border-zinc-800 text-xs divide-y divide-zinc-800">
+      {rows.map(([name, value]) => (
+        <div key={name} className="flex justify-between gap-4 py-1.5">
+          <dt className="text-zinc-400">{name}</dt>
+          <dd className="font-medium text-right break-words min-w-0">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

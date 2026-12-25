@@ -47,7 +47,7 @@ interface TableData {
 
 interface TakeAwayOrder {
   id: string;
-  savedOrderId?: string;
+  savedOrderId: string;
   orderNumber: number | string;
   timestamp: string;
   customer: string;
@@ -58,7 +58,7 @@ interface TakeAwayOrder {
 
 interface DeliveryOrder {
   id: string;
-  savedOrderId?: string;
+  savedOrderId: string;
   orderNumber: number | string;
   timestamp: string;
   customerName: string;
@@ -67,35 +67,6 @@ interface DeliveryOrder {
   tax: number;
   isPrinted?: boolean;
 }
-
-// Shown until this browser is registered as a restaurant's terminal
-const DEMO_TABLES: TableData[] = [
-  {
-    id: "t1",
-    name: "T 1",
-    status: "occupied",
-    orderNumber: 14,
-    itemCount: 2,
-    timeAgo: "just now",
-    amount: 7500.0,
-    customerName: "Dine-in Guests",
-  },
-  {
-    id: "t2",
-    name: "T 2",
-    status: "vacant",
-  },
-  {
-    id: "t3",
-    name: "T 3",
-    status: "vacant",
-  },
-  {
-    id: "t4",
-    name: "T 4",
-    status: "vacant",
-  },
-];
 
 const formatTimestamp = (time: number) => {
   const date = new Date(time);
@@ -124,7 +95,7 @@ export function SalesRoomScreen() {
   const otherTables = useOtherTerminalsTables();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<SalesRoomTab>("dine-in");
-  const [currentTime, setCurrentTime] = useState<string>("10:24 AM");
+  const [currentTime, setCurrentTime] = useState<string>("");
 
   // Selected table or order modal
   const [selectedTable, setSelectedTable] = useState<TableData | null>(null);
@@ -135,7 +106,6 @@ export function SalesRoomScreen() {
   const restaurantTables = useRestaurantTables();
   const tables = useMemo<TableData[]>(() => {
     if (restaurantTables === "loading") return [];
-    if (restaurantTables === "demo") return DEMO_TABLES;
     return restaurantTables.map(({ id, name }) => {
       const saved = openOrders?.find(({ order }) => order.tableId === id);
       const others = (otherTables ?? []).filter((t) => t.tableId === id);
@@ -169,77 +139,21 @@ export function SalesRoomScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantTables, openOrders, otherTables, currentTime]);
 
-  // Mock Take Away orders matching Screenshot 2
-  const [demoTakeAwayOrders] = useState<TakeAwayOrder[]>([
-    {
-      id: "ta-11",
-      orderNumber: 11,
-      timestamp: "10:15 AM, 07-11-2026",
-      customer: "Cash Customer",
-      amount: 5200.0,
-      tax: 0.0,
-      isPrinted: true,
-    },
-    {
-      id: "ta-12",
-      orderNumber: 12,
-      timestamp: "10:16 AM, 07-11-2026",
-      customer: "Cash Customer",
-      amount: 7500.0,
-      tax: 0.0,
-      isPrinted: true,
-    },
-    {
-      id: "ta-13",
-      orderNumber: 13,
-      timestamp: "10:16 AM, 07-11-2026",
-      customer: "Cash Customer",
-      amount: 18800.0,
-      tax: 0.0,
-      isPrinted: true,
-    },
-  ]);
-
-  // Mock Delivery orders matching Screenshot 3
-  const [demoDeliveryOrders] = useState<DeliveryOrder[]>([
-    {
-      id: "del-9",
-      orderNumber: 9,
-      timestamp: "10:12 AM, 07-11-2026",
-      customerName: "geodevinstitute",
-      phone: "08117740042",
-      amount: 3500.0,
-      tax: 0.0,
-      isPrinted: true,
-    },
-    {
-      id: "del-10",
-      orderNumber: 10,
-      timestamp: "10:15 AM, 07-11-2026",
-      customerName: "Abdullah",
-      phone: "08133642798",
-      amount: 4000.0,
-      tax: 0.0,
-      isPrinted: true,
-    },
-  ]);
-
-  const isDemo = restaurantTables === "demo";
   const ordersOfType = (type: "Take Away" | "Delivery") =>
     (openOrders ?? []).filter(({ order }) => order.type === type);
-  const takeAwayOrders: TakeAwayOrder[] = isDemo
-    ? demoTakeAwayOrders
-    : ordersOfType("Take Away").map((saved) => ({
-        ...toListEntry(saved),
-        customer: customerLabel(saved.order),
-      }));
-  const deliveryOrders: DeliveryOrder[] = isDemo
-    ? demoDeliveryOrders
-    : ordersOfType("Delivery").map((saved) => ({
-        ...toListEntry(saved),
-        customerName: saved.order.customerName || "Delivery Customer",
-        phone: saved.order.customerPhone || "No phone",
-      }));
+  const takeAwayOrders: TakeAwayOrder[] = ordersOfType("Take Away").map(
+    (saved) => ({
+      ...toListEntry(saved),
+      customer: customerLabel(saved.order),
+    }),
+  );
+  const deliveryOrders: DeliveryOrder[] = ordersOfType("Delivery").map(
+    (saved) => ({
+      ...toListEntry(saved),
+      customerName: saved.order.customerName || "Delivery Customer",
+      phone: saved.order.customerPhone || "No phone",
+    }),
+  );
 
   // Other terminals may have taken a table since the last regular check
   useEffect(() => {
@@ -286,9 +200,8 @@ export function SalesRoomScreen() {
   };
 
   const startOrderAt = (table: TableData) => {
-    const tableId = isDemo ? "" : `&tableId=${table.id}`;
     router.push(
-      `/quick-sales?mode=dine-in&table=${encodeURIComponent(table.name)}${tableId}`
+      `/quick-sales?mode=dine-in&table=${encodeURIComponent(table.name)}&tableId=${table.id}`
     );
   };
 
@@ -579,7 +492,7 @@ export function SalesRoomScreen() {
         <div className="flex items-center gap-2 text-[11px]">
           <span>Cashier :</span>
           <span className="text-ink font-medium">
-            {cashier.status === "signed-in" ? cashier.name : "Admin"}
+            {cashier.status === "signed-in" && cashier.name}
           </span>
           <span>|</span>
           <span className="font-mono">{currentTime}</span>
@@ -627,7 +540,7 @@ export function SalesRoomScreen() {
             )}
 
             <div className="flex flex-col gap-2 pt-2">
-              {!isDemo && !selectedTable.savedOrderId && (
+              {!selectedTable.savedOrderId && (
                 <button
                   type="button"
                   onClick={() => {
@@ -639,16 +552,12 @@ export function SalesRoomScreen() {
                   Start another order at this table
                 </button>
               )}
-              {(isDemo || selectedTable.savedOrderId) && (
+              {selectedTable.savedOrderId && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTable(null);
-                  router.push(
-                    selectedTable.savedOrderId
-                      ? `/quick-sales?order=${selectedTable.savedOrderId}`
-                      : `/quick-sales?mode=dine-in&table=${encodeURIComponent(selectedTable.name)}`
-                  );
+                  router.push(`/quick-sales?order=${selectedTable.savedOrderId}`);
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -662,13 +571,13 @@ export function SalesRoomScreen() {
                   onMoved={() => setSelectedTable(null)}
                 />
               )}
-              {(isDemo || selectedTable.savedOrderId) && (
+              {selectedTable.savedOrderId && (
               <button
                 type="button"
                 onClick={() => {
                   if (selectedTable.savedOrderId) {
                     void printOrder(selectedTable.savedOrderId, "RECEIPT");
-                  } else window.print();
+                  }
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -719,17 +628,7 @@ export function SalesRoomScreen() {
                 type="button"
                 onClick={() => {
                   setSelectedOrder(null);
-                  if (selectedOrder.savedOrderId) {
-                    router.push(`/quick-sales?order=${selectedOrder.savedOrderId}`);
-                  } else if ("customer" in selectedOrder) {
-                    router.push(
-                      `/quick-sales?mode=takeaway&customer=${encodeURIComponent(selectedOrder.customer)}&order=${selectedOrder.orderNumber}`
-                    );
-                  } else {
-                    router.push(
-                      `/quick-sales?mode=delivery&customer=${encodeURIComponent(selectedOrder.customerName)}&phone=${encodeURIComponent(selectedOrder.phone)}&order=${selectedOrder.orderNumber}`
-                    );
-                  }
+                  router.push(`/quick-sales?order=${selectedOrder.savedOrderId}`);
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -738,9 +637,7 @@ export function SalesRoomScreen() {
               <button
                 type="button"
                 onClick={() => {
-                  if (selectedOrder.savedOrderId) {
-                    void printOrder(selectedOrder.savedOrderId, "RECEIPT");
-                  } else window.print();
+                  void printOrder(selectedOrder.savedOrderId, "RECEIPT");
                 }}
                 className="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-ink font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >

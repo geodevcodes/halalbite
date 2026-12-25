@@ -21,9 +21,7 @@ import {
   Search,
   RotateCcw,
   Printer,
-  Trash2,
   CreditCard,
-  ChefHat,
   ChevronDown,
   ChevronUp,
   ChevronsUpDown,
@@ -38,19 +36,13 @@ import {
 import {
   OrderSummaryRecord,
   OrderSummaryFilterTab,
-  PaymentMethod,
 } from "./types";
-import { INITIAL_ORDER_RECORDS } from "./mockOrders";
 import { toOrderSummaryRecord } from "./savedOrders";
-import { useTerminal } from "@/lib/catalog/hooks";
 import { useSavedOrders } from "@/lib/orders/hooks";
 import { UnprintedPapers } from "@/components/receipts/UnprintedPapers";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { UnsentOrders } from "@/components/session/UnsentOrders";
 import { ReceiptModal } from "./ReceiptModal";
-import { KotModal } from "./KotModal";
-import { SettleModal } from "./SettleModal";
-import { VoidModal } from "./VoidModal";
 import { OrderDrawer } from "./OrderDrawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -69,15 +61,11 @@ export function OrderSummaryScreen() {
   const router = useRouter();
 
   // Orders State
-  const [demoData, setData] = useState<OrderSummaryRecord[]>(INITIAL_ORDER_RECORDS);
-  // A connected terminal shows the orders stored on it instead of the demo ones
-  const terminal = useTerminal();
   const savedOrders = useSavedOrders();
-  const isConnected = !!terminal?.registration;
-  const data = useMemo<OrderSummaryRecord[]>(() => {
-    if (!terminal) return [];
-    return isConnected ? (savedOrders ?? []).map(toOrderSummaryRecord) : demoData;
-  }, [terminal, isConnected, savedOrders, demoData]);
+  const data = useMemo<OrderSummaryRecord[]>(
+    () => (savedOrders ?? []).map(toOrderSummaryRecord),
+    [savedOrders],
+  );
   const [activeTab, setActiveTab] = useState<OrderSummaryFilterTab>("All");
   const [globalFilter, setGlobalFilter] = useState<string>("");
   const [sorting, setSorting] = useState<SortingState>([
@@ -91,9 +79,6 @@ export function OrderSummaryScreen() {
   const [inspectOrder, setInspectOrder] = useState<OrderSummaryRecord | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState<boolean>(false);
   const [receiptTargetOrder, setReceiptTargetOrder] = useState<OrderSummaryRecord | null>(null);
-  const [isKotModalOpen, setIsKotModalOpen] = useState<boolean>(false);
-  const [isSettleModalOpen, setIsSettleModalOpen] = useState<boolean>(false);
-  const [isVoidModalOpen, setIsVoidModalOpen] = useState<boolean>(false);
 
   // Toast banner
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -428,7 +413,7 @@ export function OrderSummaryScreen() {
     playClickSound(850);
     setTimeout(() => {
       setIsRefreshing(false);
-      showToast(isConnected ? "Showing every order on this terminal" : "Order records refreshed from cloud");
+      showToast("Showing every order on this terminal");
     }, 600);
   };
 
@@ -449,15 +434,7 @@ export function OrderSummaryScreen() {
       return;
     }
 
-    if (isConnected) {
-      router.push(`/quick-sales?order=${target.id}`);
-      return;
-    }
-
-    showToast(`Recalling Order #${target.orderNumber} to Quick Sales...`);
-    setTimeout(() => {
-      router.push(`/quick-sales?orderId=${target.orderNumber}&type=${encodeURIComponent(target.orderType)}`);
-    }, 400);
+    router.push(`/quick-sales?order=${target.id}`);
   };
 
   // Action: Print Receipt
@@ -469,107 +446,13 @@ export function OrderSummaryScreen() {
     setIsReceiptModalOpen(true);
   };
 
-  // Action: Reprint KOT
-  const handleOpenKot = () => {
-    playClickSound(750);
-    if (selectedOrders.length === 0) return;
-    setIsKotModalOpen(true);
-  };
-
   // Action: Settle
   const handleOpenSettle = () => {
     playClickSound(750);
     if (selectedOrders.length === 0) return;
-    if (isConnected) {
-      // Every saved order is paid on its own, on the payment screen
-      if (selectedOrders.length > 1) showToast("Settle one order at a time");
-      else handleRecall(selectedOrders[0]);
-      return;
-    }
-    setIsSettleModalOpen(true);
-  };
-
-  // Action: Void
-  const handleOpenVoid = () => {
-    playClickSound(500);
-    if (selectedOrders.length === 0) return;
-    setIsVoidModalOpen(true);
-  };
-
-  // Mutation: Settle Execution
-  const handleExecuteSettle = (orderIds: string[], paymentMethod: PaymentMethod) => {
-    setData((prev) =>
-      prev.map((ord) => {
-        if (orderIds.includes(ord.id)) {
-          return {
-            ...ord,
-            status: "Settled",
-            paymentMethod,
-            receiptPrintedCount: ord.receiptPrintedCount + 1,
-          };
-        }
-        return ord;
-      })
-    );
-    setRowSelection({});
-    if (inspectOrder && orderIds.includes(inspectOrder.id)) {
-      setInspectOrder((prev) => (prev ? { ...prev, status: "Settled", paymentMethod } : null));
-    }
-    showToast(
-      `Successfully settled ${orderIds.length} order${orderIds.length > 1 ? "s" : ""} via ${paymentMethod}`
-    );
-  };
-
-  // Mutation: Void Execution
-  const handleExecuteVoid = (orderIds: string[], reason: string) => {
-    setData((prev) =>
-      prev.map((ord) => {
-        if (orderIds.includes(ord.id)) {
-          return {
-            ...ord,
-            status: "Voided",
-            voidReason: reason,
-          };
-        }
-        return ord;
-      })
-    );
-    setRowSelection({});
-    if (inspectOrder && orderIds.includes(inspectOrder.id)) {
-      setInspectOrder((prev) => (prev ? { ...prev, status: "Voided", voidReason: reason } : null));
-    }
-    showToast(`Voided ${orderIds.length} order${orderIds.length > 1 ? "s" : ""}`);
-  };
-
-  // Mutation: KOT Reprinted
-  const handleExecuteKotReprint = (orderIds: string[]) => {
-    setData((prev) =>
-      prev.map((ord) => {
-        if (orderIds.includes(ord.id)) {
-          return {
-            ...ord,
-            kotPrintedCount: ord.kotPrintedCount + 1,
-          };
-        }
-        return ord;
-      })
-    );
-    showToast(`KOT dispatched for ${orderIds.length} order${orderIds.length > 1 ? "s" : ""}`);
-  };
-
-  // Mutation: Receipt Printed
-  const handleExecuteReceiptPrinted = (orderId: string) => {
-    setData((prev) =>
-      prev.map((ord) => {
-        if (ord.id === orderId) {
-          return {
-            ...ord,
-            receiptPrintedCount: ord.receiptPrintedCount + 1,
-          };
-        }
-        return ord;
-      })
-    );
+    // Every order is paid on its own, on the payment screen
+    if (selectedOrders.length > 1) showToast("Settle one order at a time");
+    else handleRecall(selectedOrders[0]);
   };
 
   return (
@@ -589,7 +472,7 @@ export function OrderSummaryScreen() {
               Order Summary
             </h1>
             <span className="text-[11px] text-success font-semibold bg-[#22c55e]/10 border border-[#22c55e]/20 px-2 py-0.5 rounded">
-              {isConnected ? <UnsentOrders /> : "HalalBite Live"}
+              <UnsentOrders />
             </span>
             <ConnectionIndicator />
           </div>
@@ -629,7 +512,7 @@ export function OrderSummaryScreen() {
 
       {/* Main Container */}
       <main className="flex-1 pt-14 flex flex-col max-w-[1920px] w-full mx-auto">
-        {isConnected && <UnprintedPapers />}
+        <UnprintedPapers />
         {/* KPI Stat Strip */}
         {showStatsStrip && (
           <div className="px-4 pt-3 pb-1 border-b border-line bg-inset/80 backdrop-blur-sm">
@@ -637,8 +520,8 @@ export function OrderSummaryScreen() {
               <div className="bg-card border border-line-strong rounded-md p-2.5 flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-neutral-400 uppercase tracking-wider block">
-                    {/* Saved orders include ones that are not paid yet */}
-                    {isConnected ? "All Orders" : "Total Revenue"}
+                    {/* Includes orders that are not paid yet */}
+                    All Orders
                   </span>
                   <span className="text-base font-extrabold text-ink">
                     ₦{stats.totalRev.toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -795,7 +678,7 @@ export function OrderSummaryScreen() {
               </button>
             </div>
 
-            {/* Action Buttons: Recall, Print, Void, Settle, Reprint KOT */}
+            {/* Action Buttons: Recall, Print, Settle */}
             <div className="flex items-center gap-2 overflow-x-auto">
               {/* Recall */}
               <button
@@ -819,19 +702,6 @@ export function OrderSummaryScreen() {
                 <span>Print</span>
               </button>
 
-              {/* Void */}
-              {!isConnected && (
-              <button
-                type="button"
-                onClick={handleOpenVoid}
-                className="px-3 py-1 rounded-[4px] bg-danger-soft hover:bg-danger-soft-strong border border-red-900/50 text-red-400 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Void selected orders"
-              >
-                <Trash2 size={13} />
-                <span>Void</span>
-              </button>
-              )}
-
               {/* Settle */}
               <button
                 type="button"
@@ -843,18 +713,6 @@ export function OrderSummaryScreen() {
                 <span>Settle</span>
               </button>
 
-              {/* Reprint KOT */}
-              {!isConnected && (
-              <button
-                type="button"
-                onClick={handleOpenKot}
-                className="px-3 py-1 rounded-[4px] bg-bar hover:bg-control-strong border border-line-bold text-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Reprint Kitchen Order Ticket"
-              >
-                <ChefHat size={13} className="text-amber-500" />
-                <span>Reprint KOT</span>
-              </button>
-              )}
             </div>
           </div>
         )}
@@ -1011,58 +869,17 @@ export function OrderSummaryScreen() {
         onClose={() => setInspectOrder(null)}
         onRecall={(o) => handleRecall(o)}
         onPrint={(o) => handleOpenPrint(o)}
-        onReprintKot={isConnected ? undefined : (o) => {
-          setReceiptTargetOrder(o);
-          setIsKotModalOpen(true);
-        }}
-        onSettle={(o) => {
-          if (isConnected) {
-            handleRecall(o);
-            return;
-          }
-          setRowSelection({ [o.id]: true });
-          setIsSettleModalOpen(true);
-        }}
-        onVoid={isConnected ? undefined : (o) => {
-          setRowSelection({ [o.id]: true });
-          setIsVoidModalOpen(true);
-        }}
+        onSettle={(o) => handleRecall(o)}
       />
 
       {/* Printable Thermal Receipt Modal */}
       <ReceiptModal
         order={receiptTargetOrder}
-        isSaved={isConnected}
         isOpen={isReceiptModalOpen}
         onClose={() => {
           setIsReceiptModalOpen(false);
           setReceiptTargetOrder(null);
         }}
-        onPrinted={handleExecuteReceiptPrinted}
-      />
-
-      {/* Kitchen Order Ticket (KOT) Modal */}
-      <KotModal
-        orders={receiptTargetOrder ? [receiptTargetOrder] : selectedOrders}
-        isOpen={isKotModalOpen}
-        onClose={() => setIsKotModalOpen(false)}
-        onReprinted={handleExecuteKotReprint}
-      />
-
-      {/* Settle Order(s) Modal */}
-      <SettleModal
-        orders={selectedOrders.length > 0 ? selectedOrders : inspectOrder ? [inspectOrder] : []}
-        isOpen={isSettleModalOpen}
-        onClose={() => setIsSettleModalOpen(false)}
-        onSettle={handleExecuteSettle}
-      />
-
-      {/* Void Order(s) Modal */}
-      <VoidModal
-        orders={selectedOrders.length > 0 ? selectedOrders : inspectOrder ? [inspectOrder] : []}
-        isOpen={isVoidModalOpen}
-        onClose={() => setIsVoidModalOpen(false)}
-        onVoid={handleExecuteVoid}
       />
 
       {/* Toast Notification Banner */}

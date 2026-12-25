@@ -10,7 +10,7 @@ const CHECK_INTERVAL_MS = 15_000;
 export function ConnectionMonitor() {
   useEffect(() => {
     const check = async () => {
-      // The demo needs no server.
+      // Before it is connected, a terminal needs no server.
       if (await db.terminal.get("current")) await checkServer();
     };
     const checkNow = () => {

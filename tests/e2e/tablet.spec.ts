@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { openManager, openPos, test } from "./pos";
+import { connectTerminal, openManager, openPos, signInAtHome, test } from "./pos";
 
 // Selling on tablets, held either way.
 test.use({ baseURL: "http://localhost:3210" });
@@ -40,12 +40,19 @@ for (const { name, width, height } of TABLETS) {
   test.describe(name, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
 
-    test("every screen fits", async ({ page }) => {
+    test("every screen fits", async ({ page, server }) => {
+      await page.goto("/");
+      await expect(page.getByRole("link", { name: "Connect terminal" })).toBeInViewport({ ratio: 1 });
+      // A long name must not push anything off the screen.
+      await connectTerminal(page, server, "Front counter beside the main entrance");
+      await page.goto(server.url);
+      await signInAtHome(page);
       for (const path of SCREENS) {
-        await page.goto(path);
+        await page.goto(server.url + path);
         await expect(page.locator(".desktop-only-notice")).toBeHidden();
         await expect(page.locator(".desktop-app")).toBeVisible();
         await expect(page.locator(".desktop-app :is(button, a)").first()).toBeVisible();
+        if (path !== "/activate") await expect(page.getByTestId("terminal-name").first()).toBeInViewport({ ratio: 1 });
         expect(await cutOff(page), path).toEqual([]);
       }
     });

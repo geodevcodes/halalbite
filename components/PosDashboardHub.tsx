@@ -17,7 +17,7 @@ import {
   MonitorCog,
   ShieldCheck,
   Store,
-  CheckCircle2,
+  Clock,
   X
 } from "lucide-react";
 import {
@@ -36,8 +36,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PosDashboardHubProps {
   onLogout: () => void;
-  cashierName?: string;
-  restaurantName?: string;
+  cashierName: string;
+  restaurantName: string;
 }
 
 interface HubItem {
@@ -52,29 +52,29 @@ interface HubSection {
   items: HubItem[];
 }
 
+/** Such as "Friday, 25 December 2026". */
+const formatDay = (date: Date) =>
+  `${date.toLocaleDateString("en-GB", { weekday: "long" })}, ${date.toLocaleDateString(
+    "en-GB",
+    { day: "numeric", month: "long", year: "numeric" },
+  )}`;
+
 export function PosDashboardHub({
   onLogout,
-  cashierName = "Admin",
-  restaurantName = "Halal Bite Demo",
+  cashierName,
+  restaurantName,
 }: PosDashboardHubProps) {
   const router = useRouter();
   const [activeToast, setActiveToast] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState<string>("01:24 PM");
+  const [now, setNow] = useState<Date>(() => new Date());
   const [supportModal, setSupportModal] = useState<{ isOpen: boolean; type: "support" | "whatsapp" }>({
     isOpen: false,
     type: "support",
   });
 
-  // Keep live time updated
+  // Keeps the time current, and the date after midnight.
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true })
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 10000);
+    const interval = setInterval(() => setNow(new Date()), 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -305,7 +305,7 @@ export function PosDashboardHub({
             {restaurantName}
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Saturday, 7 November 2026
+            {formatDay(now)}
           </p>
         </div>
 
@@ -381,21 +381,19 @@ export function PosDashboardHub({
         </div>
 
         <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-400">
-          <span>D2 - S2 - A2248</span>
-          <span>|</span>
-          <span>{currentTime}</span>
+          <span>
+            {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true })}
+          </span>
           <span>|</span>
           <UnsentOrders />
-          <span>|</span>
-          <span>1.4.24</span>
         </div>
       </footer>
 
       {/* Interactive Toast */}
       {activeToast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-raised border border-orange-500/40 text-orange-400 px-4 py-2 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium animate-in fade-in slide-in-from-top-3">
-          <CheckCircle2 size={14} className="text-emerald-400" />
-          <span>Opened: {activeToast}</span>
+          <Clock size={14} />
+          <span>{activeToast} is not available yet</span>
           <button
             onClick={() => setActiveToast(null)}
             className="ml-2 text-zinc-400 hover:text-ink"

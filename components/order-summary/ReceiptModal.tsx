@@ -3,78 +3,26 @@
 import React from "react";
 import { X, Printer, CheckCircle2 } from "lucide-react";
 import { ReceiptPaper } from "@/components/receipts/ReceiptPaper";
-import { toMinor } from "@/lib/orders/totals";
 import { useReceipt } from "@/lib/receipts/hooks";
-import { printOrder, printReceipt } from "@/lib/receipts/print";
-import { formatMoney, type Receipt } from "@/lib/receipts/receipt";
+import { printOrder } from "@/lib/receipts/print";
 import { OrderSummaryRecord } from "./types";
 
 interface ReceiptModalProps {
   order: OrderSummaryRecord | null;
-  /** Stored on this terminal, not part of the demo. */
-  isSaved: boolean;
   isOpen: boolean;
   onClose: () => void;
-  onPrinted?: (orderId: string) => void;
-}
-
-const naira = (amount: number) => formatMoney(toMinor(amount), "NGN");
-
-function toDemoReceipt(order: OrderSummaryRecord): Receipt {
-  const totals: [string, string][] = [["Subtotal", naira(order.subtotal)]];
-  if (order.discount) totals.push(["Discount", `-${naira(order.discount)}`]);
-  totals.push(["VAT", naira(order.tax)]);
-  return {
-    kind: "RECEIPT",
-    title: "Demo receipt",
-    restaurantName: "HalalBite POS",
-    address: "Authentic 100% Halal Dining\nVictoria Island, Lagos",
-    phone: "+234 812 000 7860",
-    footer:
-      "*** THANK YOU FOR DINING WITH US ***\n100% Halal Certified Food • Jazakallah Khair",
-    orderNumber: String(order.orderNumber),
-    orderType: order.orderType,
-    tableName: order.roomTable || null,
-    customerName: order.customer,
-    customerPhone: order.customerPhone ?? "",
-    date: order.time,
-    cashierName: order.waiter,
-    items: order.items.map((item) => ({
-      name: item.name,
-      quantity: item.quantity,
-      unitPrice: naira(item.unitPrice),
-      total: naira(item.totalPrice),
-    })),
-    totals,
-    total: naira(order.netAmount),
-    payment: [
-      ["Payment", order.paymentMethod],
-      ["Status", order.status],
-    ],
-    copy: 1,
-  };
 }
 
 export function ReceiptModal({
   order,
-  isSaved,
   isOpen,
   onClose,
-  onPrinted,
 }: ReceiptModalProps) {
-  const savedReceipt = useReceipt(isSaved && order ? order.id : null);
+  const receipt = useReceipt(order?.id ?? null);
 
   if (!isOpen || !order) return null;
 
-  const receipt = isSaved ? savedReceipt : toDemoReceipt(order);
-
-  const handlePrint = () => {
-    if (onPrinted) {
-      onPrinted(order.id);
-    }
-    if (isSaved) void printOrder(order.id, "RECEIPT");
-    else if (receipt) printReceipt({ receipt });
-  };
+  const handlePrint = () => void printOrder(order.id, "RECEIPT");
 
   return (
     <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">

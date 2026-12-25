@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, expect, test as base, type Page } from "@playwright/test";
-import { connectTerminal, signIn } from "./pos";
+import { connectTerminal, SEED_CASHIER_PIN, signIn } from "./pos";
 import { UnreliableServer } from "./unreliable-server";
 
 const test = base.extend<{ server: UnreliableServer }>({
@@ -14,17 +14,13 @@ const test = base.extend<{ server: UnreliableServer }>({
   },
 });
 
+const NOTICE = "Connect this terminal to your restaurant";
 const SCREENS = [
-  { path: "/", text: "Default PIN for demo store" },
-  { path: "/quick-sales", text: "Connect this terminal to your restaurant" },
-  { path: "/sales-room", text: "T 2" },
-  { path: "/rooms", text: "T 2" },
-  { path: "/order-summary", text: "Order Type" },
+  ...["/", "/quick-sales", "/sales-room", "/rooms", "/order-summary", "/dashboard", "/transactions", "/sales-report"].map(
+    (path) => ({ path, text: NOTICE }),
+  ),
   { path: "/kitchen", text: "to see its kitchen orders" },
   { path: "/kitchen-display", text: "to see its kitchen orders" },
-  { path: "/dashboard", text: "to see its sales" },
-  { path: "/transactions", text: "to see its transactions" },
-  { path: "/sales-report", text: "to see its sales" },
   { path: "/activate", text: "Choose your password and PIN" },
   { path: "/manager", text: "Connect this terminal to a restaurant first" },
 ];
@@ -38,13 +34,20 @@ async function installShell(page: Page, server: UnreliableServer) {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 }
 
+/** The same on a connected terminal, with a cashier signed in on the hub. */
+async function openHub(page: Page, server: UnreliableServer) {
+  await connectTerminal(page, server);
+  await page.goto(server.url);
+  await logIn(page);
+}
+
 async function logIn(page: Page) {
   // Keys pressed before React attaches its listeners are lost, so retry.
   await expect(async () => {
     await page.keyboard.press("Escape");
-    await page.keyboard.type("123");
+    await page.keyboard.type(SEED_CASHIER_PIN);
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Quick Access")).toBeVisible({ timeout: 1000 });
+    await expect(page.getByText("Quick Access")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 10_000 });
 }
 
@@ -87,6 +90,19 @@ test("every screen opens and refreshes with the server gone", async ({ page, ser
   expect(errors).toEqual([]);
 });
 
+test("every screen of a connected terminal opens with the server gone", async ({ page, server }) => {
+  await openHub(page, server);
+  await server.goDown();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const { path } of SCREENS.filter(({ path }) => path !== "/activate")) {
+    await page.goto(server.url + path);
+    await expect(page.getByTestId("terminal-name").first(), path).toHaveText("Counter");
+    await expect(page.getByText(NOTICE)).toBeHidden();
+  }
+  expect(errors).toEqual([]);
+});
+
 test("styles and fonts are available offline", async ({ page, server }) => {
   await installShell(page, server);
   await server.goDown();
@@ -105,17 +121,18 @@ test("styles and fonts are available offline", async ({ page, server }) => {
 });
 
 test("moving between screens offline does not reload the app", async ({ page, server }) => {
-  await installShell(page, server);
+  await connectTerminal(page, server);
   await server.goDown();
-  await page.reload();
+  await page.goto(server.url);
   await logIn(page);
   await page.evaluate(() => Object.assign(window, { stillSamePage: true }));
 
   await page.getByText("Rooms", { exact: true }).click();
   await page.waitForURL("**/sales-room");
-  await page.getByText("T 2", { exact: true }).click();
-  await page.waitForURL("**/quick-sales?mode=dine-in&table=T%202");
-  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
+  await page.getByRole("button", { name: "Take Away" }).click();
+  await page.getByRole("button", { name: "New Order" }).click();
+  await page.waitForURL("**/quick-sales?mode=takeaway");
+  await expect(page.getByText("Ticket is empty")).toBeVisible();
 
   expect(await page.evaluate(() => "stillSamePage" in window)).toBe(true);
 });
@@ -138,7 +155,9 @@ test("the POS opens after the browser is closed and reopened offline", async ({ 
     });
   try {
     const first = await open();
-    await installShell(await first.newPage(), server);
+    const before = await first.newPage();
+    await installShell(before, server);
+    await connectTerminal(before, server);
     await first.close();
     await server.goDown();
 
@@ -161,7 +180,7 @@ test("an unknown page offline shows the fallback", async ({ page, server }) => {
   await page.goto(`${server.url}/not-a-screen`);
   await expect(page.getByText("This page needs an internet connection")).toBeVisible();
   await page.getByRole("link", { name: "Open the POS" }).click();
-  await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
+  await expect(page.getByText(NOTICE)).toBeVisible();
 });
 
 test("API responses are never cached", async ({ page, server }) => {
@@ -187,8 +206,7 @@ test("API responses are never cached", async ({ page, server }) => {
 });
 
 test("an update waits for the cashier and keeps local data", async ({ page, server }) => {
-  await installShell(page, server);
-  await logIn(page);
+  await openHub(page, server);
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
@@ -212,12 +230,12 @@ test("an update waits for the cashier and keeps local data", async ({ page, serv
   // The prompt stays out of the way while an order is being entered.
   await page.getByText("Quick Sales", { exact: true }).click();
   await page.waitForURL("**/quick-sales");
-  await expect(page.getByText("Connect this terminal to your restaurant")).toBeVisible();
+  await expect(page.getByText("Ticket is empty")).toBeVisible();
   await expect(updateButton(page)).toBeHidden();
-  await page.getByText("Back to Dashboard").click();
+  await page.getByTitle("Return to Dashboard Hub").click();
 
   await Promise.all([page.waitForEvent("load"), updateButton(page).click()]);
-  await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
+  await expect(page.getByText("Quick Access")).toBeVisible();
   expect(await page.content()).toContain("second-build");
 
   const saved = await page.evaluate(
@@ -234,7 +252,7 @@ test("an update waits for the cashier and keeps local data", async ({ page, serv
 
   await server.goDown();
   await page.reload();
-  await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
+  await expect(page.getByText("Quick Access")).toBeVisible();
 });
 
 test("only the current and previous builds are kept", async ({ page, server }) => {
@@ -243,7 +261,7 @@ test("only the current and previous builds are kept", async ({ page, server }) =
     await server.deploy(build);
     await checkForUpdate(page);
     await Promise.all([page.waitForEvent("load"), updateButton(page).click()]);
-    await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
+    await expect(page.getByText(NOTICE)).toBeVisible();
   }
   await expect
     .poll(async () => (await shellCaches(page)).sort())
@@ -294,5 +312,5 @@ test("a Wi-Fi login page is not stored as the POS", async ({ page, server }) => 
   await expect.poll(() => shellCaches(page)).toEqual(before);
   await expect(updateButton(page)).toBeHidden();
   await page.reload();
-  await expect(page.getByText("Default PIN for demo store").first()).toBeVisible();
+  await expect(page.getByText(NOTICE)).toBeVisible();
 });
