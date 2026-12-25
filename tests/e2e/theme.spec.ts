@@ -10,6 +10,8 @@ const SCREENS = [
   "/dashboard",
   "/transactions",
   "/sales-report",
+  "/x-report",
+  "/z-report",
   "/terminal",
   "/manager",
   "/activate",
@@ -151,6 +153,18 @@ test("pop-ups are readable in light mode", async ({ page, server, manager }) => 
   await page.goto(`${server.url}/sales-report`);
   await expect(page.getByRole("region", { name: "Items sold" })).toBeVisible();
   await check("sales report");
+  await page.goto(`${server.url}/x-report`);
+  await expect(page.getByText("Not entered yet")).toBeVisible();
+  await check("x report");
+  await page.getByRole("button", { name: "Count and close my drawer" }).click();
+  await check("drawer count");
+  await page.getByLabel("Cash in the drawer at the start").fill("100");
+  await page.getByLabel("Cash in the drawer now").fill("1");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await check("drawer count, repeated");
+  await page.getByRole("button", { name: "Yes, close the drawer" }).click();
+  await expect(page.getByRole("status", { name: "Drawer counted" })).toContainText("Short");
+  await check("counted drawer");
 });
 
 test("a connected terminal is readable in light mode, also offline", async ({ page, server }) => {

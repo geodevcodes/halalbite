@@ -19,6 +19,8 @@ const SCREENS = [
   "/dashboard",
   "/transactions",
   "/sales-report",
+  "/x-report",
+  "/z-report",
   "/terminal",
   "/manager",
   "/activate",
@@ -90,6 +92,10 @@ for (const { name, width, height } of TABLETS) {
       await expect(page.getByRole("region", { name: "Items sold" })).toBeVisible();
       await page.getByRole("button", { name: "Dates", exact: true }).tap();
       expect(await cutOff(page), "sales report").toEqual([]);
+      await page.goto(`${server.url}/x-report`);
+      await page.getByRole("button", { name: "Count and close my drawer" }).tap();
+      await expect(page.getByLabel("Cash in the drawer now")).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "x report").toEqual([]);
     });
 
     test("the menu can be managed by touch", async ({ page, server }) => {

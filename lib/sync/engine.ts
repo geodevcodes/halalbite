@@ -201,7 +201,7 @@ async function updateRecord(
       ...changes,
       ...(order.version === version ? { syncStatus } : {}),
     });
-  } else {
+  } else if (operation.type === "PAYMENT_SAVED") {
     const { localId, status } = operation.payload.payment;
     const payment = await db.payments.get(localId);
     if (!payment) return;

@@ -31,6 +31,7 @@ import {
 import { MdTableRestaurant } from "react-icons/md";
 import { SupportModal } from "./SupportModal";
 import { ConnectionIndicator } from "./sync/ConnectionIndicator";
+import { DrawerNotice } from "./drawers/DrawerNotice";
 import { UnsentOrders } from "./session/UnsentOrders";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -172,11 +173,13 @@ export function PosDashboardHub({
           id: "x-report",
           label: "X Report",
           icon: <FaCashRegister size={26} />,
+          action: () => router.push("/x-report"),
         },
         {
           id: "z-report",
           label: "Z Report",
           icon: <BarChart3 size={26} />,
+          action: () => router.push("/z-report"),
         },
       ],
     },
@@ -326,6 +329,7 @@ export function PosDashboardHub({
 
       {/* Main Grid Content */}
       <main className="flex-1 px-6 pt-[82px] pb-20 overflow-y-auto space-y-6">
+        <DrawerNotice />
         {sections.map((section) => (
           <div key={section.title} className="space-y-2.5">
             <h2 className="text-sm font-normal text-zinc-400">

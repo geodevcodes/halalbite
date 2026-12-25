@@ -4,6 +4,7 @@ import type {
   TransactionFilter,
   TransactionPage,
 } from "@/lib/transactions/transactions";
+import type { DayReport } from "@/lib/reports/day-report";
 import type { ReportRange, SalesReport } from "@/lib/reports/sales-report";
 import type {
   LocalSettings,
@@ -14,7 +15,7 @@ import type {
 
 export interface FlaggedSale {
   id: string;
-  type: "ORDER_SAVED" | "PAYMENT_SAVED";
+  type: "ORDER_SAVED" | "PAYMENT_SAVED" | "DRAWER_SAVED";
   deviceId: string;
   orderNumber: string | null;
   issues: { code: string; message: string }[];
@@ -83,6 +84,24 @@ export interface ManagerInvite {
   name: string;
   email: string;
   expiresAt: string;
+}
+
+/** The restaurant's day so far. */
+export interface CurrentDay {
+  /** Every drawer, open or counted. */
+  x: DayReport;
+  /** What a Z Report made now would hold: only counted drawers. */
+  z: DayReport;
+  nextNumber: number;
+  lastMadeAt: number | null;
+}
+
+export interface ZReport {
+  id: string;
+  number: number;
+  createdAt: number;
+  createdByName: string;
+  report: DayReport;
 }
 
 export type StaffMember = Pick<LocalStaffMember, "id" | "name" | "role">;
@@ -199,6 +218,19 @@ export function createManagerApi(
     },
     salesReport: ({ from, to, days }: ReportRange) =>
       get<SalesReport>(`/reports/sales?from=${from}&to=${to}&days=${days}`),
+    currentDay: () => get<CurrentDay>("/reports/day"),
+    /** Newest first. Pass the last number seen to continue. */
+    zReports: (before?: number) =>
+      get<{ reports: ZReport[]; hasMore: boolean }>(
+        `/z-reports${before ? `?before=${before}` : ""}`,
+      ),
+    /** Repeating the same requestId never makes a second report. */
+    makeZReport: (requestId: string, drawerIds: string[]) =>
+      send<ZReport>("POST", "/z-reports", { requestId, drawerIds }),
+    countDrawer: (
+      id: string,
+      count: { openingMinor: number; countedMinor: number; note: string },
+    ) => send("POST", `/drawers/${id}/count`, count),
     /** Newest first. Pass the cursor of the previous page to continue. */
     transactions: (
       { from, to }: Pick<ReportRange, "from" | "to">,

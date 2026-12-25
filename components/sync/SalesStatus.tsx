@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Clock, RotateCw } from "lucide-react";
 import type { SalesSyncResult } from "@/lib/db/pos-db";
+import { operationLabel } from "@/lib/orders/labels";
 import { useSalesSync } from "@/lib/sync/hooks";
 import { retrySales } from "@/lib/sync/run";
 
@@ -33,8 +34,7 @@ function OperationList({
       {operations.map((operation) => (
         <li key={operation.operationId} className="text-zinc-300">
           <span className="font-semibold">
-            {operation.type === "ORDER_SAVED" ? "Order" : "Payment for"} #
-            {operation.orderNumber}
+            {operationLabel(operation.type, operation.orderNumber)}
           </span>
           <span className={`block ${reasonClass}`}>{operation.error}</span>
         </li>

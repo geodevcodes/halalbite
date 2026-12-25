@@ -16,7 +16,7 @@ const test = base.extend<{ server: UnreliableServer }>({
 
 const NOTICE = "Connect this terminal to your restaurant";
 const SCREENS = [
-  ...["/", "/quick-sales", "/sales-room", "/rooms", "/order-summary", "/dashboard", "/transactions", "/sales-report"].map(
+  ...["/", "/quick-sales", "/sales-room", "/rooms", "/order-summary", "/dashboard", "/transactions", "/sales-report", "/x-report", "/z-report"].map(
     (path) => ({ path, text: NOTICE }),
   ),
   { path: "/kitchen", text: "to see its kitchen orders" },

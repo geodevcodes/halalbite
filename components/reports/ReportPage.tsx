@@ -17,8 +17,8 @@ import { PeriodPicker, Pills } from "./PeriodPicker";
 type Scope = "terminal" | "restaurant";
 
 /** This terminal's own records, or everyone's with a manager's sign-in. */
-export function useReportScope() {
-  const [scope, setScope] = useState<Scope>("terminal");
+export function useReportScope(initial: Scope = "terminal") {
+  const [scope, setScope] = useState<Scope>(initial);
   const [error, setError] = useState<string | null>(null);
   const { api, message, signIn, signOut, expire } = useManagerSession();
 
@@ -51,7 +51,14 @@ export function useReportScope() {
 const iconButton =
   "h-8 min-w-8 rounded-[4px] bg-control hover:bg-control-strong text-zinc-300 hover:text-ink flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default";
 
-/** The frame that Transactions and Sales Report share. */
+const TEXTS = {
+  terminal: "This terminal",
+  restaurant: "All terminals",
+  terminalHint: "Made on this terminal, sent or not.",
+  restaurantHint: "What the server has received from every terminal",
+};
+
+/** The frame that Transactions and the reports share. */
 export function ReportPage({
   title,
   purpose,
@@ -62,13 +69,15 @@ export function ReportPage({
   loadedAt,
   onRefresh,
   onPrint,
+  texts = TEXTS,
   children,
 }: {
   title: string;
   /** Finishes "Connect this terminal to your restaurant to see its ...". */
   purpose: string;
-  period: Period;
-  onPeriodChange: (period: Period) => void;
+  /** Left out by reports that cover the time since the last one. */
+  period?: Period;
+  onPeriodChange?: (period: Period) => void;
   scope: ReturnType<typeof useReportScope>;
   isConnected: boolean;
   /** When the server answered. */
@@ -76,6 +85,8 @@ export function ReportPage({
   onRefresh: () => Promise<void>;
   /** Left out where there is nothing to print. */
   onPrint?: { label: string; action: (() => void) | null };
+  /** Leave out `terminal` when there is nothing to choose. */
+  texts?: Omit<typeof TEXTS, "terminal"> & { terminal?: string };
   children: ReactNode;
 }) {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -154,29 +165,33 @@ export function ReportPage({
         {isConnected && (
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-              <Pills
-                label="Terminals"
-                value={scope.scope}
-                options={[
-                  ["terminal", "This terminal"],
-                  ["restaurant", "All terminals"],
-                ]}
-                onChange={scope.setScope}
-              />
-              <PeriodPicker
-                value={period}
-                onChange={(next) => {
-                  scope.clearError();
-                  onPeriodChange(next);
-                }}
-              />
+              {texts.terminal && (
+                <Pills
+                  label="Terminals"
+                  value={scope.scope}
+                  options={[
+                    ["terminal", texts.terminal],
+                    ["restaurant", texts.restaurant],
+                  ]}
+                  onChange={scope.setScope}
+                />
+              )}
+              {period !== undefined && onPeriodChange && (
+                <PeriodPicker
+                  value={period}
+                  onChange={(next) => {
+                    scope.clearError();
+                    onPeriodChange(next);
+                  }}
+                />
+              )}
             </div>
             <p className="text-xs text-zinc-400">
               {!isRestaurant
-                ? "Made on this terminal, sent or not."
+                ? texts.terminalHint
                 : loadedAt
-                  ? `What the server has received from every terminal, at ${new Date(loadedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
-                  : "What the server has received from every terminal."}
+                  ? `${texts.restaurantHint}, at ${new Date(loadedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
+                  : `${texts.restaurantHint}.`}
               {isRestaurant && scope.api && (
                 <button
                   type="button"

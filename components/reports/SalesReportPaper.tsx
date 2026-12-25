@@ -2,6 +2,7 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/orders/labels";
 import { formatMoney } from "@/lib/receipts/receipt";
 import { describeRange } from "@/lib/reports/period";
 import type { ReportRange, SalesReport } from "@/lib/reports/sales-report";
+import { splitTax } from "./parts";
 
 /** The sales report for the receipt printer: black on white, 80 mm wide. */
 export function SalesReportPaper({
@@ -21,17 +22,16 @@ export function SalesReportPaper({
   printedAt: number;
 }) {
   const money = (minor: number) => formatMoney(minor, currency);
-  const { salesMinor, subtotalMinor, discountMinor, taxMinor } = report;
-  const taxAdded = salesMinor - subtotalMinor + discountMinor;
-  const taxIncluded = taxMinor - taxAdded;
+  const { salesMinor, subtotalMinor, discountMinor } = report;
+  const tax = splitTax(report);
 
   const totals: [string, string][] = [
     ["Paid orders", String(report.orderCount)],
     ["Menu prices", money(subtotalMinor)],
   ];
   if (discountMinor > 0) totals.push(["Discounts", `-${money(discountMinor)}`]);
-  if (taxAdded > 0) totals.push(["Tax added", money(taxAdded)]);
-  if (taxIncluded > 0) totals.push(["Tax included", money(taxIncluded)]);
+  if (tax.added > 0) totals.push(["Tax added", money(tax.added)]);
+  if (tax.included > 0) totals.push(["Tax included", money(tax.included)]);
 
   const sections: [string, [string, string][]][] = [
     [
@@ -103,7 +103,8 @@ export function SalesReportPaper({
   );
 }
 
-function Section({
+/** A part of a printed report. */
+export function Section({
   title,
   lines,
   children,

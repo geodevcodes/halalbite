@@ -151,6 +151,18 @@ Both show this terminal's own records after the cashier PIN, also offline. **All
 - **Transactions** lists payments by when they were made. Only confirmed ones are **Paid**; the rest are **Not confirmed** or **Failed**. A receipt can be printed again on the terminal that made the order. `lib/transactions/transactions.ts` filters and searches the same way as `payments.service.ts` in the server.
 - **Sales Report** uses the same figures as the Dashboard, so an order counts on the day it was made. **Print** puts it on the receipt printer.
 
+### Cash drawers, X Report and Z Report
+
+Every cashier answers for their own cash drawer on the terminal they use.
+
+- **Start:** the cashier enters the cash in the drawer, under **X Report**. Forgetting it never stops a sale: the first payment opens the drawer, and the start is asked for at the latest when it is counted.
+- **X Report** shows the cashier's own sales and cash so far. Looking at it changes nothing. **Whole restaurant** needs a connection and a manager's sign-in.
+- **Count and close my drawer** compares the counted cash with the start and the cash sales. It works offline. A count can never be changed. Someone who signs in with a manager's PIN can also count the other drawers on that terminal.
+- **Z Report** closes the day and needs a connection and a manager's sign-in. It adds up the counted drawers of all terminals, gets the next number and is kept for good. Drawers that are still open wait for the next one. **Count it here** is for a drawer whose terminal is broken or lost.
+- A sale is in exactly one Z Report. One that arrives late goes into the next, and is named there.
+
+`lib/drawers/store.ts` saves a drawer and its message to the server together. Payments carry the drawer's ID. `lib/reports/day-report.ts` must stay equal to `src/drawers/day-report.ts` in the server.
+
 ## Tests
 
 The tests use the real backend with an empty local database, from `../halalbite-server` (or `HALALBITE_SERVER_DIR`). Run `npm run build` in both projects, then `npm run test:e2e` here. They run in your installed Chrome and take the server away for real instead of simulating it.

@@ -160,8 +160,37 @@ export interface LocalPayment {
   reference?: string | null;
   cashierId: string;
   cashierName: string;
+  /** The cash drawer it belongs to. Missing on payments from before those. */
+  drawerId?: string | null;
   syncStatus: SyncStatus;
   createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * The cash one cashier answers for on this terminal, from their first sale (or
+ * the start they entered) until it is counted. A counted drawer never changes.
+ */
+export interface LocalDrawer {
+  localId: string;
+  restaurantId: string;
+  deviceId: string;
+  cashierId: string;
+  cashierName: string;
+  status: "OPEN" | "CLOSED";
+  openedAt: number;
+  /** The cash in it at the start. Null until someone enters it. */
+  openingMinor: number | null;
+  closed: {
+    at: number;
+    countedMinor: number;
+    /** The start and the cash sales. */
+    expectedMinor: number;
+    countedById: string;
+    countedByName: string;
+    note: string;
+  } | null;
+  version: number;
   updatedAt: number;
 }
 
@@ -174,6 +203,7 @@ export type LocalOperation = {
   sequence: number;
   /** Lets the server recognise an operation it has already carried out. */
   operationId: string;
+  /** What it is about: an order, or a cash drawer. */
   orderId: string;
   deviceId: string;
   status: SyncStatus;
@@ -189,6 +219,7 @@ export type LocalOperation = {
       payload: { order: LocalOrder; items: LocalOrderItem[] };
     }
   | { type: "PAYMENT_SAVED"; payload: { payment: LocalPayment } }
+  | { type: "DRAWER_SAVED"; payload: { drawer: LocalDrawer } }
 );
 
 /**
@@ -327,6 +358,7 @@ export class PosDatabase extends Dexie {
   orders!: EntityTable<LocalOrder, "localId">;
   orderItems!: EntityTable<LocalOrderItem, "localId">;
   payments!: EntityTable<LocalPayment, "localId">;
+  drawers!: EntityTable<LocalDrawer, "localId">;
   syncQueue!: EntityTable<LocalOperation, "sequence">;
   syncLog!: EntityTable<LocalSyncLogEntry, "id">;
   inventoryMovements!: EntityTable<LocalInventoryMovement, "localId">;
@@ -398,6 +430,10 @@ export class PosDatabase extends Dexie {
     this.version(5).stores({ printJobs: "++id, orderId" });
     this.version(6).stores({ kitchenOrders: "orderId", kitchenTickets: "orderId" });
     this.version(7).stores({ payments: "localId, orderId, syncStatus, createdAt" });
+    this.version(8).stores({
+      payments: "localId, orderId, syncStatus, createdAt, drawerId",
+      drawers: "localId, status",
+    });
   }
 }
 

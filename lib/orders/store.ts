@@ -9,6 +9,7 @@ import type {
   PaymentMethod,
   PosDatabase,
 } from "@/lib/db/pos-db";
+import { takeDrawer } from "@/lib/drawers/current";
 import { movementsFor } from "@/lib/inventory/movements";
 import { readStock } from "@/lib/inventory/stock";
 import { readCashier } from "@/lib/session/session";
@@ -65,6 +66,7 @@ const saleTables = (db: PosDatabase) => [
   db.orders,
   db.orderItems,
   db.payments,
+  db.drawers,
   db.syncQueue,
   db.inventoryLevels,
   db.inventoryMovements,
@@ -100,7 +102,7 @@ export function saveTicket(
 
     const order = await writeOrder(db, ticket, existing, terminal, cashier, now);
     const payment = tender
-      ? await writePayment(db, order, tender, cashier, now)
+      ? await writePayment(db, order, tender, terminal, cashier, now)
       : null;
     return {
       order: (await db.orders.get(order.localId)) ?? order,
@@ -173,7 +175,7 @@ function endWaiting(
   now: number,
 ): Promise<void> {
   return db.transaction("rw", saleTables(db), async () => {
-    const { cashier } = await requireCashier(db, now);
+    const { terminal, cashier } = await requireCashier(db, now);
     const payment = await db.payments.get(paymentId);
     if (payment?.status !== "PENDING") {
       throw new OrderError("This payment is no longer waiting.");
@@ -185,6 +187,7 @@ function endWaiting(
       ...(status === "CONFIRMED" && {
         cashierId: cashier.id,
         cashierName: cashier.name,
+        drawerId: (await takeDrawer(db, terminal, cashier, now)).localId,
       }),
       syncStatus: "PENDING",
       updatedAt: now,
@@ -201,7 +204,7 @@ function endWaiting(
   });
 }
 
-async function requireCashier(db: PosDatabase, now: number) {
+export async function requireCashier(db: PosDatabase, now: number) {
   const terminal = await db.terminal.get("current");
   if (!terminal) throw new OrderError("This terminal is not connected.");
   if (terminal.isRevoked) {
@@ -397,6 +400,7 @@ async function writePayment(
   db: PosDatabase,
   order: LocalOrder,
   { method, tenderedMinor, isReceived }: Tender,
+  terminal: LocalTerminal,
   cashier: LocalStaffMember,
   now: number,
 ): Promise<LocalPayment> {
@@ -422,6 +426,7 @@ async function writePayment(
     changeMinor: isCash ? tenderedMinor - order.totalMinor : 0,
     cashierId: cashier.id,
     cashierName: cashier.name,
+    drawerId: (await takeDrawer(db, terminal, cashier, now)).localId,
     syncStatus: "PENDING",
     createdAt: now,
     updatedAt: now,
@@ -438,16 +443,17 @@ async function writePayment(
   return payment;
 }
 
-type OperationContent = Pick<
-  Extract<LocalOperation, { type: "ORDER_SAVED" }>,
-  "type" | "payload"
-> | Pick<
-  Extract<LocalOperation, { type: "PAYMENT_SAVED" }>,
+type ContentOf<Type extends LocalOperation["type"]> = Pick<
+  Extract<LocalOperation, { type: Type }>,
   "type" | "payload"
 >;
+type OperationContent =
+  | ContentOf<"ORDER_SAVED">
+  | ContentOf<"PAYMENT_SAVED">
+  | ContentOf<"DRAWER_SAVED">;
 
 /** Returns the new operation's ID. */
-const enqueue = async (
+export const enqueue = async (
   db: PosDatabase,
   { orderId, deviceId }: { orderId: string; deviceId: string },
   now: number,

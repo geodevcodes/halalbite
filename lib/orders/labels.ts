@@ -7,6 +7,12 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   TRANSFER: "Transfer",
 };
 
+/** What a message to the server, or its answer, is about. */
+export function operationLabel(type: string, orderNumber: string | null) {
+  if (type === "DRAWER_SAVED") return "Cash drawer";
+  return `${type === "ORDER_SAVED" ? "Order" : "Payment for"} #${orderNumber ?? "?"}`;
+}
+
 /** What the ticket and lists call the customer. */
 export function customerLabel({
   type,

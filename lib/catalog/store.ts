@@ -17,6 +17,7 @@ const salesTables = (db: PosDatabase) => [
   db.orders,
   db.orderItems,
   db.payments,
+  db.drawers,
   db.syncQueue,
   db.syncLog,
   db.inventoryMovements,

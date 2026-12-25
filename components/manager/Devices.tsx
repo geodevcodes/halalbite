@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from "react";
 import { useTerminal } from "@/lib/catalog/hooks";
 import type { FlaggedSale } from "@/lib/manager/api";
+import { operationLabel } from "@/lib/orders/labels";
 import {
   Address,
   buttonClass,
@@ -235,8 +236,7 @@ function DeviceHistory({
             <span className="text-zinc-400">
               {new Date(entry.createdAt).toLocaleString()}
             </span>{" "}
-            {entry.type === "ORDER_SAVED" ? "Order" : "Payment for"} #
-            {entry.orderNumber ?? "?"}:{" "}
+            {operationLabel(entry.type, entry.orderNumber)}:{" "}
             <span className={color}>{label}</span>
             {reason && <span className="text-zinc-400"> ({reason})</span>}
           </li>

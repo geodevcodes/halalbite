@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { FlaggedSale } from "@/lib/manager/api";
+import { operationLabel } from "@/lib/orders/labels";
 import {
   buttonClass,
   Card,
@@ -53,8 +54,7 @@ function Sale({
     <Card>
       <div className="flex justify-between gap-4">
         <span className="font-bold">
-          {sale.type === "ORDER_SAVED" ? "Order" : "Payment for"} #
-          {sale.orderNumber ?? "?"}
+          {operationLabel(sale.type, sale.orderNumber)}
         </span>
         <span className="text-zinc-400">
           {new Date(sale.createdAt).toLocaleString()}
@@ -71,7 +71,7 @@ function Sale({
           onChange={(event) => setNote(event.target.value)}
           maxLength={300}
           placeholder="Note (optional)"
-          aria-label={`Note for order ${sale.orderNumber}`}
+          aria-label={`Note for ${sale.orderNumber ? `order ${sale.orderNumber}` : "the cash drawer"}`}
           className={`${fieldClass} flex-1`}
         />
         <button
