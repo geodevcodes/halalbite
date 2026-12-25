@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { useTerminal } from "@/lib/catalog/hooks";
+import { Cashiers } from "./Cashiers";
 import { Categories } from "./Categories";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
@@ -25,6 +26,7 @@ const TABS = [
   { id: "menu-items", name: "Menu items", Content: MenuItems },
   { id: "categories", name: "Categories", Content: Categories },
   { id: "stock", name: "Stock", Content: Stock },
+  { id: "cashiers", name: "Cashiers", Content: Cashiers },
   { id: "terminals", name: "Terminals", Content: Devices },
   { id: "settings", name: "Settings", Content: Settings },
 ];

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { chromium, expect, type Page } from "@playwright/test";
-import { card, connectTerminal, openPos, readStored, signIn, test, unique, type Stored } from "./pos";
+import { card, openPos, readStored, signIn, test, unique, type Stored } from "./pos";
 
 /** Every order must have its items and operations, and nothing may be loose. */
 function expectWholeOrders({ orders, orderItems, payments, syncQueue }: Stored) {
@@ -179,25 +179,6 @@ test("locking keeps the open ticket, and only a real PIN opens it", async ({ pag
   await signIn(page);
   await expect(page.getByText("Ticket is empty")).toBeHidden();
   await expect(page.getByRole("button", { name: "Quick Pay" })).toBeEnabled();
-});
-
-test("a manager adds a cashier, who can then sell offline", async ({ page, server }) => {
-  const { SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD } = await import("./pos");
-  await connectTerminal(page, server);
-  const name = unique("Bola");
-  const pin = String(Math.floor(10_000_000 + Math.random() * 89_999_999));
-  await page.getByRole("button", { name: "Add cashier" }).click();
-  await page.getByLabel("Cashier name").fill(name);
-  await page.getByLabel("New PIN (4 to 8 digits)").fill(pin);
-  await page.getByLabel("Manager email").fill(SEED_OWNER_EMAIL);
-  await page.getByLabel("Manager password").fill(SEED_OWNER_PASSWORD);
-  await page.getByRole("button", { name: "Save cashier" }).click();
-  await expect(page.getByText("The cashier can sign in now.")).toBeVisible();
-  await server.goDown();
-  await page.goto(`${server.url}/quick-sales`);
-  await signIn(page, pin);
-  await sellOne(page);
-  expect((await readStored(page)).orders).toMatchObject([{ cashierName: name }]);
 });
 
 test("tax and discount are calculated and kept with the order", async ({ page, server, manager }) => {

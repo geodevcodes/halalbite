@@ -153,12 +153,17 @@ export class UnsentOrdersError extends Error {
   }
 }
 
+/** The restaurant that sales on this terminal still have to be sent to. */
+export async function findUnsentRestaurant(db: PosDatabase) {
+  const terminal = await db.terminal.get("current");
+  const unsent = await db.syncQueue.where("status").anyOf(UNSENT_STATUSES).count();
+  return unsent > 0 ? terminal?.restaurantId : undefined;
+}
+
 /** Throws if connecting to this restaurant would strand unsent sales. */
 export async function assertCanJoin(db: PosDatabase, restaurantId: string) {
-  const terminal = await db.terminal.get("current");
-  if (!terminal || terminal.restaurantId === restaurantId) return;
-  const unsent = await db.syncQueue.where("status").anyOf(UNSENT_STATUSES).count();
-  if (unsent > 0) throw new UnsentOrdersError();
+  const unsentFor = await findUnsentRestaurant(db);
+  if (unsentFor && unsentFor !== restaurantId) throw new UnsentOrdersError();
 }
 
 /**

@@ -92,6 +92,20 @@ for (const { name, width, height } of TABLETS) {
       await expect(save).toBeInViewport({ ratio: 1 });
       expect(await cutOff(page), "form").toEqual([]);
     });
+
+    test("cashiers and terminals can be managed by touch", async ({ page, server }) => {
+      await openPos(page, server);
+      await openManager(page, server, "cashiers");
+      await page.getByRole("button", { name: "Edit Cashier", exact: true }).tap();
+      await expect(page.getByRole("button", { name: "Save cashier" })).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "cashiers").toEqual([]);
+      await page.getByRole("button", { name: "Terminals", exact: true }).tap();
+      await page.getByLabel("New terminal").fill("Tablet bar");
+      await page.getByRole("button", { name: "Add terminal" }).tap();
+      await expect(page.getByTestId("connection-code")).toBeInViewport({ ratio: 1 });
+      await page.getByRole("button", { name: /^Delete / }).last().tap();
+      expect(await cutOff(page), "terminals").toEqual([]);
+    });
   });
 }
 

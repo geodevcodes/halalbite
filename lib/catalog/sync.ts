@@ -1,14 +1,20 @@
 import { db } from "@/lib/db/pos-db";
 import {
   ApiError,
-  createStaffMember,
+  connectDevice,
   fetchCatalogChanges,
   isUnreachable,
   registerDevice,
   signInManager,
 } from "./api";
 import { syncProductImages } from "./images";
-import { applyCatalogChanges, assertCanJoin, saveRegistration } from "./store";
+import {
+  applyCatalogChanges,
+  assertCanJoin,
+  findUnsentRestaurant,
+  saveRegistration,
+  UnsentOrdersError,
+} from "./store";
 
 const LOCK_NAME = "halalbite-catalog";
 const MAX_ROUNDS = 20;
@@ -76,25 +82,30 @@ export async function registerTerminal(input: {
   return syncCatalog();
 }
 
-/** A manager signs in once to add someone who can use the terminals. */
-export async function addStaffMember(input: {
-  email: string;
-  password: string;
-  name: string;
-  pin: string;
-}): Promise<CatalogSyncResult> {
-  const { accessToken, restaurant } = await signInManager(
-    input.email,
-    input.password,
-  );
-  const terminal = await db.terminal.get("current");
-  if (terminal?.restaurantId !== restaurant.id) throw new WrongRestaurantError();
-  await createStaffMember(accessToken, {
-    name: input.name,
-    pin: input.pin,
-    role: "CASHIER",
+/** Connects this browser with a code that a manager was shown. */
+export async function connectTerminal(code: string): Promise<CatalogSyncResult> {
+  await withCatalogLock(async () => {
+    try {
+      const unsentFor = await findUnsentRestaurant(db);
+      await saveRegistration(db, await connectDevice(code, unsentFor));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        throw new WrongCodeError();
+      }
+      if (error instanceof ApiError && error.status === 409) {
+        throw new UnsentOrdersError();
+      }
+      throw error;
+    }
   });
   return syncCatalog();
+}
+
+export class WrongCodeError extends Error {
+  constructor() {
+    super("The connection code is wrong, used or too old");
+    this.name = "WrongCodeError";
+  }
 }
 
 export class WrongRestaurantError extends Error {

@@ -41,7 +41,7 @@ The POS can be installed and opens without internet after one successful visit o
 
 ## Menu and tables on the terminal
 
-The menu comes only from the restaurant's database; the POS has no menu of its own. Until a browser is connected to a restaurant, Quick Sales asks to connect it. A manager connects it once under **Terminal** on the home screen. After that, Quick Sales and Rooms read the menu and tables from the browser's own database (IndexedDB, through Dexie) and never wait for the network.
+The menu comes only from the restaurant's database; the POS has no menu of its own. Until a browser is connected to a restaurant, Quick Sales asks to connect it. A manager connects it once under **Terminal** on the home screen, by signing in or with a code from the Manager page. After that, Quick Sales and Rooms read the menu and tables from the browser's own database (IndexedDB, through Dexie) and never wait for the network.
 
 - `lib/db/pos-db.ts` is the database schema. Add a new version to change it; never edit a released one.
 - `lib/catalog/sync.ts` asks the server only for changes since the last one it has: at start, when the connection returns, when the window becomes visible, and every 30 seconds. The same answer brings the current stock and the other terminals' open tables.
@@ -110,11 +110,15 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 - look at flagged sales and mark them as checked;
 - settle card and transfer payments. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;
 - see double-booked tables, count stock, read its history, and see what each terminal sent;
-- set the text on receipts and what happens when stock runs out.
+- set the text on receipts and what happens when stock runs out;
+- add, rename and delete cashiers and change their PIN, under **Cashiers**;
+- add, rename and delete terminals, under **Terminals**.
 
 No screen can delete a sale that was not sent.
 
-Add cashiers under **Terminal**.
+**Adding a terminal** shows a code that works once, for one hour. On the new device, open **Terminal**, choose **Connection code** and type it, so nobody has to enter a manager's password there. The very first terminal is connected with a manager's sign-in, because the Manager page itself needs a connected terminal.
+
+**Deleting a terminal** cuts it off. Its past sales stay in the reports. Sales it had not sent stay on it, and are sent once the same browser is connected again.
 
 ### Kitchen
 

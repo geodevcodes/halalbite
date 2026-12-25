@@ -84,10 +84,10 @@ export function useServerData<T>(
   };
 
   const clearError = () => setError(null);
-  const reload = () => {
-    clearError();
+  const reload = useCallback(() => {
+    setError(null);
     setAttempt((count) => count + 1);
-  };
+  }, []);
 
   return { data, error, isBusy, change, clearError, reload };
 }
@@ -135,9 +135,18 @@ export function Section({
   );
 }
 
-export function Card({ children }: { children: React.ReactNode }) {
+export function Card({
+  name,
+  children,
+}: {
+  name?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <li className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs">
+    <li
+      aria-label={name}
+      className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs"
+    >
       {children}
     </li>
   );
@@ -148,12 +157,15 @@ export function ConfirmDelete({
   name,
   isBusy,
   blockedReason,
+  warning,
   onDelete,
 }: {
   name: string;
   isBusy: boolean;
   /** Set when it cannot be deleted now. */
   blockedReason?: string;
+  /** What to know before the second tap. */
+  warning?: string;
   onDelete: () => Promise<boolean>;
 }) {
   const [isAsking, setIsAsking] = useState<boolean>(false);
@@ -172,7 +184,8 @@ export function ConfirmDelete({
     );
   }
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {warning && <p className="w-full text-amber-300">{warning}</p>}
       <button
         type="button"
         disabled={isBusy}
@@ -192,5 +205,48 @@ export function ConfirmDelete({
         Keep
       </button>
     </div>
+  );
+}
+
+export function RenameForm({
+  label,
+  currentName,
+  isBusy,
+  onSave,
+  onCancel,
+}: {
+  label: string;
+  currentName: string;
+  isBusy: boolean;
+  onSave: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState<string>(currentName);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(name.trim());
+      }}
+      className="flex flex-wrap gap-2"
+    >
+      <input
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        aria-label={label}
+        required
+        pattern=".*\S.*"
+        title="Type a name"
+        maxLength={60}
+        autoFocus
+        className={`${fieldClass} flex-1 min-w-32`}
+      />
+      <button type="submit" disabled={isBusy} className={primaryClass}>
+        Save
+      </button>
+      <button type="button" onClick={onCancel} className={buttonClass}>
+        Cancel
+      </button>
+    </form>
   );
 }

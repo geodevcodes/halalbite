@@ -2,12 +2,12 @@
 
 import React, { useCallback, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { MenuCategory } from "@/lib/manager/api";
 import {
   buttonClass,
   ConfirmDelete,
   fieldClass,
   primaryClass,
+  RenameForm,
   Section,
   useServerData,
   type SectionProps,
@@ -89,7 +89,8 @@ export function Categories({ api, onExpired }: SectionProps) {
                   <li key={category.id} className="p-3" aria-label={category.name}>
                     {editingId === category.id ? (
                       <RenameForm
-                        category={category}
+                        label="Category name"
+                        currentName={category.name}
                         isBusy={isBusy}
                         onCancel={() => setEditingId(null)}
                         onSave={async (name) => {
@@ -156,46 +157,5 @@ export function Categories({ api, onExpired }: SectionProps) {
         </>
       )}
     </Section>
-  );
-}
-
-function RenameForm({
-  category,
-  isBusy,
-  onSave,
-  onCancel,
-}: {
-  category: MenuCategory;
-  isBusy: boolean;
-  onSave: (name: string) => void;
-  onCancel: () => void;
-}) {
-  const [name, setName] = useState<string>(category.name);
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave(name.trim());
-      }}
-      className="flex flex-wrap gap-2"
-    >
-      <input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        aria-label="Category name"
-        required
-        pattern=".*\S.*"
-        title="Type a name"
-        maxLength={60}
-        autoFocus
-        className={`${fieldClass} flex-1 min-w-32`}
-      />
-      <button type="submit" disabled={isBusy} className={primaryClass}>
-        Save
-      </button>
-      <button type="button" onClick={onCancel} className={buttonClass}>
-        Cancel
-      </button>
-    </form>
   );
 }

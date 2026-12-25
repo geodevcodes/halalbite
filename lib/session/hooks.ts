@@ -11,7 +11,13 @@ export type CashierState =
   | { status: "loading" }
   /** Not a restaurant's terminal: the demo has no sign-in of its own. */
   | { status: "demo" }
-  | { status: "signed-out"; restaurantName: string; hasStaff: boolean }
+  | {
+      status: "signed-out";
+      restaurantName: string;
+      hasStaff: boolean;
+      /** False until the first download, which brings the cashiers, is done. */
+      isDownloaded: boolean;
+    }
   | { status: "signed-in"; restaurantName: string; name: string };
 
 /** Who is using this terminal, in every window at once. */
@@ -33,7 +39,12 @@ export function useCashier(): CashierState {
         return { status: "signed-in", restaurantName, name: cashier.name };
       }
       const hasStaff = (await db.staff.count()) > 0;
-      return { status: "signed-out", restaurantName, hasStaff };
+      return {
+        status: "signed-out",
+        restaurantName,
+        hasStaff,
+        isDownloaded: terminal.hasFullCatalog,
+      };
     }, [tick]) ?? { status: "loading" }
   );
 }

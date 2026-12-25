@@ -5,7 +5,12 @@ import type {
   TransactionPage,
 } from "@/lib/transactions/transactions";
 import type { ReportRange, SalesReport } from "@/lib/reports/sales-report";
-import type { PosDatabase, PaymentMethod, LocalSettings } from "@/lib/db/pos-db";
+import type {
+  LocalSettings,
+  LocalStaffMember,
+  PaymentMethod,
+  PosDatabase,
+} from "@/lib/db/pos-db";
 
 export interface FlaggedSale {
   id: string;
@@ -56,6 +61,15 @@ export interface Device {
   isRevoked: boolean;
   lastSeenAt: string | null;
 }
+
+/** A terminal that was added and waits for someone to type its code. */
+export interface DeviceInvite {
+  id: string;
+  name: string;
+  expiresAt: string;
+}
+
+export type StaffMember = Pick<LocalStaffMember, "id" | "name" | "role">;
 
 export interface MenuCategory {
   id: string;
@@ -154,6 +168,28 @@ export function createManagerApi(accessToken: string) {
       return get<TransactionPage>(`/payments?${query}`);
     },
     devices: () => get<Device[]>("/devices"),
+    renameDevice: (id: string, name: string) =>
+      send("PATCH", `/devices/${id}`, { name }),
+    deleteDevice: (id: string) => send("DELETE", `/devices/${id}`),
+    deviceInvites: () => get<DeviceInvite[]>("/devices/invites"),
+    /** The answer is the only time the code can be seen. */
+    addDevice: (name: string) =>
+      send<DeviceInvite & { code: string }>("POST", "/devices/invites", {
+        name,
+      }),
+    renewDeviceCode: (id: string) =>
+      send<DeviceInvite & { code: string }>(
+        "POST",
+        `/devices/invites/${id}/code`,
+      ),
+    deleteDeviceInvite: (id: string) =>
+      send("DELETE", `/devices/invites/${id}`),
+    staff: () => get<StaffMember[]>("/staff"),
+    addCashier: (name: string, pin: string) =>
+      send("POST", "/staff", { name, pin, role: "CASHIER" }),
+    updateStaff: (id: string, changes: { name?: string; pin?: string }) =>
+      send("PATCH", `/staff/${id}`, changes),
+    deleteStaff: (id: string) => send("DELETE", `/staff/${id}`),
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),
     saveSettings: (

@@ -95,6 +95,6 @@ export function useTerminal() {
     registration: await db.terminal.get("current"),
     productCount: await db.products.count(),
     tableCount: await db.restaurantTables.count(),
-    staff: await db.staff.orderBy("id").toArray(),
+    hasStaff: (await db.staff.count()) > 0,
   }));
 }

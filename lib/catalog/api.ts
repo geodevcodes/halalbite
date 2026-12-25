@@ -147,12 +147,9 @@ export const registerDevice = (accessToken: string, name: string) =>
     body: JSON.stringify({ name }),
   });
 
-export const createStaffMember = (
-  accessToken: string,
-  staff: { name: string; pin: string; role: LocalStaffMember["role"] },
-) =>
-  request<{ id: string }>("/staff", {
+/** Connects with a code from the manager page instead of a password. */
+export const connectDevice = (code: string, restaurantId?: string) =>
+  request<RegisteredDevice>("/devices/connect", {
     method: "POST",
-    headers: asManager(accessToken),
-    body: JSON.stringify(staff),
+    body: JSON.stringify({ code, restaurantId }),
   });

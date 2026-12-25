@@ -213,6 +213,24 @@ test("menu management is readable in light mode", async ({ page, server }) => {
   expect.soft(await hardToRead(page), "form").toEqual([]);
 });
 
+test("cashiers and terminals are readable in light mode", async ({ page, server }) => {
+  await chooseLight(page);
+  await page.goto(`${server.url}/terminal`);
+  await page.getByRole("button", { name: "Connection code" }).click();
+  expect.soft(await hardToRead(page), "connection code").toEqual([]);
+  await connectTerminal(page, server);
+  await openManager(page, server, "cashiers");
+  await page.getByRole("button", { name: "Delete Cashier", exact: true }).click();
+  await page.getByRole("button", { name: "Add cashier" }).click();
+  expect.soft(await hardToRead(page), "cashiers").toEqual([]);
+  await page.getByRole("button", { name: "Terminals", exact: true }).click();
+  await page.getByLabel("New terminal").fill("Light bar");
+  await page.getByRole("button", { name: "Add terminal" }).click();
+  await expect(page.getByTestId("connection-code")).toBeVisible();
+  await page.getByRole("button", { name: /^Delete / }).last().click();
+  expect.soft(await hardToRead(page), "terminals").toEqual([]);
+});
+
 test("the choice survives an offline restart, even on the fallback page", async ({ page, server }) => {
   await connectTerminal(page, server);
   await toggle(page).click();

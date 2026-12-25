@@ -374,8 +374,13 @@ export function PosLoginScreen() {
             {cashier.status === "signed-out" && !cashier.hasStaff && (
               <p className="text-xs sm:text-[13px] text-amber-300">
                 No cashier has been added yet.{" "}
-                <Link href="/terminal" className="underline">
-                  Open terminal settings
+                <Link
+                  href={cashier.isDownloaded ? "/manager?tab=cashiers" : "/terminal"}
+                  className="underline"
+                >
+                  {cashier.isDownloaded
+                    ? "Add one under Manager"
+                    : "Open terminal settings"}
                 </Link>
               </p>
             )}
