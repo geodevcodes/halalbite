@@ -65,6 +65,11 @@ for (const { name, width, height } of TABLETS) {
       const pay = page.getByRole("button", { name: "Payment" });
       await expect(pay).toBeInViewport({ ratio: 1 });
       await pay.tap();
+      await page.getByRole("button", { name: "Other Payment" }).tap();
+      await expect(page.getByRole("button", { name: "Confirm Payment" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Not received yet" })).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "other payment").toEqual([]);
+      await page.getByRole("button", { name: "Cash", exact: true }).tap();
       const ok = page.getByRole("button", { name: "OK", exact: true });
       await expect(ok).toBeInViewport({ ratio: 1 });
       await ok.tap();

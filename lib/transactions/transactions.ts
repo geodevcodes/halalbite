@@ -8,7 +8,7 @@ import type {
 import { UNSENT_STATUSES } from "@/lib/db/pos-db";
 import type { ReportRange } from "@/lib/reports/sales-report";
 
-/** WAITING: nothing has confirmed that the money arrived. */
+/** WAITING: nobody has confirmed that the money arrived. */
 export type PaymentOutcome = "PAID" | "WAITING" | "FAILED";
 
 /** A payment and its order, whichever terminal it was made on. In kobo. */

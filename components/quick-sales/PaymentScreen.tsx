@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ChevronLeft, CreditCard, Delete, CheckCircle2, Clock, Printer, RotateCcw } from "lucide-react";
 import type { LocalOrder, LocalPayment, PaymentMethod } from "@/lib/db/pos-db";
 import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
+import type { Tender } from "@/lib/orders/store";
 import { printOrder } from "@/lib/receipts/print";
 import { fromMinor, toMinor } from "@/lib/orders/totals";
 import { describeSaveError } from "./saveError";
@@ -16,6 +17,14 @@ const OTHER_METHODS = {
   "POS Terminal": "POS_TERMINAL",
 } as const satisfies Record<string, PaymentMethod>;
 
+/** What the cashier has to see before confirming. */
+const PROOF: Record<keyof typeof OTHER_METHODS, string> = {
+  Card: "Check that the card machine says the payment was approved.",
+  "POS Terminal": "Check that the POS terminal says the payment was approved.",
+  Transfer:
+    "Check that the money is in the restaurant's account. A message on the customer's phone is not enough.",
+};
+
 interface PaymentScreenProps {
   orderNumber: string | number;
   orderType?: string;
@@ -27,8 +36,7 @@ interface PaymentScreenProps {
   grandTotal: number;
   /** Saves the sale. */
   onPay: (
-    method: PaymentMethod,
-    tenderedMinor: number
+    tender: Tender
   ) => Promise<{ order: LocalOrder; payment: LocalPayment | null }>;
   onBack: () => void;
   onPaymentComplete: () => void;
@@ -134,8 +142,8 @@ export function PaymentScreen({
     }
   }, [tenderInput, grandTotal, playBeep]);
 
-  // Confirm payment
-  const handleConfirmPayment = useCallback(() => {
+  // Saves the sale. A card or transfer payment that has not arrived yet waits.
+  const savePayment = useCallback((isReceived: boolean) => {
     // What the cashier typed counts, even if OK was not pressed
     const typed = parseFloat(tenderInput);
     const tendered =
@@ -146,7 +154,7 @@ export function PaymentScreen({
     setIsSaving(true);
     setError(null);
     const method = activeTab === "cash" ? "CASH" : OTHER_METHODS[otherMethod];
-    onPay(method, toMinor(tendered))
+    onPay({ method, tenderedMinor: toMinor(tendered), isReceived })
       .then(({ order, payment }) => {
         if (!payment) throw new Error("The payment was not stored");
         playBeep(1200, 0.12);
@@ -160,6 +168,7 @@ export function PaymentScreen({
         setIsSaving(false);
       });
   }, [tenderInput, activeTab, otherMethod, paidAmount, grandTotal, onPay, playBeep]);
+  const handleConfirmPayment = useCallback(() => savePayment(true), [savePayment]);
 
   // Keyboard shortcut listener
   useEffect(() => {
@@ -373,12 +382,26 @@ export function PaymentScreen({
                   </button>
                 ))}
               </div>
-              <div className="pt-2 text-xs text-zinc-400">
-                Method selected: <strong className="text-ink">{otherMethod}</strong>. Click{" "}
-                <span className="text-emerald-400 font-bold">Confirm Payment</span> on the left to process.
-                <p className="pt-2 text-amber-300">
-                  The order will wait as not paid until this payment is confirmed.
+              <div className="pt-2 space-y-2 text-xs text-zinc-400">
+                <p className="text-amber-300">{PROOF[otherMethod]}</p>
+                <p>
+                  Then press{" "}
+                  <span className="text-emerald-400 font-bold">Confirm Payment</span>. The order is paid
+                  at once.
                 </p>
+              </div>
+              <div className="border-t border-line-strong pt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+                <p className="flex-1 min-w-40">
+                  No approval yet? Save the order as not paid, and confirm it later in Order Summary.
+                </p>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => savePayment(false)}
+                  className="px-4 py-2.5 rounded-lg bg-control hover:bg-control-strong border border-line-strong text-ink font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Not received yet
+                </button>
               </div>
             </div>
           ) : (
@@ -532,7 +555,7 @@ export function PaymentScreen({
               </h3>
               <p className="text-xs text-zinc-400">
                 {isUnconfirmed
-                  ? `Order #${shownNumber} is saved as waiting for payment. Find it in Order Summary.`
+                  ? `Order #${shownNumber} is saved as waiting for payment. Once the money arrives, open it in Order Summary and confirm it.`
                   : `Order #${shownNumber} has been closed and saved locally.`}
               </p>
             </div>

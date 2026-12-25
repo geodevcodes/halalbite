@@ -143,6 +143,9 @@ test("pop-ups are readable in light mode", async ({ page, server, manager }) => 
   await page.getByRole("button", { name: "Next Order" }).click();
   await page.getByText("Fried rice").first().click();
   await page.getByRole("button", { name: "Payment" }).click();
+  await page.getByRole("button", { name: "Other Payment" }).click();
+  await check("other payment");
+  await page.getByRole("button", { name: "Cash", exact: true }).click();
   await check("payment");
   await page.getByRole("button", { name: "OK", exact: true }).click();
   await page.getByRole("button", { name: "Confirm Payment" }).click();

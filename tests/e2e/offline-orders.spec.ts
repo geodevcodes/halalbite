@@ -96,7 +96,7 @@ test("a card payment is never shown or stored as successful", async ({ page, ser
   await page.getByRole("button", { name: "Payment" }).click();
   await page.getByRole("button", { name: "Other Payment" }).click();
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Payment" }).click();
+  await page.getByRole("button", { name: "Not received yet" }).click();
   await expect(page.getByText("Payment Not Confirmed Yet")).toBeVisible();
   await expect(page.getByText("Payment Successful!")).toBeHidden();
   expect((await readStored(page)).payments).toMatchObject([{ method: "CARD", status: "PENDING" }]);

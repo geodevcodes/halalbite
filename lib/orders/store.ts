@@ -42,6 +42,11 @@ export interface Tender {
   method: PaymentMethod;
   /** What the customer handed over. Only used for cash. */
   tenderedMinor: number;
+  /**
+   * For anything but cash: the cashier saw the card machine approve it, or the
+   * transfer arrive. Without this the payment waits, and is not a sale yet.
+   */
+  isReceived?: boolean;
 }
 
 /** A reason a sale was not saved, worded for the cashier. */
@@ -148,28 +153,50 @@ export async function moveOrder(
  * Records that a card or transfer payment did not go through, so the order can
  * be paid another way. The failed payment stays on record.
  */
-export function markPaymentFailed(
+export const markPaymentFailed = (
   db: PosDatabase,
   paymentId: string,
   now = Date.now(),
+) => endWaiting(db, paymentId, "FAILED", now);
+
+/** The cashier saw the money of a waiting payment arrive: the order is paid. */
+export const markPaymentReceived = (
+  db: PosDatabase,
+  paymentId: string,
+  now = Date.now(),
+) => endWaiting(db, paymentId, "CONFIRMED", now);
+
+function endWaiting(
+  db: PosDatabase,
+  paymentId: string,
+  status: "CONFIRMED" | "FAILED",
+  now: number,
 ): Promise<void> {
   return db.transaction("rw", saleTables(db), async () => {
-    await requireCashier(db, now);
+    const { cashier } = await requireCashier(db, now);
     const payment = await db.payments.get(paymentId);
     if (payment?.status !== "PENDING") {
       throw new OrderError("This payment is no longer waiting.");
     }
-    const failed: LocalPayment = {
+    const ended: LocalPayment = {
       ...payment,
-      status: "FAILED",
+      status,
+      // Whoever confirms it answers for it.
+      ...(status === "CONFIRMED" && {
+        cashierId: cashier.id,
+        cashierName: cashier.name,
+      }),
       syncStatus: "PENDING",
       updatedAt: now,
     };
-    await db.payments.put(failed);
-    await db.orders.update(payment.orderId, { status: "OPEN", updatedAt: now });
-    await enqueue(db, failed, now, {
+    await db.payments.put(ended);
+    await db.orders.update(payment.orderId, {
+      status: status === "CONFIRMED" ? "PAID" : "OPEN",
+      updatedAt: now,
+    });
+    await enqueue(db, ended, now, {
       type: "PAYMENT_SAVED",
-      payload: { payment: failed },
+      payload: { payment: ended },
     });
   });
 }
@@ -369,11 +396,12 @@ function isUnchanged(
 async function writePayment(
   db: PosDatabase,
   order: LocalOrder,
-  { method, tenderedMinor }: Tender,
+  { method, tenderedMinor, isReceived }: Tender,
   cashier: LocalStaffMember,
   now: number,
 ): Promise<LocalPayment> {
   const isCash = method === "CASH";
+  const isConfirmed = isCash || isReceived === true;
   if (
     isCash &&
     (!Number.isSafeInteger(tenderedMinor) || tenderedMinor < order.totalMinor)
@@ -387,9 +415,8 @@ async function writePayment(
     restaurantId: order.restaurantId,
     deviceId: order.deviceId,
     method,
-    // The cashier holds the cash. For anything else only the payment provider
-    // or bank can say that the money arrived.
-    status: isCash ? "CONFIRMED" : "PENDING",
+    // The cashier holds the cash, or saw the card machine or bank confirm it.
+    status: isConfirmed ? "CONFIRMED" : "PENDING",
     amountMinor: order.totalMinor,
     tenderedMinor: isCash ? tenderedMinor : order.totalMinor,
     changeMinor: isCash ? tenderedMinor - order.totalMinor : 0,
@@ -401,7 +428,7 @@ async function writePayment(
   };
   await db.payments.add(payment);
   await db.orders.update(order.localId, {
-    status: isCash ? "PAID" : "AWAITING_PAYMENT",
+    status: isConfirmed ? "PAID" : "AWAITING_PAYMENT",
     updatedAt: now,
   });
   await enqueue(db, payment, now, {

@@ -99,7 +99,7 @@ function Ticket(props: OrderEntryProps) {
   if (status === "AWAITING_PAYMENT" && currentStatus === "OPEN") {
     setStatus("OPEN");
   }
-  // A manager confirmed the payment while this was open.
+  // The cashier or a manager confirmed the payment while this was open.
   if (status === "AWAITING_PAYMENT" && currentStatus === "PAID") {
     setStatus("PAID");
   }
@@ -107,9 +107,17 @@ function Ticket(props: OrderEntryProps) {
     return <PendingPayment saved={props.order} />;
   }
   if (props.order && status === "PAID") {
+    const orderId = props.order.order.localId;
     return (
       <div className="h-dvh w-full bg-page flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
-        <p>Order #{props.order.order.number} is already paid.</p>
+        <p>Order #{props.order.order.number} is paid.</p>
+        <button
+          type="button"
+          onClick={() => void printOrder(orderId, "RECEIPT")}
+          className="px-5 py-2.5 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold cursor-pointer"
+        >
+          Print receipt
+        </button>
         <Link href="/quick-sales" className="text-orange-400 font-semibold">
           Start a new order
         </Link>
@@ -412,9 +420,7 @@ function OrderEntry({ menu, order: openedOrder, onFinished }: OrderEntryProps) {
         discount={discount}
         tax={tax}
         grandTotal={grandTotal}
-        onPay={
-          (method, tenderedMinor) => saveOrder({ method, tenderedMinor })
-        }
+        onPay={saveOrder}
         onBack={() => setIsPaymentViewOpen(false)}
         onPaymentComplete={() => {
           setIsPaymentViewOpen(false);

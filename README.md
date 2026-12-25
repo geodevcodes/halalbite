@@ -63,7 +63,7 @@ A connected terminal asks for a cashier PIN, and saves every order in its own da
 - `lib/orders/totals.ts` calculates every total in whole kobo: discount first, then tax. A saved order keeps its prices and tax rate when the menu or settings change.
 - Order numbers are the terminal's number and its own count, such as `2-15`, so two terminals never share one.
 - `syncQueue` lists what the server still has to be told. Each operation has its own ID and a full copy of what was saved.
-- Cash is confirmed immediately. Card, POS terminal and transfer payments stay **not confirmed**, and block a second payment, because nothing connects the POS to a payment provider yet. The cashier can record that a payment did not go through.
+- Cash is confirmed immediately. Nothing connects the POS to a payment provider yet, so for card, POS terminal and transfer payments the cashier checks the card machine or bank account and presses **Confirm Payment**. That counts as paid at once, with their name on record. **Not received yet** saves the order as **not confirmed**, which blocks a second payment until the cashier or a manager records how it ended.
 - `lib/session` handles sign-in. A session ends after 30 minutes without use or 12 hours; five wrong PINs lock sign-in for a minute, then longer. Locking keeps the open ticket.
 - PINs are stored only as slow hashes, but a short PIN can still be guessed by someone who copies the browser's data. A PIN identifies a cashier on a terminal and gives no access to the server, except to change that person's own details.
 - The signed-in cashier can change their own name and PIN under **Terminal**, with the PIN they use now (`lib/session/own-details.ts`). This needs a connection, because the server makes sure that no two people share a PIN. Someone who forgot their PIN gets a new one from a manager, under **Cashiers**.
@@ -109,7 +109,7 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 **Manager** on the home screen needs a connection and a manager's email and password. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. There a manager can:
 
 - look at flagged sales and mark them as checked;
-- settle card and transfer payments. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;
+- settle card and transfer payments that cashiers saved as not received yet. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;
 - see double-booked tables, count stock, read its history, and see what each terminal sent;
 - set the text on receipts and what happens when stock runs out;
 - add, rename and delete cashiers and change their PIN, under **Cashiers**;

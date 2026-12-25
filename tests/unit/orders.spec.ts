@@ -4,7 +4,7 @@ import Dexie from "dexie";
 import { expect, test } from "@playwright/test";
 import { saveRegistration, UnsentOrdersError } from "@/lib/catalog/store";
 import { PosDatabase } from "@/lib/db/pos-db";
-import { markPaymentFailed, saveTicket, type Ticket } from "@/lib/orders/store";
+import { markPaymentFailed, markPaymentReceived, saveTicket, type Ticket } from "@/lib/orders/store";
 import { calculateTotals } from "@/lib/orders/totals";
 import { derivePinHash } from "@/lib/session/pin";
 import {
@@ -212,7 +212,15 @@ test.describe("saving orders", () => {
 
 test.describe("payments that need confirmation", () => {
   for (const method of ["CARD", "POS_TERMINAL", "TRANSFER"] as const) {
-    test(`${method} is never confirmed by the terminal itself`, async () => {
+    test(`${method} is paid at once when the cashier saw it arrive`, async () => {
+      const db = await newTerminal();
+      const { order, payment } = await saveTicket(db, ticket(), { method, tenderedMinor: 0, isReceived: true }, NOW);
+      expect(order.status).toBe("PAID");
+      expect(payment).toMatchObject({ status: "CONFIRMED", cashierId: "s1", tenderedMinor: 215_000, changeMinor: 0 });
+      expect((await db.syncQueue.toArray()).at(-1)).toMatchObject({ payload: { payment: { method, status: "CONFIRMED" } } });
+    });
+
+    test(`${method} waits unless the cashier says it arrived`, async () => {
       const db = await newTerminal();
       const same = ticket();
       const { order, payment } = await saveTicket(db, same, { method, tenderedMinor: 0 }, NOW);
@@ -224,6 +232,21 @@ test.describe("payments that need confirmation", () => {
       ).rejects.toThrow("not confirmed yet");
     });
   }
+
+  test("the cashier confirms a waiting payment later, once", async () => {
+    const db = await newTerminal();
+    const same = ticket();
+    const { payment } = await saveTicket(db, same, { method: "TRANSFER", tenderedMinor: 0 }, NOW);
+    await markPaymentReceived(db, payment!.localId, NOW + 1);
+    expect((await db.orders.get(same.localId))?.status).toBe("PAID");
+    expect(await db.payments.toArray()).toMatchObject([{ status: "CONFIRMED", syncStatus: "PENDING" }]);
+    for (const change of [markPaymentReceived, markPaymentFailed]) {
+      await expect(settle(() => change(db, payment!.localId, NOW))).rejects.toThrow("no longer waiting");
+    }
+    await expect(
+      settle(() => saveTicket(db, { ...same, baseVersion: 1 }, cash(215_000), NOW)),
+    ).rejects.toThrow("already paid");
+  });
 
   test("a failed card payment stays on record and cash can follow", async () => {
     const db = await newTerminal();

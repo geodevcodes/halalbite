@@ -30,12 +30,12 @@ async function payCash(page: Page, name = "Masala chai Tea") {
   await expect(page.getByText("Cash Payment Recorded!")).toBeVisible();
 }
 
-async function payByCard(page: Page) {
+async function payByCardLater(page: Page) {
   await card(page, "Masala chai Tea").click();
   await page.getByRole("button", { name: "Payment" }).click();
   await page.getByRole("button", { name: "Other Payment" }).click();
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Payment" }).click();
+  await page.getByRole("button", { name: "Not received yet" }).click();
   await expect(page.getByText("Payment Not Confirmed Yet")).toBeVisible();
 }
 
@@ -129,9 +129,9 @@ test("a Wi-Fi login page counts as offline", async ({ page, server }) => {
   await expect(indicator(page, "Online")).toBeVisible();
 });
 
-test("a manager confirms a card payment, and only then is it paid", async ({ page, server }) => {
+test("a manager confirms a card payment the cashier left open, and only then is it paid", async ({ page, server }) => {
   await openPos(page, server);
-  await payByCard(page);
+  await payByCardLater(page);
   await expect.poll(async () => (await readStored(page)).payments).toMatchObject([{ method: "CARD", status: "PENDING" }]);
   const { orders: [order] } = await readStored(page);
   expect(order.status).toBe("AWAITING_PAYMENT");

@@ -96,7 +96,7 @@ test("a payment that nothing confirmed is never shown as paid or counted", async
   await page.getByRole("button", { name: "Payment" }).click();
   await page.getByRole("button", { name: "Other Payment" }).click();
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Payment" }).click();
+  await page.getByRole("button", { name: "Not received yet" }).click();
   await expect.poll(async () => (await readStored(page)).payments.length).toBe(1);
   const [{ number }] = (await readStored(page)).orders;
 
@@ -112,7 +112,50 @@ test("a payment that nothing confirmed is never shown as paid or counted", async
   await page.goto(`${server.url}/sales-report`);
   await expect(page.getByText(/Not included: 1 order worth/)).toBeVisible();
   await expect(page.getByText("No sales in this time.")).toBeVisible();
+
+  // The transfer arrives, and the cashier confirms it without a manager.
+  await page.goto(`${server.url}/transactions`);
+  await row(page, number).click();
+  await page.getByRole("link", { name: "Open the order" }).click();
+  await page.getByRole("button", { name: "Confirm Payment" }).click();
+  await expect(page.getByText(`Order #${number} is paid.`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
+  await page.goto(`${server.url}/transactions`);
+  await expect(row(page, number)).toContainText("Paid");
+  await page.goto(`${server.url}/sales-report`);
+  await expect(page.getByText(/Not included/)).toBeHidden();
+  await expect.poll(async () => (await manager.send("GET", "/payments/uncertain")).map((p: { orderNumber: string }) => p.orderNumber)).not.toContain(number);
 });
+
+for (const method of ["Card", "POS Terminal", "Transfer"]) {
+  test(`the cashier confirms a ${method} sale at once, also offline`, async ({ page, server, manager }) => {
+    const dish = unique("Platter");
+    await manager.addProduct(dish, 555_500);
+    await openPos(page, server);
+    await server.goDown();
+    await card(page, dish).click();
+    await page.getByRole("button", { name: "Payment" }).click();
+    await page.getByRole("button", { name: "Other Payment" }).click();
+    await page.getByRole("button", { name: method, exact: true }).click();
+    await page.getByRole("button", { name: "Confirm Payment" }).click();
+    await expect(page.getByText("Payment Successful!")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print Receipt" })).toBeVisible();
+    const { orders: [order], payments } = await readStored(page);
+    expect(order.status).toBe("PAID");
+    expect(payments).toMatchObject([{ status: "CONFIRMED" }]);
+
+    await page.goto(`${server.url}/transactions`);
+    await row(page, order.number).click();
+    await expect(page.getByRole("dialog")).toContainText("Confirmed by");
+    await page.goto(`${server.url}/sales-report`);
+    await expect(page.getByText("₦5,555.00").first()).toBeVisible();
+
+    await server.goUp();
+    await expect.poll(async () => (await readStored(page)).syncQueue.map((o) => o.status), { timeout: 40_000 }).toEqual(["SYNCED", "SYNCED"]);
+    const waiting = await manager.send("GET", "/payments/uncertain");
+    expect(waiting.map((p: { orderNumber: string }) => p.orderNumber)).not.toContain(order.number);
+  });
+}
 
 test("a manager sees every terminal, in pages, and can search", async ({ page, server, manager, browser }) => {
   const dish = unique("Banquet");

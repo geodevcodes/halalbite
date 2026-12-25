@@ -14,7 +14,7 @@ import {
   type SectionProps,
 } from "./shared";
 
-/** Card and transfer payments nobody has confirmed. */
+/** Card and transfer payments the cashier saved as not received yet. */
 export function UncertainPayments({ api, onExpired }: SectionProps) {
   const { data, error, isBusy, change } = useServerData(
     api.uncertainPayments,
@@ -23,7 +23,7 @@ export function UncertainPayments({ api, onExpired }: SectionProps) {
   return (
     <Section
       title="Payments not confirmed"
-      hint="Look for each payment on the card terminal's slip or in the bank account. Nothing is charged here."
+      hint="Cashiers confirm card and transfer payments themselves. These are the ones they saved as not received yet. Look for each payment on the card terminal's slip or in the bank account. Nothing is charged here."
       error={error}
       isLoading={!data}
       emptyText={data?.length === 0 && "Every payment is settled."}

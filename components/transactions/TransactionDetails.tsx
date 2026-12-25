@@ -112,13 +112,30 @@ export function TransactionDetails({
                 <Line label="Change" value={money(transaction.changeMinor)} />
               </>
             )}
+            {method !== "CASH" && outcome === "PAID" && (
+              <Line
+                label="Confirmed by"
+                value={reference ? "A manager" : transaction.cashierName}
+              />
+            )}
             {reference && <Line label="Reference" value={reference} />}
           </dl>
 
           {outcome === "WAITING" && (
             <p className="text-amber-300">
               Nothing has confirmed that this money arrived, so it does not
-              count as a sale. A manager can settle it under{" "}
+              count as a sale.{" "}
+              {isStoredHere ? (
+                <Link
+                  href={`/quick-sales?order=${order.id}`}
+                  className="font-bold underline"
+                >
+                  Open the order
+                </Link>
+              ) : (
+                `Open the order on ${transaction.deviceName}`
+              )}{" "}
+              to confirm it, or let a manager settle it under{" "}
               <Link href="/manager?tab=payments" className="font-bold underline">
                 Manager, Payments
               </Link>

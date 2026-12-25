@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Clock } from "lucide-react";
 import { db } from "@/lib/db/pos-db";
 import type { SavedOrder } from "@/lib/orders/hooks";
-import { markPaymentFailed } from "@/lib/orders/store";
+import { markPaymentFailed, markPaymentReceived } from "@/lib/orders/store";
 import { fromMinor } from "@/lib/orders/totals";
 import { PAYMENT_METHOD_LABELS } from "@/lib/orders/labels";
 import { describeSaveError } from "./saveError";
@@ -21,10 +21,10 @@ export function PendingPayment({
   const payment = payments.find((p) => p.status === "PENDING");
   if (!payment) return null;
 
-  const handleFailed = async () => {
+  const settle = async (record: typeof markPaymentFailed) => {
     setError(null);
     try {
-      await markPaymentFailed(db, payment.localId);
+      await record(db, payment.localId);
     } catch (cause) {
       setError(describeSaveError(cause));
     }
@@ -42,8 +42,9 @@ export function PendingPayment({
           </h1>
           <p className="text-xs text-zinc-400">
             {PAYMENT_METHOD_LABELS[payment.method]} payment of ₦
-            {fromMinor(payment.amountMinor).toFixed(2)} is not confirmed. The
-            order cannot be changed or paid again until it is settled.
+            {fromMinor(payment.amountMinor).toFixed(2)} is not confirmed. Once
+            the card machine approves it, or the transfer is in the restaurant&apos;s
+            account, confirm it here.
           </p>
         </div>
         {error && (
@@ -67,7 +68,7 @@ export function PendingPayment({
               </button>
               <button
                 type="button"
-                onClick={handleFailed}
+                onClick={() => void settle(markPaymentFailed)}
                 className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-bold cursor-pointer"
               >
                 Customer was not charged
@@ -75,6 +76,14 @@ export function PendingPayment({
             </div>
           </div>
         ) : (
+          <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => void settle(markPaymentReceived)}
+            className="w-full py-3 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black text-sm font-bold cursor-pointer"
+          >
+            Confirm Payment
+          </button>
           <div className="flex gap-2">
             <Link
               href="/order-summary"
@@ -89,6 +98,7 @@ export function PendingPayment({
             >
               Payment did not go through
             </button>
+          </div>
           </div>
         )}
       </div>
