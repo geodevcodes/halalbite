@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { db } from "@/lib/db/pos-db";
 import { openManagerSession, type ManagerApi } from "@/lib/manager/api";
 import { describeError, fieldClass, primaryClass } from "./shared";
@@ -124,6 +125,12 @@ export function ManagerSignInForm({
       >
         {isSubmitting ? "Signing in..." : "Sign in"}
       </button>
+      <p className="text-xs text-zinc-400 text-center">
+        New manager?{" "}
+        <Link href="/activate" className="text-orange-400 font-semibold">
+          Set up your account
+        </Link>
+      </p>
     </form>
   );
 }

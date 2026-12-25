@@ -305,6 +305,14 @@ function RegistrationForm({
       >
         {isSubmitting ? "Connecting..." : "Connect"}
       </button>
+      {!hasCode && (
+        <p className="text-xs text-zinc-400 text-center">
+          New manager?{" "}
+          <Link href="/activate" className="text-orange-400 font-semibold">
+            Set up your account
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

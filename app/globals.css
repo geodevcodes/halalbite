@@ -241,13 +241,16 @@ body {
   display: none;
 }
 
-/* Phones, and tablets that give the POS less than this in split screen. */
+/*
+ * Phones, and tablets that give the POS less than this in split screen. Next.js
+ * keeps the page that was left in the document, with display: none on it.
+ */
 @media (max-width: 599px) {
-  .desktop-app {
+  .desktop-app:not(:has(.works-on-phones:not([style*="display: none"]))) {
     display: none;
   }
 
-  .desktop-only-notice {
+  .desktop-app:not(:has(.works-on-phones:not([style*="display: none"]))) ~ .desktop-only-notice {
     display: grid;
     min-height: 100vh;
     min-height: 100svh;

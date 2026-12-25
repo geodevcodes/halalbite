@@ -69,6 +69,22 @@ export interface DeviceInvite {
   expiresAt: string;
 }
 
+/** Someone who signs in with an email and a password. */
+export interface ManagerAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: "OWNER" | "MANAGER";
+}
+
+/** A manager who was added and has not chosen a password yet. */
+export interface ManagerInvite {
+  id: string;
+  name: string;
+  email: string;
+  expiresAt: string;
+}
+
 export type StaffMember = Pick<LocalStaffMember, "id" | "name" | "role">;
 
 export interface MenuCategory {
@@ -97,12 +113,17 @@ export type StockChange =
   | { kind: "RESTOCK" | "WASTE" | "CORRECTION"; quantity: number };
 
 /** What a manager can do. The access token lives only in this object. */
-export function createManagerApi(accessToken: string) {
+export function createManagerApi(
+  accessToken: string,
+  role: ManagerAccount["role"],
+) {
   const headers = asManager(accessToken);
   const get = <T>(path: string) => request<T>(path, { headers });
   const send = <T = void>(method: string, path: string, body: object = {}) =>
     request<T>(path, { method, headers, body: JSON.stringify(body) });
   return {
+    /** The server refuses the manager accounts to everyone else. */
+    isOwner: role === "OWNER",
     flaggedSales: () =>
       get<FlaggedSale[]>("/sync/operations?status=REQUIRES_RECONCILIATION"),
     resolveSale: (id: string, note: string) =>
@@ -184,6 +205,22 @@ export function createManagerApi(accessToken: string) {
       ),
     deleteDeviceInvite: (id: string) =>
       send("DELETE", `/devices/invites/${id}`),
+    managers: () => get<ManagerAccount[]>("/managers"),
+    removeManager: (id: string) => send("DELETE", `/managers/${id}`),
+    managerInvites: () => get<ManagerInvite[]>("/managers/invites"),
+    /** The answer is the only time the code can be seen. */
+    addManager: (name: string, email: string) =>
+      send<ManagerInvite & { code: string }>("POST", "/managers/invites", {
+        name,
+        email,
+      }),
+    renewManagerCode: (id: string) =>
+      send<ManagerInvite & { code: string }>(
+        "POST",
+        `/managers/invites/${id}/code`,
+      ),
+    deleteManagerInvite: (id: string) =>
+      send("DELETE", `/managers/invites/${id}`),
     staff: () => get<StaffMember[]>("/staff"),
     addCashier: (name: string, pin: string) =>
       send("POST", "/staff", { name, pin, role: "CASHIER" }),
@@ -206,8 +243,11 @@ export async function openManagerSession(
   email: string,
   password: string,
 ): Promise<ManagerApi> {
-  const { accessToken, restaurant } = await signInManager(email, password);
+  const { accessToken, user, restaurant } = await signInManager(
+    email,
+    password,
+  );
   const terminal = await db.terminal.get("current");
   if (terminal?.restaurantId !== restaurant.id) throw new WrongRestaurantError();
-  return createManagerApi(accessToken);
+  return createManagerApi(accessToken, user.role);
 }

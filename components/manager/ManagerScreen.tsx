@@ -10,6 +10,7 @@ import { Cashiers } from "./Cashiers";
 import { Categories } from "./Categories";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
+import { Managers } from "./Managers";
 import { MenuItems } from "./MenuItems";
 import { Settings } from "./Settings";
 import { ManagerSignInForm, useManagerSession } from "./ManagerSignIn";
@@ -27,6 +28,7 @@ const TABS = [
   { id: "categories", name: "Categories", Content: Categories },
   { id: "stock", name: "Stock", Content: Stock },
   { id: "cashiers", name: "Cashiers", Content: Cashiers },
+  { id: "managers", name: "Managers", Content: Managers, isOwnerOnly: true },
   { id: "terminals", name: "Terminals", Content: Devices },
   { id: "settings", name: "Settings", Content: Settings },
 ];
@@ -39,8 +41,9 @@ export function ManagerScreen() {
   const terminal = useTerminal();
   const { api, message, signIn, signOut, expire } = useManagerSession();
   const wantedTab = useSearchParams().get("tab");
+  const tabs = TABS.filter(({ isOwnerOnly }) => !isOwnerOnly || api?.isOwner);
   const { id: tab, Content } =
-    TABS.find(({ id }) => id === wantedTab) ?? TABS[0];
+    tabs.find(({ id }) => id === wantedTab) ?? tabs[0];
 
   return (
     <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none">
@@ -84,7 +87,7 @@ export function ManagerScreen() {
         {api && (
           <div className="max-w-2xl mx-auto space-y-5">
             <nav className="flex flex-wrap gap-2" aria-label="Manager tools">
-              {TABS.map(({ id, name }) => (
+              {tabs.map(({ id, name }) => (
                 <button
                   key={id}
                   type="button"

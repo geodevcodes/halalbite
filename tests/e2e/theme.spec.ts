@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { connectTerminal, openManager, openPos, test } from "./pos";
+import { connectTerminal, openManager, openPos, test, unique } from "./pos";
 
 const SCREENS = [
   "/",
@@ -12,6 +12,7 @@ const SCREENS = [
   "/sales-report",
   "/terminal",
   "/manager",
+  "/activate",
 ];
 const DEMO = "http://localhost:3210";
 
@@ -231,6 +232,12 @@ test("cashiers and terminals are readable in light mode", async ({ page, server 
   await expect(page.getByTestId("connection-code")).toBeVisible();
   await page.getByRole("button", { name: /^Delete / }).last().click();
   expect.soft(await hardToRead(page), "terminals").toEqual([]);
+  await page.getByRole("button", { name: "Managers", exact: true }).click();
+  await page.getByLabel("New manager's name").fill("Light");
+  await page.getByLabel("New manager's email").fill(`${unique("light").replace(" ", "")}@halalbite.test`);
+  await page.getByRole("button", { name: "Add manager" }).click();
+  await expect(page.getByTestId("connection-code")).toBeVisible();
+  expect.soft(await hardToRead(page), "managers").toEqual([]);
 });
 
 test("the choice survives an offline restart, even on the fallback page", async ({ page, server }) => {

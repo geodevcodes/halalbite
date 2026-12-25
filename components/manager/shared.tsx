@@ -250,3 +250,51 @@ export function RenameForm({
     </form>
   );
 }
+
+/** How often to look whether a shown code was used. */
+const CODE_CHECK_MS = 5_000;
+
+export function useCodeCheck(isCodeShown: boolean, reload: () => void) {
+  useEffect(() => {
+    if (!isCodeShown) return;
+    const timer = setInterval(reload, CODE_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [isCodeShown, reload]);
+}
+
+/** A code that is shown once, and what to do with it. */
+export function OneTimeCode({
+  code,
+  children,
+}: {
+  code: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-line-strong bg-panel p-4 space-y-2">
+      <p
+        data-testid="connection-code"
+        className="font-mono text-2xl font-bold tracking-widest select-text"
+      >
+        {code}
+      </p>
+      <p className="text-zinc-300">{children}</p>
+    </div>
+  );
+}
+
+/** A page of this POS, to open on another device. */
+export const Address = ({ path }: { path: string }) => (
+  <span className="font-semibold break-all select-text">
+    {window.location.host}
+    {path}
+  </span>
+);
+
+export const describeTime = (time: string) =>
+  new Date(time).toLocaleString([], {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

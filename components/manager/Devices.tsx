@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useTerminal } from "@/lib/catalog/hooks";
 import type { FlaggedSale } from "@/lib/manager/api";
 import {
+  Address,
   buttonClass,
   Card,
   ConfirmDelete,
+  describeTime,
   fieldClass,
+  OneTimeCode,
   primaryClass,
   RenameForm,
   Section,
+  useCodeCheck,
   useServerData,
   type SectionProps,
 } from "./shared";
@@ -21,9 +25,6 @@ const STATUS: Record<FlaggedSale["status"], [string, string]> = {
   RESOLVED: ["Checked", "text-emerald-400"],
   REJECTED: ["Refused", "text-red-400"],
 };
-
-/** How often to look whether a shown code was used. */
-const CODE_CHECK_MS = 5_000;
 
 const UNSENT_WARNING =
   "It is cut off from the restaurant. Sales it has not sent stay on it, and are sent once it is connected again.";
@@ -51,12 +52,10 @@ export function Devices({ api, onExpired }: SectionProps) {
   const [devices, invites] = data ?? [[], []];
 
   // The waiting terminal moves to the others as soon as it is connected.
-  const isCodeShown = invites.some(({ id }) => id === shownCode?.id);
-  useEffect(() => {
-    if (!isCodeShown) return;
-    const timer = setInterval(reload, CODE_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [isCodeShown, reload]);
+  useCodeCheck(
+    invites.some(({ id }) => id === shownCode?.id),
+    reload,
+  );
 
   const handleAdd = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -119,10 +118,11 @@ export function Devices({ api, onExpired }: SectionProps) {
               />
             </div>
             {shownCode?.id === invite.id ? (
-              <ConnectionCode
-                code={shownCode.code}
-                expiresAt={invite.expiresAt}
-              />
+              <OneTimeCode code={shownCode.code}>
+                On the new device, open <Address path="/terminal" />, choose
+                Connection code and type this. It works once, until{" "}
+                {describeTime(invite.expiresAt)}.
+              </OneTimeCode>
             ) : (
               <p className="text-zinc-400">
                 A code is only shown once. Choose New code to get another.
@@ -210,36 +210,6 @@ export function Devices({ api, onExpired }: SectionProps) {
         ))}
       </ul>
     </Section>
-  );
-}
-
-function ConnectionCode({
-  code,
-  expiresAt,
-}: {
-  code: string;
-  expiresAt: string;
-}) {
-  const time = new Date(expiresAt).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return (
-    <div className="rounded-lg border border-line-strong bg-panel p-4 space-y-2">
-      <p
-        data-testid="connection-code"
-        className="font-mono text-2xl font-bold tracking-widest select-text"
-      >
-        {code}
-      </p>
-      <p className="text-zinc-300">
-        On the new device, open{" "}
-        <span className="font-semibold break-all select-text">
-          {window.location.host}/terminal
-        </span>
-        , choose Connection code and type this. It works once, until {time}.
-      </p>
-    </div>
   );
 }
 

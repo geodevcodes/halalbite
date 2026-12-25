@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { openManager, openPos, test } from "./pos";
 
@@ -20,6 +21,7 @@ const SCREENS = [
   "/sales-report",
   "/terminal",
   "/manager",
+  "/activate",
 ];
 
 /** Controls a cashier could not reach without scrolling sideways. */
@@ -99,6 +101,12 @@ for (const { name, width, height } of TABLETS) {
       await page.getByRole("button", { name: "Edit Cashier", exact: true }).tap();
       await expect(page.getByRole("button", { name: "Save cashier" })).toBeInViewport({ ratio: 1 });
       expect(await cutOff(page), "cashiers").toEqual([]);
+      await page.getByRole("button", { name: "Managers", exact: true }).tap();
+      await page.getByLabel("New manager's name").fill("Tablet");
+      await page.getByLabel("New manager's email").fill(`${randomUUID()}@halalbite.test`);
+      await page.getByRole("button", { name: "Add manager" }).tap();
+      await expect(page.getByTestId("connection-code")).toBeVisible();
+      expect(await cutOff(page), "managers").toEqual([]);
       await page.getByRole("button", { name: "Terminals", exact: true }).tap();
       await page.getByLabel("New terminal").fill("Tablet bar");
       await page.getByRole("button", { name: "Add terminal" }).tap();
@@ -121,5 +129,15 @@ test.describe("phone", () => {
     await page.goto("/");
     await expect(page.getByText("Larger screen required")).toBeVisible();
     await expect(page.locator(".desktop-app")).toBeHidden();
+  });
+
+  test("lets a new manager choose a password", async ({ page }) => {
+    await page.goto("/activate");
+    await expect(page.getByText("Larger screen required")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Create my account" })).toBeInViewport({ ratio: 1 });
+    expect(await cutOff(page)).toEqual([]);
+    // The rest of the POS still asks for a larger screen.
+    await page.getByTitle("Return to Dashboard Hub").click();
+    await expect(page.getByText("Larger screen required")).toBeVisible();
   });
 });

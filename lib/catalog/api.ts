@@ -127,6 +127,7 @@ export const fetchCatalogChanges = (since: number) =>
 
 export interface ManagerSignIn {
   accessToken: string;
+  user: { name: string; role: "OWNER" | "MANAGER" };
   restaurant: { id: string; name: string };
 }
 
@@ -134,6 +135,17 @@ export const signInManager = (email: string, password: string) =>
   request<ManagerSignIn>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
+  });
+
+/** Sets a new manager's password, with the code from the owner. */
+export const activateManager = (details: {
+  email: string;
+  code: string;
+  password: string;
+}) =>
+  request<void>("/auth/activate", {
+    method: "POST",
+    body: JSON.stringify(details),
   });
 
 export const asManager = (accessToken: string) => ({
