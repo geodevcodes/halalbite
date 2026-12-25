@@ -153,3 +153,13 @@ export const connectDevice = (code: string, restaurantId?: string) =>
     method: "POST",
     body: JSON.stringify({ code, restaurantId }),
   });
+
+/** The current PIN is what allows this, and only for its own person. */
+export const updateOwnDetails = (
+  staffId: string,
+  details: { currentPin: string; name?: string; pin?: string },
+) =>
+  request<void>(`/own-details/${staffId}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });

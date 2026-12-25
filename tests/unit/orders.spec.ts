@@ -8,6 +8,7 @@ import { markPaymentFailed, saveTicket, type Ticket } from "@/lib/orders/store";
 import { calculateTotals } from "@/lib/orders/totals";
 import { derivePinHash } from "@/lib/session/pin";
 import {
+  checkOwnPin,
   IDLE_LIMIT_MS,
   keepSessionActive,
   readCashier,
@@ -256,6 +257,21 @@ test.describe("cashier sign-in", () => {
     expect(await signInWithPin(db, "0000", NOW + 2 * MINUTE)).toEqual({ status: "locked", until: NOW + 4 * MINUTE });
     expect((await signInWithPin(db, "4821", NOW + 5 * MINUTE)).status).toBe("signed-in");
     expect((await db.terminal.get("current"))?.failedPins).toBe(0);
+  });
+
+  test("asking for the own PIN again accepts no one else's, and counts attempts", async () => {
+    const db = await newTerminal();
+    const [amina] = await db.staff.toArray();
+    await db.staff.put({ ...amina, id: "other", name: "Bola", pinHash: await derivePinHash("7730", "r1") });
+    const session = await db.session.get("current");
+    expect((await checkOwnPin(db, amina.id, "7730", NOW)).status).toBe("wrong-pin");
+    expect((await db.terminal.get("current"))?.failedPins).toBe(1);
+    expect((await checkOwnPin(db, amina.id, "4821", NOW)).status).toBe("correct");
+    expect((await db.terminal.get("current"))?.failedPins).toBe(0);
+    expect(await db.session.get("current")).toEqual(session);
+    for (let i = 0; i < 5; i++) await checkOwnPin(db, amina.id, "0000", NOW);
+    expect((await checkOwnPin(db, amina.id, "4821", NOW)).status).toBe("locked");
+    expect((await signInWithPin(db, "4821", NOW)).status).toBe("locked");
   });
 
   test("ends after a long break, a long shift, or removal", async () => {

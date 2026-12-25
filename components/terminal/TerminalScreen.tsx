@@ -17,6 +17,8 @@ import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { SalesStatus } from "@/components/sync/SalesStatus";
 import type { LocalTerminal } from "@/lib/db/pos-db";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { OwnDetails } from "./OwnDetails";
+import { fieldClass } from "./styles";
 
 const SYNC_MESSAGES: Record<CatalogSyncResult, string> = {
   synced: "The menu is up to date.",
@@ -61,6 +63,9 @@ export function TerminalScreen() {
             />
           )}
           {registration && <SalesStatus />}
+          {registration && !registration.isRevoked && terminal.hasStaff && (
+            <OwnDetails />
+          )}
           {registration && !registration.isRevoked && (
             <p className="text-xs text-zinc-400 text-center">
               {terminal.hasStaff
@@ -166,9 +171,6 @@ function TerminalStatus({
     </section>
   );
 }
-
-const fieldClass =
-  "w-full h-10 px-3 rounded-lg border border-zinc-700 bg-panel text-sm text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
 
 function RegistrationForm({
   isReconnecting,

@@ -65,7 +65,8 @@ A connected terminal asks for a cashier PIN, and saves every order in its own da
 - `syncQueue` lists what the server still has to be told. Each operation has its own ID and a full copy of what was saved.
 - Cash is confirmed immediately. Card, POS terminal and transfer payments stay **not confirmed**, and block a second payment, because nothing connects the POS to a payment provider yet. The cashier can record that a payment did not go through.
 - `lib/session` handles sign-in. A session ends after 30 minutes without use or 12 hours; five wrong PINs lock sign-in for a minute, then longer. Locking keeps the open ticket.
-- PINs are stored only as slow hashes, but a short PIN can still be guessed by someone who copies the browser's data. A PIN identifies a cashier on a terminal and gives no access to the server.
+- PINs are stored only as slow hashes, but a short PIN can still be guessed by someone who copies the browser's data. A PIN identifies a cashier on a terminal and gives no access to the server, except to change that person's own details.
+- The signed-in cashier can change their own name and PIN under **Terminal**, with the PIN they use now (`lib/session/own-details.ts`). This needs a connection, because the server makes sure that no two people share a PIN. Someone who forgot their PIN gets a new one from a manager, under **Cashiers**.
 
 ### Sending sales
 

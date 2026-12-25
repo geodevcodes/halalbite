@@ -188,6 +188,8 @@ test("a connected terminal is readable in light mode, also offline", async ({ pa
   expect.soft(await hardToRead(page), "connected").toEqual([]);
   await page.goto(`${server.url}/terminal`);
   await expect(page.getByText("Menu stored on this terminal")).toBeVisible();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByLabel("Your name", { exact: true }).fill("Someone");
   expect.soft(await hardToRead(page), "terminal").toEqual([]);
 
   await server.goDown();

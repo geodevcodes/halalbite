@@ -9,11 +9,13 @@ const FREE_ATTEMPTS = 5;
 const FIRST_LOCK_MS = 60 * 1000;
 const LONGEST_LOCK_MS = 15 * 60 * 1000;
 
-export type SignInResult =
-  | { status: "signed-in" }
+type PinFailure =
   | { status: "wrong-pin" }
   | { status: "locked"; until: number }
   | { status: "not-connected" };
+
+export type SignInResult = { status: "signed-in" } | PinFailure;
+export type PinCheck = { status: "correct" } | PinFailure;
 
 /** Checks a PIN against the staff stored on this terminal. Works offline. */
 export async function signInWithPin(
@@ -21,6 +23,38 @@ export async function signInWithPin(
   pin: string,
   now = Date.now(),
 ): Promise<SignInResult> {
+  const result = await tryPin(
+    db,
+    pin,
+    () => true,
+    (staff) =>
+      db.session.put({
+        id: "current",
+        staffId: staff.id,
+        startedAt: now,
+        lastActiveAt: now,
+      }),
+    now,
+  );
+  return result.status === "correct" ? { status: "signed-in" } : result;
+}
+
+/** Asks one person for their PIN again. Wrong ones count as at sign-in. */
+export const checkOwnPin = (
+  db: PosDatabase,
+  staffId: string,
+  pin: string,
+  now = Date.now(),
+): Promise<PinCheck> =>
+  tryPin(db, pin, (staff) => staff.id === staffId, async () => {}, now);
+
+async function tryPin(
+  db: PosDatabase,
+  pin: string,
+  isAllowed: (staff: LocalStaffMember) => boolean,
+  onCorrect: (staff: LocalStaffMember) => PromiseLike<unknown>,
+  now: number,
+): Promise<PinCheck> {
   const before = await db.terminal.get("current");
   if (!before) return { status: "not-connected" };
   if (before.pinLockedUntil > now) {
@@ -29,7 +63,7 @@ export async function signInWithPin(
   const pinHash = await derivePinHash(pin, before.restaurantId);
 
   const tables = [db.terminal, db.staff, db.session];
-  return db.transaction("rw", tables, async (): Promise<SignInResult> => {
+  return db.transaction("rw", tables, async (): Promise<PinCheck> => {
     // Read again: another window may have used up the attempts meanwhile.
     const terminal = await db.terminal.get("current");
     if (!terminal) return { status: "not-connected" };
@@ -38,15 +72,10 @@ export async function signInWithPin(
     }
 
     const staff = await db.staff.filter((s) => s.pinHash === pinHash).first();
-    if (staff) {
-      await db.session.put({
-        id: "current",
-        staffId: staff.id,
-        startedAt: now,
-        lastActiveAt: now,
-      });
+    if (staff && isAllowed(staff)) {
+      await onCorrect(staff);
       await db.terminal.update("current", { failedPins: 0, pinLockedUntil: 0 });
-      return { status: "signed-in" };
+      return { status: "correct" };
     }
 
     const failedPins = terminal.failedPins + 1;

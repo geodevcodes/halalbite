@@ -105,6 +105,11 @@ for (const { name, width, height } of TABLETS) {
       await expect(page.getByTestId("connection-code")).toBeInViewport({ ratio: 1 });
       await page.getByRole("button", { name: /^Delete / }).last().tap();
       expect(await cutOff(page), "terminals").toEqual([]);
+      await page.goto(`${server.url}/terminal`);
+      await page.getByRole("button", { name: "Change", exact: true }).tap();
+      await page.getByRole("button", { name: "Save changes" }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole("button", { name: "Save changes" })).toBeInViewport({ ratio: 1 });
+      expect(await cutOff(page), "own details").toEqual([]);
     });
   });
 }
