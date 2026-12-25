@@ -145,3 +145,49 @@ export const readStored = (page: Page) =>
 
 export const card = (page: Page, text: string) =>
   page.locator(".aspect-square").filter({ hasText: text });
+
+/** Text that is hard to read against what is behind it (WCAG AA, 4.5:1). */
+export const hardToRead = (page: Page) =>
+  page.evaluate(() => {
+    const context = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const parse = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const over = (top: number[], below: number[]) =>
+      below.map((value, i) => (top[i] * top[3] + value * (255 - top[3])) / 255);
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((value) => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    const found = new Set<string>();
+    for (const element of document.querySelectorAll<HTMLElement>("body *")) {
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent!.trim())
+        .join("");
+      if (!/\w/.test(text) || !element.checkVisibility() || element.tagName === "OPTION") continue;
+      const chain: HTMLElement[] = [];
+      for (let e: HTMLElement | null = element; e; e = e.parentElement) chain.push(e);
+      const styles = chain.map((e) => getComputedStyle(e));
+      // Disabled controls are faded, and a photo has no single colour.
+      if (styles.some((s) => s.opacity !== "1" || s.backgroundImage !== "none")) continue;
+      const behind = styles.reduceRight(
+        (below, style) => over(parse(style.backgroundColor), below),
+        [255, 255, 255],
+      );
+      const color = element instanceof SVGElement ? styles[0].fill : styles[0].color;
+      const [a, b] = [luminance(over(parse(color), behind)), luminance(behind)];
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 4.5) found.add(`${ratio.toFixed(1)} "${text.slice(0, 30)}" ${element.getAttribute("class")}`);
+    }
+    return [...found];
+  });

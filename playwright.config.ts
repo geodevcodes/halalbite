@@ -23,6 +23,8 @@ export default defineConfig({
   webServer: [
     {
       command: "npx next start -p 3210",
+      // The customer menu is loaded by the site's own server.
+      env: { API_ORIGIN: "http://localhost:8090" },
       url: "http://localhost:3210",
       reuseExistingServer: false,
     },

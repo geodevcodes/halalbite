@@ -290,6 +290,12 @@ body {
 }
 
 @media print {
+  /* Dark mode would otherwise print dark margins. */
+  html:has(> body[data-printing]) {
+    color-scheme: light !important;
+    background: white;
+  }
+
   body[data-printing="receipt"] {
     background: white;
     min-height: 0;

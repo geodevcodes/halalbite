@@ -8,6 +8,7 @@ import { ConnectionIndicator } from "@/components/sync/ConnectionIndicator";
 import { useTerminal } from "@/lib/catalog/hooks";
 import { Cashiers } from "./Cashiers";
 import { Categories } from "./Categories";
+import { CustomerMenu } from "./CustomerMenu";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
 import { Managers } from "./Managers";
@@ -27,6 +28,7 @@ const TABS = [
   { id: "tables", name: "Tables", Content: Tables },
   { id: "menu-items", name: "Menu items", Content: MenuItems },
   { id: "categories", name: "Categories", Content: Categories },
+  { id: "customer-menu", name: "Customer menu", Content: CustomerMenu },
   { id: "stock", name: "Stock", Content: Stock },
   { id: "cashiers", name: "Cashiers", Content: Cashiers },
   { id: "managers", name: "Managers", Content: Managers, isOwnerOnly: true },

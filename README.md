@@ -16,7 +16,7 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You can start editing the page by modifying `app/(pos)/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
@@ -132,6 +132,14 @@ No screen can delete a sale that was not sent.
 - When two screens disagree, the server keeps whichever is further along. Only a recall from an up-to-date screen moves an order back.
 - A dish added to a finished order brings it back with only what is still to be made.
 
+### Customer menu
+
+`/m/<address>` is what customers open with a link or a QR code. It shares no code with the POS except the project: `app/(menu)` has its own layout and style sheet, and loads no database, sync or service worker. It follows the phone's light or dark mode.
+
+- The page is made by the site's own server from `GET /menus/:slug`, so `API_ORIGIN` must also be set while the site runs, not only when it is built. A change shows within about half a minute.
+- **Manager, Customer menu** publishes or hides it, sets its address, and makes the link, the QR code, a poster and a card for each table. A table's code ends in `?t=` and the table's ID.
+- Codes contain the address the manager's browser is using. To use another one, such as a domain only for menus, set `NEXT_PUBLIC_MENU_ORIGIN` (for example `https://menu.example.com`) and build again. Printed codes work as long as their old address still leads to this site.
+
 ### Dashboard
 
 After the cashier PIN, **Dashboard** shows the sales of this terminal, also offline. **All terminals** needs a connection and a manager's sign-in. A sale counts once it is paid, on the day the order was made. `lib/reports/sales-report.ts` must stay equal to `src/reports/sales-report.ts` in the server.
@@ -167,7 +175,7 @@ menu. Phones see a notice instead.
 The sun or moon button in every header switches the mode. Each device remembers
 its own choice, also offline; a new device starts dark.
 
-Colours that differ between the modes are named in `app/globals.css` (`bg-card`,
+Colours that differ between the modes are named in `app/(pos)/globals.css` (`bg-card`,
 `text-ink`, `border-line` and so on). Use those names in components instead of
 fixed colours. `tests/e2e/theme.spec.ts` checks that light mode text is readable.
 

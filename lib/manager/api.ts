@@ -111,6 +111,14 @@ export interface DiningTable {
   hasOpenOrder: boolean;
 }
 
+/** The menu customers open with a link or a QR code. */
+export interface MenuPage {
+  /** The last part of its address. */
+  slug: string;
+  isPublished: boolean;
+  note: string;
+}
+
 export type ProductInput = Omit<MenuProduct, "id">;
 
 /** A photo takes longer to send than anything else. */
@@ -178,6 +186,8 @@ export function createManagerApi(
     updateProduct: (id: string, changes: Partial<ProductInput>) =>
       send("PATCH", `/products/${id}`, changes),
     deleteProduct: (id: string) => send("DELETE", `/products/${id}`),
+    menuPage: () => get<MenuPage>("/menu-page"),
+    saveMenuPage: (page: MenuPage) => send("PUT", "/menu-page", page),
     uploadPhoto: (photo: Blob) => {
       const body = new FormData();
       body.append("file", photo, "photo.jpg");
