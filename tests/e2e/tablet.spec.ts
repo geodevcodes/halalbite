@@ -107,6 +107,9 @@ for (const { name, width, height } of TABLETS) {
       await page.getByRole("button", { name: "Add manager" }).tap();
       await expect(page.getByTestId("connection-code")).toBeVisible();
       expect(await cutOff(page), "managers").toEqual([]);
+      await page.getByRole("button", { name: "My PIN", exact: true }).tap();
+      await expect(page.getByRole("button", { name: "Save PIN" })).toBeVisible();
+      expect(await cutOff(page), "my pin").toEqual([]);
       await page.getByRole("button", { name: "Terminals", exact: true }).tap();
       await page.getByLabel("New terminal").fill("Tablet bar");
       await page.getByRole("button", { name: "Add terminal" }).tap();

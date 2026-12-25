@@ -238,6 +238,9 @@ test("cashiers and terminals are readable in light mode", async ({ page, server 
   await page.getByRole("button", { name: "Add manager" }).click();
   await expect(page.getByTestId("connection-code")).toBeVisible();
   expect.soft(await hardToRead(page), "managers").toEqual([]);
+  await page.getByRole("button", { name: "My PIN", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save PIN" })).toBeVisible();
+  expect.soft(await hardToRead(page), "my pin").toEqual([]);
 });
 
 test("the choice survives an offline restart, even on the fallback page", async ({ page, server }) => {

@@ -25,7 +25,7 @@ const SCREENS = [
   { path: "/dashboard", text: "to see its sales" },
   { path: "/transactions", text: "to see its transactions" },
   { path: "/sales-report", text: "to see its sales" },
-  { path: "/activate", text: "Choose your password" },
+  { path: "/activate", text: "Choose your password and PIN" },
   { path: "/manager", text: "Connect this terminal to a restaurant first" },
 ];
 

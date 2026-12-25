@@ -221,6 +221,9 @@ export function createManagerApi(
       ),
     deleteManagerInvite: (id: string) =>
       send("DELETE", `/managers/invites/${id}`),
+    /** The PIN of the person who is signed in here. */
+    myPin: () => get<{ hasPin: boolean }>("/my-pin"),
+    setMyPin: (pin: string) => send("PUT", "/my-pin", { pin }),
     staff: () => get<StaffMember[]>("/staff"),
     addCashier: (name: string, pin: string) =>
       send("POST", "/staff", { name, pin, role: "CASHIER" }),
@@ -230,7 +233,9 @@ export function createManagerApi(
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),
     saveSettings: (
-      settings: Partial<Omit<LocalSettings, "id" | "revision">>,
+      settings: Partial<Omit<LocalSettings, "id" | "revision">> & {
+        restaurantName?: string;
+      },
     ) => send("PATCH", "/settings", settings),
   };
 }

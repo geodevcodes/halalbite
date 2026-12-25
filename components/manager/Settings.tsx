@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { syncCatalog } from "@/lib/catalog/sync";
 import { ApiError } from "@/lib/catalog/api";
+import { useTerminal } from "@/lib/catalog/hooks";
 import { db, type LocalSettings } from "@/lib/db/pos-db";
 import {
   describeError,
@@ -19,9 +20,10 @@ const POLICIES: Record<LocalSettings["negativeStockPolicy"], string> = {
   ALLOW: "Allow without a warning",
 };
 
-/** What receipts say, and what happens when stock runs out. */
+/** The restaurant's name, what receipts say, and what happens when stock runs out. */
 export function Settings({ api, onExpired }: SectionProps) {
   const settings = useLiveQuery(() => db.settings.get("current"));
+  const registration = useTerminal()?.registration;
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
@@ -35,6 +37,7 @@ export function Settings({ api, onExpired }: SectionProps) {
     setMessage(null);
     try {
       await api.saveSettings({
+        restaurantName: text("restaurantName"),
         receiptAddress: text("receiptAddress"),
         receiptPhone: text("receiptPhone"),
         receiptFooter: text("receiptFooter"),
@@ -58,13 +61,25 @@ export function Settings({ api, onExpired }: SectionProps) {
       title="Settings"
       hint="These apply to every terminal of the restaurant."
       error={error}
-      isLoading={!settings}
+      isLoading={!settings || !registration}
     >
-      {settings && (
+      {settings && registration && (
         <form
           onSubmit={handleSubmit}
           className="rounded-lg bg-raised border border-line-strong p-4 space-y-4"
         >
+          <label className={label}>
+            <span>Restaurant name (on terminals, receipts and reports)</span>
+            <input
+              name="restaurantName"
+              required
+              pattern=".*\S.*"
+              title="Type a name"
+              maxLength={60}
+              defaultValue={registration.restaurantName}
+              className={`${fieldClass} w-full`}
+            />
+          </label>
           <label className={label}>
             <span>Address on receipts</span>
             <textarea

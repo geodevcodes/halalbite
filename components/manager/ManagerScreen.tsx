@@ -11,6 +11,7 @@ import { Categories } from "./Categories";
 import { Devices } from "./Devices";
 import { FlaggedSales } from "./FlaggedSales";
 import { Managers } from "./Managers";
+import { MyPin } from "./MyPin";
 import { MenuItems } from "./MenuItems";
 import { Settings } from "./Settings";
 import { ManagerSignInForm, useManagerSession } from "./ManagerSignIn";
@@ -30,6 +31,7 @@ const TABS = [
   { id: "cashiers", name: "Cashiers", Content: Cashiers },
   { id: "managers", name: "Managers", Content: Managers, isOwnerOnly: true },
   { id: "terminals", name: "Terminals", Content: Devices },
+  { id: "my-pin", name: "My PIN", Content: MyPin },
   { id: "settings", name: "Settings", Content: Settings },
 ];
 

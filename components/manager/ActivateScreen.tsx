@@ -14,7 +14,7 @@ const fieldClass =
   "w-full h-11 px-3 rounded-lg border border-zinc-700 bg-panel text-base text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
 
 /**
- * Where a new manager chooses a password with the code from the owner. It needs
+ * Where a new manager chooses a password and a PIN with the code from the owner. It needs
  * no connected terminal, and `works-on-phones` lets it open on small screens.
  */
 export function ActivateScreen() {
@@ -52,24 +52,21 @@ function Done() {
         Your account is ready
       </p>
       <p>
-        Sign in with your email and new password on a tablet or computer.{" "}
-        {isConnected ? (
-          <>
-            This device is connected, so open{" "}
-            <Link href="/manager" className="text-orange-400 font-semibold">
-              Manager
-            </Link>
-            .
-          </>
-        ) : (
-          <>
-            To connect a new device, open{" "}
-            <Link href="/terminal" className="text-orange-400 font-semibold">
-              Terminal
-            </Link>{" "}
-            on it. On a connected one, open Manager.
-          </>
+        <strong>Your PIN</strong> opens the POS on every connected tablet or
+        computer, within a minute.{" "}
+        {isConnected && (
+          <Link href="/" className="text-orange-400 font-semibold">
+            Go to the PIN screen
+          </Link>
         )}
+      </p>
+      <p>
+        <strong>Your email and password</strong> open the Manager pages, and can
+        connect a new device under{" "}
+        <Link href="/terminal" className="text-orange-400 font-semibold">
+          Terminal
+        </Link>
+        .
       </p>
     </div>
   );
@@ -94,6 +91,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
         email: String(values.get("email")).trim(),
         code: String(values.get("code")),
         password,
+        pin: String(values.get("pin")),
       });
       onDone();
     } catch (cause) {
@@ -105,7 +103,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-sm font-bold">Choose your password</h2>
+        <h2 className="text-sm font-bold">Choose your password and PIN</h2>
         <p className="text-xs text-zinc-400">
           The restaurant&apos;s owner adds you under Manager, Managers, and gives
           you a code.
@@ -157,6 +155,19 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
           className={fieldClass}
         />
       </label>
+      <label className="block space-y-1 text-[11px] text-zinc-400">
+        <span>PIN for the tablets and tills, 4 to 8 digits</span>
+        <input
+          name="pin"
+          type="password"
+          inputMode="numeric"
+          required
+          pattern="[0-9]{4,8}"
+          title="4 to 8 digits"
+          autoComplete="off"
+          className={fieldClass}
+        />
+      </label>
       {error && (
         <p role="alert" className="text-xs text-red-400">
           {error}
@@ -176,6 +187,9 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
 function describe(error: unknown): string {
   if (!(error instanceof ApiError) || error.status >= 500) {
     return "The server cannot be reached. Check the connection and try again. If the code then no longer works, try to sign in: your account may already be ready.";
+  }
+  if (error.status === 409) {
+    return "Someone already uses this PIN. Choose a different one.";
   }
   if (error.status === 429) return "Too many attempts. Wait a minute.";
   return "The email or code is wrong, or the code no longer works. Ask the owner for a new one.";

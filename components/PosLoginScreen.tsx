@@ -384,6 +384,14 @@ export function PosLoginScreen() {
                 </Link>
               </p>
             )}
+            {cashier.status === "signed-out" && cashier.hasStaff && (
+              <p className="text-xs sm:text-[13px] text-zinc-400">
+                Manager without a PIN?{" "}
+                <Link href="/manager?tab=my-pin" className="underline">
+                  Choose one
+                </Link>
+              </p>
+            )}
             <p
               // onClick={() => setIsWalkthroughOpen(true)}
               className="text-xs sm:text-[13px] italic text-zinc-400 hover:text-ink transition-colors cursor-pointer"

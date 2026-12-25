@@ -137,11 +137,12 @@ export const signInManager = (email: string, password: string) =>
     body: JSON.stringify({ email, password }),
   });
 
-/** Sets a new manager's password, with the code from the owner. */
+/** Sets a new manager's password and PIN, with the code from the owner. */
 export const activateManager = (details: {
   email: string;
   code: string;
   password: string;
+  pin: string;
 }) =>
   request<void>("/auth/activate", {
     method: "POST",
