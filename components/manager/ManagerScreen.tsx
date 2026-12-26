@@ -39,7 +39,8 @@ const TABS = [
 
 /**
  * Puts right what terminals cannot decide on their own. It works on the server,
- * so it needs a connection and a manager's password every time.
+ * so it needs a connection and a manager's password every time. It opens on any
+ * device, also a phone, and does not make that device a terminal.
  */
 export function ManagerScreen() {
   const terminal = useTerminal();
@@ -50,7 +51,7 @@ export function ManagerScreen() {
     tabs.find(({ id }) => id === wantedTab) ?? tabs[0];
 
   return (
-    <div className="min-h-screen w-full bg-page text-ink flex flex-col select-none">
+    <div className="works-on-phones min-h-screen w-full bg-page text-ink flex flex-col select-none">
       <header className="h-14 bg-panel border-b border-line px-4 flex items-center gap-3 shrink-0">
         <Link
           href="/"
@@ -59,8 +60,13 @@ export function ManagerScreen() {
         >
           <ArrowLeft size={16} />
         </Link>
-        <h1 className="text-sm font-bold">Manager</h1>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="min-w-0">
+          <h1 className="text-sm font-bold">Manager</h1>
+          {api && !terminal?.registration && (
+            <p className="text-xs text-zinc-400 truncate">{api.restaurantName}</p>
+          )}
+        </div>
+        <div className="ml-auto flex items-center gap-3 shrink-0">
           <ConnectionIndicator align="right" />
           <ThemeToggle />
           {api && (
@@ -75,18 +81,13 @@ export function ManagerScreen() {
         </div>
       </header>
 
-      <main className="flex-1 bg-well p-6">
-        {terminal && !terminal.registration && (
-          <p className="text-xs text-zinc-400 text-center">
-            Connect this terminal to a restaurant first, under{" "}
-            <Link href="/terminal" className="text-orange-400 font-semibold">
-              Terminal
-            </Link>
-            .
-          </p>
-        )}
-        {terminal?.registration && !api && (
-          <ManagerSignInForm message={message} onSignedIn={signIn} />
+      <main className="flex-1 bg-well p-4 sm:p-6">
+        {terminal && !api && (
+          <ManagerSignInForm
+            message={message}
+            isOwnDevice={!terminal.registration}
+            onSignedIn={signIn}
+          />
         )}
         {api && (
           <div className="max-w-2xl mx-auto space-y-5">
@@ -97,7 +98,7 @@ export function ManagerScreen() {
                   type="button"
                   aria-pressed={tab === id}
                   onClick={() => openManagerTab(id)}
-                  className={`px-3.5 py-1.5 rounded-[4px] text-xs cursor-pointer ${
+                  className={`px-3.5 py-2 sm:py-1.5 rounded-[4px] text-xs cursor-pointer ${
                     tab === id
                       ? "border border-brand-deep text-ink bg-subtle font-semibold"
                       : "border border-transparent text-zinc-400 hover:text-ink"

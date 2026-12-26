@@ -155,7 +155,7 @@ test("a new restaurant name reaches the terminal", async ({ page, server, manage
   try {
     await field.fill(name);
     await button(page, "Save settings").click();
-    await expect(page.getByText("Saved. Other terminals")).toBeVisible();
+    await expect(page.getByText("Saved. Every terminal")).toBeVisible();
     await server.goDown();
     await page.goto(server.url);
     await expect(page.getByRole("heading", { name })).toBeVisible();

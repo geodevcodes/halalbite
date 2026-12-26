@@ -20,6 +20,12 @@ export function ConnectNotice() {
         Connect terminal
       </Link>
       <p>
+        Owner or manager, and not selling here?{" "}
+        <Link href="/manager" className="text-orange-400 font-semibold">
+          Open the Manager page
+        </Link>
+      </p>
+      <p>
         New manager?{" "}
         <Link href="/activate" className="text-orange-400 font-semibold">
           Set up your account

@@ -88,7 +88,7 @@ export function Managers({ api, onExpired }: SectionProps) {
         {invites.map((invite) => (
           <Card key={invite.id} name={invite.name}>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-40 space-y-1">
+              <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
                 <p className="font-bold break-words">{invite.name}</p>
                 <p className="text-zinc-400 break-all">{invite.email}</p>
                 <p className="text-amber-300">Has not chosen a password yet</p>
@@ -112,7 +112,10 @@ export function Managers({ api, onExpired }: SectionProps) {
               />
             </div>
             {shownCode?.id === invite.id ? (
-              <OneTimeCode code={shownCode.code}>
+              <OneTimeCode
+                code={shownCode.code}
+                invitation={`You are invited to manage ${api.restaurantName} on HalalBite.\n\n1. Open ${window.location.origin}/activate\n2. Type your email: ${invite.email}\n3. Type this code: ${shownCode.code}\n\nIt works once, until ${describeTime(invite.expiresAt)}. Do not share it.`}
+              >
                 Give this code only to {invite.name}. They open{" "}
                 <Address path="/activate" />, also on a phone, and choose their
                 password. It works once, until {describeTime(invite.expiresAt)}.
@@ -127,7 +130,7 @@ export function Managers({ api, onExpired }: SectionProps) {
         {managers.map((manager) => (
           <Card key={manager.id} name={manager.name}>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-40 space-y-1">
+              <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
                 <p className="font-bold break-words">{manager.name}</p>
                 <p className="text-zinc-400 break-all">{manager.email}</p>
               </div>

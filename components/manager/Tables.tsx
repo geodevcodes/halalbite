@@ -132,7 +132,7 @@ function TableList({ api, onExpired }: SectionProps) {
                     />
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex-1 min-w-32">
+                      <div className="flex-1 min-w-full sm:min-w-32">
                         <p className="font-semibold break-words">{table.name}</p>
                         <p className="text-zinc-400">
                           {table.hasOpenOrder ? "Has an unpaid order" : "Free"}

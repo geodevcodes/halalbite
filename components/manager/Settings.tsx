@@ -1,20 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
 import { syncCatalog } from "@/lib/catalog/sync";
-import { ApiError } from "@/lib/catalog/api";
-import { useTerminal } from "@/lib/catalog/hooks";
-import { db, type LocalSettings } from "@/lib/db/pos-db";
+import type { ManagerSettings } from "@/lib/manager/api";
 import {
-  describeError,
   fieldClass,
   primaryClass,
   Section,
+  useServerData,
   type SectionProps,
 } from "./shared";
 
-const POLICIES: Record<LocalSettings["negativeStockPolicy"], string> = {
+const POLICIES: Record<ManagerSettings["negativeStockPolicy"], string> = {
   WARN: "Warn, but allow the sale",
   BLOCK: "Refuse the sale",
   ALLOW: "Allow without a warning",
@@ -22,20 +19,21 @@ const POLICIES: Record<LocalSettings["negativeStockPolicy"], string> = {
 
 /** The restaurant's name, what receipts say, and what happens when stock runs out. */
 export function Settings({ api, onExpired }: SectionProps) {
-  const settings = useLiveQuery(() => db.settings.get("current"));
-  const registration = useTerminal()?.registration;
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const {
+    data: settings,
+    error,
+    isBusy,
+    change,
+    reload,
+  } = useServerData(api.settings, onExpired);
+  const [isSaved, setIsSaved] = useState<boolean>(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const text = (name: string) => String(values.get(name)).trim();
-    setIsBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
+    setIsSaved(false);
+    const isDone = await change(async () => {
       await api.saveSettings({
         restaurantName: text("restaurantName"),
         receiptAddress: text("receiptAddress"),
@@ -43,16 +41,12 @@ export function Settings({ api, onExpired }: SectionProps) {
         receiptFooter: text("receiptFooter"),
         negativeStockPolicy: text(
           "negativeStockPolicy",
-        ) as LocalSettings["negativeStockPolicy"],
+        ) as ManagerSettings["negativeStockPolicy"],
       });
+      // A terminal has it itself before this says so. Elsewhere it does nothing.
       await syncCatalog();
-      setMessage("Saved. Other terminals receive it within a minute.");
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) onExpired();
-      else setError(describeError(cause));
-    } finally {
-      setIsBusy(false);
-    }
+    });
+    setIsSaved(isDone);
   };
 
   const label = "block space-y-1 text-[11px] text-zinc-400";
@@ -61,9 +55,10 @@ export function Settings({ api, onExpired }: SectionProps) {
       title="Settings"
       hint="These apply to every terminal of the restaurant."
       error={error}
-      isLoading={!settings || !registration}
+      isLoading={!settings}
+      onRetry={settings ? undefined : reload}
     >
-      {settings && registration && (
+      {settings && (
         <form
           onSubmit={handleSubmit}
           className="rounded-lg bg-raised border border-line-strong p-4 space-y-4"
@@ -76,7 +71,7 @@ export function Settings({ api, onExpired }: SectionProps) {
               pattern=".*\S.*"
               title="Type a name"
               maxLength={60}
-              defaultValue={registration.restaurantName}
+              defaultValue={settings.restaurantName}
               className={`${fieldClass} w-full`}
             />
           </label>
@@ -126,9 +121,9 @@ export function Settings({ api, onExpired }: SectionProps) {
           <button type="submit" disabled={isBusy} className={primaryClass}>
             {isBusy ? "Saving..." : "Save settings"}
           </button>
-          {message && (
+          {isSaved && (
             <p role="status" className="text-xs text-zinc-300">
-              {message}
+              Saved. Every terminal receives it within a minute.
             </p>
           )}
         </form>

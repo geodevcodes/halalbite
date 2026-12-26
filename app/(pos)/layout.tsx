@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { CatalogSync } from "@/components/catalog/CatalogSync";
@@ -102,8 +103,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p className="desktop-only-notice__brand">HalalBite</p>
             <h1 id="desktop-only-title">Larger screen required</h1>
             <p>
-              HalalBite works on tablets and desktops. Please open it on a
-              larger screen to continue.
+              HalalBite takes orders on tablets and desktops. Please open it on
+              a larger screen to continue.
+            </p>
+            <p>
+              Owner or manager? <Link href="/manager">Open the Manager page</Link>
             </p>
           </div>
         </section>

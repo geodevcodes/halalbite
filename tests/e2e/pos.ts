@@ -105,6 +105,18 @@ export async function openManager(page: Page, server: UnreliableServer, tab = ""
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
+/** Controls that could not be reached without scrolling sideways. */
+export const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".desktop-app :is(button, a, input, select, th)")]
+      .filter((element) => {
+        const { width, right } = element.getBoundingClientRect();
+        const isStrip = element.closest("aside.overflow-x-auto");
+        return width > 0 && right > window.innerWidth + 1 && !isStrip;
+      })
+      .map((element) => element.title || element.textContent),
+  );
+
 /** Connects the terminal, signs in a cashier and opens Quick Sales. */
 export async function openPos(page: Page, server: UnreliableServer) {
   await connectTerminal(page, server);

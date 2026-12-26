@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "@/lib/db/pos-db";
 import type { StockChange, StockMovement } from "@/lib/manager/api";
 import {
   buttonClass,
@@ -30,13 +28,20 @@ const KIND_LABELS: Record<StockMovement["kind"], string> = {
 
 /** Counting, deliveries and the history of every tracked product. */
 export function Stock({ api, onExpired }: SectionProps) {
-  const { data, error, isBusy, change } = useServerData(api.stock, onExpired);
-  const products = useLiveQuery(() => db.products.orderBy("id").toArray());
+  const load = useCallback(
+    () => Promise.all([api.stock(), api.products()]),
+    [api],
+  );
+  const { data, error, isBusy, change, reload } = useServerData(
+    load,
+    onExpired,
+  );
   const [search, setSearch] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [changeCount, setChangeCount] = useState<number>(0);
-  const levels = new Map(data?.map((l) => [l.productId, l.quantity]));
-  const shown = (products ?? [])
+  const [stock, products] = data ?? [[], []];
+  const levels = new Map(stock.map((l) => [l.productId, l.quantity]));
+  const shown = products
     .filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -45,7 +50,8 @@ export function Stock({ api, onExpired }: SectionProps) {
       title="Stock"
       hint="The first count starts tracking a product. Products that were never counted can always be sold."
       error={error}
-      isLoading={!data || !products}
+      isLoading={!data}
+      onRetry={data ? undefined : reload}
     >
       {data && (
         <>
@@ -141,7 +147,7 @@ function ChangeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
+    <form onSubmit={handleSubmit} className="flex flex-wrap gap-2">
       <select
         value={action}
         aria-label="What happened"
@@ -172,7 +178,7 @@ function ChangeForm({
         }}
         placeholder={action === "COUNT" ? "How many are there?" : "How many?"}
         aria-label="Quantity"
-        className={`${fieldClass} flex-1`}
+        className={`${fieldClass} flex-1 min-w-44`}
       />
       <button type="submit" disabled={isBusy} className={primaryClass}>
         Save

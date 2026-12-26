@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
-import { connectTerminal, openManager, openPos, signInAtHome, test } from "./pos";
+import { expect } from "@playwright/test";
+import { connectTerminal, cutOff, openManager, openPos, signInAtHome, test } from "./pos";
 
 // Selling on tablets, held either way.
 test.use({ baseURL: "http://localhost:3210" });
@@ -25,18 +25,6 @@ const SCREENS = [
   "/manager",
   "/activate",
 ];
-
-/** Controls a cashier could not reach without scrolling sideways. */
-const cutOff = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>(".desktop-app :is(button, a, input, select, th)")]
-      .filter((element) => {
-        const { width, right } = element.getBoundingClientRect();
-        const isStrip = element.closest("aside.overflow-x-auto");
-        return width > 0 && right > window.innerWidth + 1 && !isStrip;
-      })
-      .map((element) => element.title || element.textContent),
-  );
 
 for (const { name, width, height } of TABLETS) {
   test.describe(name, () => {
@@ -153,6 +141,9 @@ test.describe("phone", () => {
     await page.goto("/");
     await expect(page.getByText("Larger screen required")).toBeVisible();
     await expect(page.locator(".desktop-app")).toBeHidden();
+    await page.getByRole("link", { name: "Open the Manager page" }).click();
+    await expect(page.getByText("Larger screen required")).toBeHidden();
+    await expect(page.getByLabel("Manager email")).toBeVisible();
   });
 
   test("lets a new manager choose a password", async ({ page }) => {

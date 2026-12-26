@@ -106,7 +106,7 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 
 ### Manager page
 
-**Manager** on the home screen needs a connection and a manager's email and password. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. There a manager can:
+**Manager** (`/manager`) needs a connection and a manager's email and password. It opens on any device, also a phone, and does not make that device a terminal: it only talks to the server, so its tabs must not read the terminal's own database. On a connected terminal it accepts only that restaurant's managers. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. There a manager can:
 
 - look at flagged sales and mark them as checked;
 - settle card and transfer payments that cashiers saved as not received yet. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;
@@ -117,9 +117,9 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 
 No screen can delete a sale that was not sent.
 
-**Managers** is only shown to the owner. It adds managers by name and email and shows a code that works once, for 24 hours. The new manager opens `/activate`, which also works on a phone, and chooses a password, and a PIN for the PIN screen of the terminals. The owner, and managers from before there were PINs, choose theirs under **My PIN**. The PIN opens the POS; the Manager pages always ask for the password. The restaurant's name is changed under **Settings**. Removing a manager ends their access at once, but not that of the terminals they connected. The owner's own account is made on the server; see its README.
+**Managers** is only shown to the owner. It adds managers by name and email and shows a code that works once, for 24 hours, with a button to send the invitation. The new manager opens `/activate`, which also works on a phone, and chooses a password, and a PIN for the PIN screen of the terminals. The owner, and managers from before there were PINs, choose theirs under **My PIN**. The PIN opens the POS; the Manager pages always ask for the password. The restaurant's name is changed under **Settings**. Removing a manager ends their access at once, but not that of the terminals they connected. The owner's own account is made on the server; see its README.
 
-**Adding a terminal** shows a code that works once, for one hour. On the new device, open **Terminal**, choose **Connection code** and type it, so nobody has to enter a manager's password there. The very first terminal is connected with a manager's sign-in, because the Manager page itself needs a connected terminal.
+**Adding a terminal** shows a code that works once, for one hour. On the new device, open **Terminal**, choose **Connection code** and type it, so nobody has to enter a manager's password there. A manager can also sign in on the new device instead.
 
 **Deleting a terminal** cuts it off. Its past sales stay in the reports. Sales it had not sent stay on it, and are sent once the same browser is connected again.
 

@@ -130,6 +130,11 @@ export interface DiningTable {
   hasOpenOrder: boolean;
 }
 
+export type ManagerSettings = Pick<
+  LocalSettings,
+  "receiptAddress" | "receiptPhone" | "receiptFooter" | "negativeStockPolicy"
+> & { restaurantName: string };
+
 /** The menu customers open with a link or a QR code. */
 export interface MenuPage {
   /** The last part of its address. */
@@ -151,6 +156,7 @@ export type StockChange =
 export function createManagerApi(
   accessToken: string,
   role: ManagerAccount["role"],
+  restaurantName: string,
 ) {
   const headers = asManager(accessToken);
   const get = <T>(path: string) => request<T>(path, { headers });
@@ -159,6 +165,8 @@ export function createManagerApi(
   return {
     /** The server refuses the manager accounts to everyone else. */
     isOwner: role === "OWNER",
+    /** When signing in. */
+    restaurantName,
     flaggedSales: () =>
       get<FlaggedSale[]>("/sync/operations?status=REQUIRES_RECONCILIATION"),
     resolveSale: (id: string, note: string) =>
@@ -288,17 +296,19 @@ export function createManagerApi(
     deleteStaff: (id: string) => send("DELETE", `/staff/${id}`),
     deviceHistory: (deviceId: string) =>
       get<FlaggedSale[]>(`/sync/operations?deviceId=${deviceId}`),
-    saveSettings: (
-      settings: Partial<Omit<LocalSettings, "id" | "revision">> & {
-        restaurantName?: string;
-      },
-    ) => send("PATCH", "/settings", settings),
+    settings: () => get<ManagerSettings>("/settings"),
+    saveSettings: (settings: ManagerSettings) =>
+      send("PATCH", "/settings", settings),
   };
 }
 
 export type ManagerApi = ReturnType<typeof createManagerApi>;
 
-/** Signs in for this restaurant only. */
+/**
+ * Signs in on any device. A connected terminal only accepts the managers of its
+ * own restaurant; anywhere else it is the restaurant of whoever signs in. The
+ * server decides what they may see and do, and this never connects a terminal.
+ */
 export async function openManagerSession(
   db: PosDatabase,
   email: string,
@@ -309,6 +319,8 @@ export async function openManagerSession(
     password,
   );
   const terminal = await db.terminal.get("current");
-  if (terminal?.restaurantId !== restaurant.id) throw new WrongRestaurantError();
-  return createManagerApi(accessToken, user.role);
+  if (terminal && terminal.restaurantId !== restaurant.id) {
+    throw new WrongRestaurantError();
+  }
+  return createManagerApi(accessToken, user.role, restaurant.name);
 }

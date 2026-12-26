@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Share2 } from "lucide-react";
 import { ApiError } from "@/lib/catalog/api";
 import { syncCatalog, WrongRestaurantError } from "@/lib/catalog/sync";
 import type { ManagerApi } from "@/lib/manager/api";
@@ -329,9 +329,12 @@ export function useCodeCheck(isCodeShown: boolean, reload: () => void) {
 /** A code that is shown once, and what to do with it. */
 export function OneTimeCode({
   code,
+  invitation,
   children,
 }: {
   code: string;
+  /** A message to send to the person who needs the code. */
+  invitation?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -343,6 +346,44 @@ export function OneTimeCode({
         {code}
       </p>
       <p className="text-zinc-300">{children}</p>
+      {invitation && <SendButton text={invitation} />}
+    </div>
+  );
+}
+
+/** Opens the phone's own share menu, or copies the text where there is none. */
+function SendButton({ text }: { text: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const canShare = typeof navigator.share === "function";
+
+  const handleClick = async () => {
+    setNote(null);
+    try {
+      if (canShare) {
+        await navigator.share({ text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setNote("Copied. Paste it in a message to them.");
+      }
+    } catch (cause) {
+      // Closing the share menu is not a problem.
+      if ((cause as Error).name === "AbortError") return;
+      setNote("That did not work. Write the code down instead.");
+    }
+  };
+
+  const Icon = canShare ? Share2 : note ? Check : Copy;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => void handleClick()}
+        className={`${primaryClass} flex items-center gap-1.5`}
+      >
+        <Icon size={14} />
+        {canShare ? "Send invitation" : "Copy invitation"}
+      </button>
+      {note && <p role="status" className="text-zinc-300">{note}</p>}
     </div>
   );
 }

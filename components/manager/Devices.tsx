@@ -96,7 +96,7 @@ export function Devices({ api, onExpired }: SectionProps) {
         {invites.map((invite) => (
           <Card key={invite.id} name={invite.name}>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-40 space-y-1">
+              <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
                 <p className="font-bold break-words">{invite.name}</p>
                 <p className="text-amber-300">Waiting to be connected</p>
               </div>
@@ -151,7 +151,7 @@ export function Devices({ api, onExpired }: SectionProps) {
               />
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-1 min-w-40 space-y-1">
+                <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
                   <p className="font-bold break-words">
                     {device.name}
                     {device.number !== null && ` (${device.number})`}

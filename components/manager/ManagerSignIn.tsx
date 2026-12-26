@@ -34,16 +34,25 @@ export function useManagerSession() {
   useEffect(() => {
     if (!api) return;
     let timer = setTimeout(expire, IDLE_LIMIT_MS);
+    let lastActiveAt = Date.now();
     const onActivity = () => {
       clearTimeout(timer);
+      // Timers stand still while a phone is locked, but the clock does not.
+      if (Date.now() - lastActiveAt >= IDLE_LIMIT_MS) return expire();
+      lastActiveAt = Date.now();
       timer = setTimeout(expire, IDLE_LIMIT_MS);
+    };
+    const onReturn = () => {
+      if (Date.now() - lastActiveAt >= IDLE_LIMIT_MS) expire();
     };
     window.addEventListener("pointerdown", onActivity);
     window.addEventListener("keydown", onActivity);
+    document.addEventListener("visibilitychange", onReturn);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("pointerdown", onActivity);
       window.removeEventListener("keydown", onActivity);
+      document.removeEventListener("visibilitychange", onReturn);
     };
   }, [api, expire]);
 
@@ -52,9 +61,12 @@ export function useManagerSession() {
 
 export function ManagerSignInForm({
   message,
+  isOwnDevice = false,
   onSignedIn,
 }: {
   message: string | null;
+  /** Not a terminal, so nobody else is likely to use it. */
+  isOwnDevice?: boolean;
   onSignedIn: (api: ManagerApi) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +102,10 @@ export function ManagerSignInForm({
       <div className="space-y-1">
         <h2 className="text-sm font-bold">Manager sign-in</h2>
         <p className="text-xs text-zinc-400">
-          Needs a connection. You are signed out when you leave this page.
+          {isOwnDevice
+            ? "For the owner and managers, on any phone, tablet or computer. "
+            : "Needs a connection. "}
+          You are signed out when you leave this page.
         </p>
       </div>
       <label className="block space-y-1 text-[11px] text-zinc-400">
@@ -99,7 +114,7 @@ export function ManagerSignInForm({
           name="email"
           type="email"
           required
-          autoComplete="off"
+          autoComplete={isOwnDevice ? "username" : "off"}
           className={`${fieldClass} w-full`}
         />
       </label>
@@ -109,7 +124,7 @@ export function ManagerSignInForm({
           name="password"
           type="password"
           required
-          autoComplete="off"
+          autoComplete={isOwnDevice ? "current-password" : "off"}
           className={`${fieldClass} w-full`}
         />
       </label>
@@ -121,7 +136,7 @@ export function ManagerSignInForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className={`${primaryClass} w-full`}
+        className={`${primaryClass} w-full ${isOwnDevice ? "h-11" : ""}`}
       >
         {isSubmitting ? "Signing in..." : "Sign in"}
       </button>
@@ -131,6 +146,14 @@ export function ManagerSignInForm({
           Set up your account
         </Link>
       </p>
+      {isOwnDevice && (
+        <p className="text-xs text-zinc-400 text-center">
+          Taking orders on this device?{" "}
+          <Link href="/terminal" className="text-orange-400 font-semibold">
+            Connect it as a terminal
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

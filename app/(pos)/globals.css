@@ -263,6 +263,17 @@ body {
     max-width: 28rem;
   }
 
+  .desktop-only-notice__content a {
+    color: var(--brand-ink);
+    font-weight: 600;
+  }
+
+  /* iPhones zoom in on fields with smaller text, and stay zoomed in. */
+  .works-on-phones :is(input:not([type="checkbox"]), select, textarea) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
   .desktop-only-notice__brand {
     margin-bottom: 1.5rem;
     color: var(--brand-ink);
@@ -278,7 +289,7 @@ body {
     font-weight: 700;
   }
 
-  .desktop-only-notice__content > p:last-child {
+  .desktop-only-notice__content > p:not(.desktop-only-notice__brand) {
     color: var(--color-zinc-400);
     line-height: 1.6;
   }

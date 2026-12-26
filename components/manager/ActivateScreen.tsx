@@ -61,8 +61,12 @@ function Done() {
         )}
       </p>
       <p>
-        <strong>Your email and password</strong> open the Manager pages, and can
-        connect a new device under{" "}
+        <strong>Your email and password</strong> open the{" "}
+        <Link href="/manager" className="text-orange-400 font-semibold">
+          Manager page
+        </Link>{" "}
+        on any phone, tablet or computer. They can also connect a new device for
+        taking orders under{" "}
         <Link href="/terminal" className="text-orange-400 font-semibold">
           Terminal
         </Link>

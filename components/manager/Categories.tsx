@@ -95,7 +95,7 @@ export function Categories({ api, onExpired }: SectionProps) {
                       />
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex-1 min-w-32">
+                        <div className="flex-1 min-w-full sm:min-w-32">
                           <p className="font-semibold break-words">
                             {category.name}
                           </p>

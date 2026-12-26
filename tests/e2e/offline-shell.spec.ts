@@ -22,7 +22,7 @@ const SCREENS = [
   { path: "/kitchen", text: "to see its kitchen orders" },
   { path: "/kitchen-display", text: "to see its kitchen orders" },
   { path: "/activate", text: "Choose your password and PIN" },
-  { path: "/manager", text: "Connect this terminal to a restaurant first" },
+  { path: "/manager", text: "Manager sign-in" },
 ];
 
 /** Opens the POS and waits until the offline shell is installed. */

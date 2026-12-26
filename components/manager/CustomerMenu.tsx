@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Check, Copy, Download, ExternalLink, Printer } from "lucide-react";
-import { useTerminal } from "@/lib/catalog/hooks";
 import type { DiningTable, MenuPage } from "@/lib/manager/api";
 import { qrImage } from "@/lib/manager/qr-code";
 import { isLocalLink, menuLink, menuOrigin } from "@/lib/menu/link";
@@ -23,6 +22,8 @@ import {
 export function CustomerMenu({ api, onExpired }: SectionProps) {
   const page = useServerData(api.menuPage, onExpired);
   const tables = useServerData(api.tables, onExpired);
+  // Posters carry the newest name, also after it was changed just now.
+  const settings = useServerData(api.settings, onExpired);
   const { data, error, isBusy, change, reload } = page;
   const [isSaved, setIsSaved] = useState<boolean>(false);
 
@@ -48,6 +49,7 @@ export function CustomerMenu({ api, onExpired }: SectionProps) {
           />
           {data.isPublished && (
             <Codes
+              restaurantName={settings.data?.restaurantName ?? api.restaurantName}
               slug={data.slug}
               tables={tables.data}
               tablesError={tables.error}
@@ -164,15 +166,16 @@ function PageForm({
 }
 
 function Codes({
+  restaurantName,
   slug,
   tables,
   tablesError,
 }: {
+  restaurantName: string;
   slug: string;
   tables: DiningTable[] | null;
   tablesError: string | null;
 }) {
-  const restaurantName = useTerminal()?.registration?.restaurantName ?? "";
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Tables left out of the print. New tables are in it by themselves. */
