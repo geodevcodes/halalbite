@@ -193,7 +193,7 @@ fixed colours. `tests/e2e/theme.spec.ts` checks that light mode text is readable
 
 ## Search engines and shared links
 
-`lib/seo.ts` has the name, description and public address of the site. Vercel supplies the address (`VERCEL_PROJECT_PRODUCTION_URL`), so after a new domain is connected and the site is deployed again, links, `robots.txt` and `sitemap.xml` use it. `NEXT_PUBLIC_SITE_URL` overrides it.
+`lib/seo.ts` has the name, description and public address of the site. Until there is a domain, that is `halalbite-pos.vercel.app`. Vercel supplies the domain (`VERCEL_PROJECT_PRODUCTION_URL`), so after a new one is connected and the site is deployed again, links, `robots.txt` and `sitemap.xml` use it. `NEXT_PUBLIC_SITE_URL` overrides it.
 
 - Only the start page and the customer menus may appear in search results. All other pages are for staff and say `noindex`, which new POS pages do by themselves. A page's title gets `| HalalBite POS` added.
 - Every menu has its own title, picture and dishes for search engines. The addresses in the codes on tables all count as the same menu.

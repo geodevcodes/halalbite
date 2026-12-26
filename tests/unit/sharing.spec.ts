@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { CustomerMenu, Dish } from "@/lib/menu/menu";
 import { loadSharePhoto } from "@/lib/menu/share-photo";
 import { menuStructuredData } from "@/lib/menu/structured-data";
-import { jsonLd } from "@/lib/seo";
+import { jsonLd, siteAddress } from "@/lib/seo";
 
 const dish = (changes: Partial<Dish> = {}): Dish => ({
   id: "1", name: "Suya", description: null, priceMinor: 250_050, imageUrl: null, isSoldOut: false, ...changes,
@@ -32,6 +32,15 @@ test("search engines get the dishes, prices and what is sold out", () => {
   expect(first.offers).toMatchObject({ price: "2500.50", priceCurrency: "NGN", availability: "https://schema.org/InStock" });
   expect(second.offers.availability).toBe("https://schema.org/SoldOut");
   expect(data).not.toHaveProperty("address");
+});
+
+test("links use the site's own domain, and the usual address until there is one", () => {
+  const address = (env: Record<string, string>) => siteAddress(env).origin;
+  expect(address({})).toBe("http://localhost:3000");
+  expect(address({ VERCEL: "1" })).toBe("https://halalbite-pos.vercel.app");
+  expect(address({ VERCEL_PROJECT_PRODUCTION_URL: "halalbite-mu.vercel.app" })).toBe("https://halalbite-pos.vercel.app");
+  expect(address({ VERCEL_PROJECT_PRODUCTION_URL: "halalbite.com" })).toBe("https://halalbite.com");
+  expect(address({ VERCEL_PROJECT_PRODUCTION_URL: "a.com", NEXT_PUBLIC_SITE_URL: "https://b.com" })).toBe("https://b.com");
 });
 
 test("a name cannot break out of the page's script", () => {
