@@ -147,6 +147,15 @@ test("a shared link shows the restaurant, and unknown addresses are explained", 
   ).text();
   expect(html).toContain(`<title>${name} - Menu</title>`);
   expect(html).toContain('property="og:title"');
+  expect(html).toContain(`rel="canonical" href="http://localhost:3000/m/${slug}"`);
+  const picture = new URL(html.match(/property="og:image" content="([^"]+)"/)![1]);
+  const image = await request.get(`${SITE}${picture.pathname}${picture.search}`);
+  expect(PNG.sync.read(await image.body())).toMatchObject({ width: 1200, height: 630 });
+  // A menu that changes must not keep its old picture.
+  expect(image.headers()["cache-control"]).not.toContain("immutable");
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  expect(data).toMatchObject({ "@type": "Restaurant", name });
+  expect(data.hasMenu.hasMenuSection.length).toBeGreaterThan(0);
   await page.goto(`${SITE}/m/nobody-has-this`);
   await expect(page.getByText("No menu here")).toBeVisible();
 });

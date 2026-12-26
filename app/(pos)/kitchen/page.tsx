@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { KitchenDisplayScreen } from "@/components/kitchen/KitchenDisplayScreen";
 
 export const metadata = {
-  title: "Kitchen Display System (KDS) | HalalBite POS",
+  title: "Kitchen Display System (KDS)",
   description: "Live kitchen tickets, order pacing, and station dispatch for HalalBite",
 };
 

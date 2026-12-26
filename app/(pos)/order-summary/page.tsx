@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { OrderSummaryScreen } from "@/components/order-summary/OrderSummaryScreen";
 
 export const metadata = {
-  title: "Order Summary | HalalBite POS",
+  title: "Order Summary",
   description: "View and manage active, settled, and voided orders in HalalBite POS",
 };
 

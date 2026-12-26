@@ -5,6 +5,8 @@ import { MenuLoading } from "@/components/menu/MenuLoading";
 import { MenuNotice } from "@/components/menu/MenuNotice";
 import { MenuPage } from "@/components/menu/MenuPage";
 import { loadMenu, loadTableName, MenuUnavailableError } from "@/lib/menu/load";
+import { menuStructuredData } from "@/lib/menu/structured-data";
+import { INDEXED, jsonLd, SITE_URL } from "@/lib/seo";
 
 type Props = PageProps<"/m/[slug]">;
 
@@ -15,13 +17,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!menu) return { title: "Menu", robots: { index: false } };
   const title = `${menu.name} - Menu`;
   const description = menu.note || `See the menu and prices of ${menu.name}.`;
-  const photo = menu.categories
-    .flatMap(({ items }) => items)
-    .find(({ imageUrl }) => imageUrl)?.imageUrl;
+  // The codes on tables add the table, but they all open the same menu.
+  const url = `/m/${menu.slug}`;
   return {
     title,
     description,
-    openGraph: { title, description, images: photo ? [photo] : [] },
+    alternates: { canonical: url },
+    robots: INDEXED,
+    openGraph: {
+      type: "website",
+      siteName: menu.name,
+      locale: "en_NG",
+      url,
+      title,
+      description,
+    },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -51,5 +62,11 @@ async function Menu({ params, searchParams }: Props) {
       </MenuNotice>
     );
   }
-  return <MenuPage menu={menu} tableName={tableName} />;
+  const structured = menuStructuredData(menu, new URL(`/m/${menu.slug}`, SITE_URL).href);
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
+      <MenuPage menu={menu} tableName={tableName} />
+    </>
+  );
 }

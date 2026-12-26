@@ -191,6 +191,15 @@ Colours that differ between the modes are named in `app/(pos)/globals.css` (`bg-
 `text-ink`, `border-line` and so on). Use those names in components instead of
 fixed colours. `tests/e2e/theme.spec.ts` checks that light mode text is readable.
 
+## Search engines and shared links
+
+`lib/seo.ts` has the name, description and public address of the site. Vercel supplies the address (`VERCEL_PROJECT_PRODUCTION_URL`), so after a new domain is connected and the site is deployed again, links, `robots.txt` and `sitemap.xml` use it. `NEXT_PUBLIC_SITE_URL` overrides it.
+
+- Only the start page and the customer menus may appear in search results. All other pages are for staff and say `noindex`, which new POS pages do by themselves. A page's title gets `| HalalBite POS` added.
+- Every menu has its own title, picture and dishes for search engines. The addresses in the codes on tables all count as the same menu.
+- `components/opengraph-image/` draws the picture that comes with a shared link: a star with a bite taken out, filled with the first photo on a restaurant's menu. The menu's picture is kept for an hour. WhatsApp and Facebook keep their own copy for longer.
+- The fonts in `assets/fonts` are for these pictures only.
+
 ## Deploy on Vercel
 
 The site is the Vercel project `halalbite`, at https://halalbite-pos.vercel.app.

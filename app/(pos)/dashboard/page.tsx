@@ -3,7 +3,7 @@ import { CashierGate } from "@/components/session/CashierGate";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Dashboard Analytics - HalalBite POS",
+  title: "Dashboard Analytics",
   description: "Real-time restaurant sales performance, hourly revenue velocity, and business analytics.",
 };
 

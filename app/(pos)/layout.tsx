@@ -8,6 +8,7 @@ import { ConnectionMonitor } from "@/components/sync/ConnectionMonitor";
 import { SalesSync } from "@/components/sync/SalesSync";
 import { PwaManager } from "@/components/pwa/PwaManager";
 // import TanstackProvider from "@/providers/tanstack-providers";
+import { APP_DESCRIPTION, APP_NAME, APP_TITLE, SITE_URL } from "@/lib/seo";
 import { ThemeProvider } from "@/providers/theme-provider";
 
 const geistSans = Geist({
@@ -21,10 +22,37 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HalalBite POS - Offline Restaurant Management System",
-  description:
-    "High-speed offline-first Restaurant POS Management System for tablets, touch terminals and desktops.",
-  applicationName: "HalalBite POS",
+  metadataBase: SITE_URL,
+  title: { default: APP_TITLE, template: `%s | ${APP_NAME}` },
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  keywords: [
+    "HalalBite",
+    "restaurant POS",
+    "offline POS",
+    "restaurant POS Nigeria",
+    "restaurant management system",
+    "POS for tablets",
+    "kitchen display",
+    "QR code menu",
+  ],
+  // Only staff use these pages. The start page says otherwise for itself.
+  robots: { index: false, follow: true },
+  formatDetection: { telephone: false },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    locale: "en_NG",
+    url: "/",
+    title: APP_TITLE,
+    description: APP_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: APP_TITLE,
+    description: APP_DESCRIPTION,
+    creator: "@geodevcodes",
+  },
   appleWebApp: {
     capable: true,
     title: "HalalBite",

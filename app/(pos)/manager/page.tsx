@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ManagerScreen } from "@/components/manager/ManagerScreen";
 
 export const metadata: Metadata = {
-  title: "Manager - HalalBite POS",
+  title: "Manager",
   description: "Check flagged sales, payments, tables and stock, and change the menu.",
 };
 

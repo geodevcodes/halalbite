@@ -3,7 +3,7 @@ import { CashierGate } from "@/components/session/CashierGate";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Transactions - HalalBite POS",
+  title: "Transactions",
   description: "Every payment with its method, status and order.",
 };
 

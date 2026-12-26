@@ -4,7 +4,7 @@ import { QuickSalesScreen } from "@/components/quick-sales/QuickSalesScreen";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Quick Sales - HalalBite POS",
+  title: "Quick Sales",
   description: "High-speed restaurant billing and payment terminal for cashiers.",
 };
 
