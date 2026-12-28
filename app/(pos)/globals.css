@@ -251,47 +251,13 @@ body {
   }
 
   .desktop-app:not(:has(.works-on-phones:not([style*="display: none"]))) ~ .desktop-only-notice {
-    display: grid;
-    min-height: 100vh;
-    min-height: 100svh;
-    place-items: center;
-    padding: 2rem;
-    text-align: center;
-  }
-
-  .desktop-only-notice__content {
-    max-width: 28rem;
-  }
-
-  .desktop-only-notice__content a {
-    color: var(--brand-ink);
-    font-weight: 600;
+    display: flex;
   }
 
   /* iPhones zoom in on fields with smaller text, and stay zoomed in. */
   .works-on-phones :is(input:not([type="checkbox"]), select, textarea) {
     min-height: 2.75rem;
     font-size: 1rem;
-  }
-
-  .desktop-only-notice__brand {
-    margin-bottom: 1.5rem;
-    color: var(--brand-ink);
-    font-size: 3.5rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .desktop-only-notice h1 {
-    margin-bottom: 0.75rem;
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-
-  .desktop-only-notice__content > p:not(.desktop-only-notice__brand) {
-    color: var(--color-zinc-400);
-    line-height: 1.6;
   }
 }
 

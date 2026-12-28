@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { connectTerminal, cutOff, openManager, openPos, signInAtHome, test } from "./pos";
+import { connectTerminal, cutOff, hardToRead, openManager, openPos, signInAtHome, test } from "./pos";
 
 // Selling on tablets, held either way.
 test.use({ baseURL: "http://localhost:3210" });
@@ -141,6 +141,12 @@ test.describe("phone", () => {
     await page.goto("/");
     await expect(page.getByText("Larger screen required")).toBeVisible();
     await expect(page.locator(".desktop-app")).toBeHidden();
+    for (const [width, height] of [[320, 568], [390, 844], [599, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.getByRole("link", { name: "Open the Manager page" })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await hardToRead(page), `${width}`).toEqual([]);
+    }
     await page.getByRole("link", { name: "Open the Manager page" }).click();
     await expect(page.getByText("Larger screen required")).toBeHidden();
     await expect(page.getByLabel("Manager email")).toBeVisible();

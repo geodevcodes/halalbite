@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { LargerScreenNotice } from "@/components/brand/LargerScreenNotice";
 import { CatalogSync } from "@/components/catalog/CatalogSync";
 import { KitchenSync } from "@/components/kitchen/KitchenSync";
 import { PrintHost } from "@/components/receipts/PrintHost";
@@ -93,24 +93,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <PrintHost />
               <PwaManager />
             </div>
+            {/* Comes right after the POS, which globals.css relies on. */}
+            <LargerScreenNotice />
           </ThemeProvider>
         {/* </TanstackProvider> */}
-        <section
-          className="desktop-only-notice"
-          aria-labelledby="desktop-only-title"
-        >
-          <div className="desktop-only-notice__content">
-            <p className="desktop-only-notice__brand">HalalBite</p>
-            <h1 id="desktop-only-title">Larger screen required</h1>
-            <p>
-              HalalBite takes orders on tablets and desktops. Please open it on
-              a larger screen to continue.
-            </p>
-            <p>
-              Owner or manager? <Link href="/manager">Open the Manager page</Link>
-            </p>
-          </div>
-        </section>
       </body>
     </html>
   );
