@@ -2,16 +2,18 @@
 
 import React, { useCallback, useState } from "react";
 import {
-  buttonClass,
   ConfirmDelete,
+  EditButton,
+  EmptyNote,
   fieldClass,
+  listClass,
   MoveButtons,
   primaryClass,
   RenameForm,
   saveMove,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** The sections of the menu, in the order the cashier sees them. */
@@ -51,11 +53,11 @@ export function Categories({ api, onExpired }: SectionProps) {
     >
       {data && (
         <>
-          <form onSubmit={handleAdd} className="flex gap-2">
+          <form onSubmit={handleAdd} className="flex gap-2 max-w-xl">
             <input
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="New category, such as Grill"
+              placeholder="Such as Grill"
               aria-label="New category"
               required
               pattern=".*\S.*"
@@ -68,18 +70,18 @@ export function Categories({ api, onExpired }: SectionProps) {
             </button>
           </form>
           {categories.length === 0 && (
-            <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-xs text-zinc-400">
+            <EmptyNote>
               There are no categories yet. Add the first one above.
-            </p>
+            </EmptyNote>
           )}
           {categories.length > 0 && (
-            <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
+            <ul className={listClass}>
               {categories.map((category, index) => {
                 const itemCount = products.filter(
                   (p) => p.categoryId === category.id,
                 ).length;
                 return (
-                  <li key={category.id} className="p-3" aria-label={category.name}>
+                  <li key={category.id} className="px-4 py-3" aria-label={category.name}>
                     {editingId === category.id ? (
                       <RenameForm
                         label="Category name"
@@ -94,8 +96,8 @@ export function Categories({ api, onExpired }: SectionProps) {
                         }}
                       />
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex-1 min-w-full sm:min-w-32">
+                      <div className="flex flex-wrap items-center gap-x-0.5 sm:gap-x-1 gap-y-2">
+                        <div className="flex-1 min-w-28">
                           <p className="font-semibold break-words">
                             {category.name}
                           </p>
@@ -110,13 +112,7 @@ export function Categories({ api, onExpired }: SectionProps) {
                           isLast={index === categories.length - 1}
                           onMove={(step) => void move(index, step)}
                         />
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(category.id)}
-                          className={buttonClass}
-                        >
-                          Rename
-                        </button>
+                        <EditButton label="Rename" onClick={() => setEditingId(category.id)} />
                         <ConfirmDelete
                           name={category.name}
                           isBusy={isBusy}

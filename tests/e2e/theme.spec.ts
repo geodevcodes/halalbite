@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { connectTerminal, hardToRead, openManager, openPos, test, unique } from "./pos";
+import { connectTerminal, hardToRead, openManager, openPart, openPos, test, unique } from "./pos";
 
 const SCREENS = [
   "/",
@@ -190,7 +190,7 @@ test("menu management is readable in light mode", async ({ page, server }) => {
   await openManager(page, server, "categories");
   await expect(page.getByRole("listitem", { name: "Drinks", exact: true })).toBeVisible();
   expect.soft(await hardToRead(page), "categories").toEqual([]);
-  await page.getByRole("button", { name: "Menu items", exact: true }).click();
+  await openPart(page, "Menu items");
   const item = page.getByRole("listitem", { name: "Fried rice", exact: true });
   await item.getByRole("button", { name: "Delete Fried rice" }).click();
   expect.soft(await hardToRead(page), "menu items").toEqual([]);
@@ -213,19 +213,19 @@ test("cashiers and terminals are readable in light mode", async ({ page, server 
   await page.getByRole("button", { name: "Delete Cashier", exact: true }).click();
   await page.getByRole("button", { name: "Add cashier" }).click();
   expect.soft(await hardToRead(page), "cashiers").toEqual([]);
-  await page.getByRole("button", { name: "Terminals", exact: true }).click();
+  await openPart(page, "Terminals");
   await page.getByLabel("New terminal").fill("Light bar");
   await page.getByRole("button", { name: "Add terminal" }).click();
   await expect(page.getByTestId("connection-code")).toBeVisible();
   await page.getByRole("button", { name: /^Delete / }).last().click();
   expect.soft(await hardToRead(page), "terminals").toEqual([]);
-  await page.getByRole("button", { name: "Managers", exact: true }).click();
+  await openPart(page, "Managers");
   await page.getByLabel("New manager's name").fill("Light");
   await page.getByLabel("New manager's email").fill(`${unique("light").replace(" ", "")}@halalbite.test`);
   await page.getByRole("button", { name: "Add manager" }).click();
   await expect(page.getByTestId("connection-code")).toBeVisible();
   expect.soft(await hardToRead(page), "managers").toEqual([]);
-  await page.getByRole("button", { name: "My PIN", exact: true }).click();
+  await openPart(page, "My PIN");
   await expect(page.getByRole("button", { name: "Save PIN" })).toBeVisible();
   expect.soft(await hardToRead(page), "my pin").toEqual([]);
 });

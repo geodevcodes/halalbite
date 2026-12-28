@@ -5,10 +5,11 @@ import type { StockChange, StockMovement } from "@/lib/manager/api";
 import {
   buttonClass,
   fieldClass,
+  listClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 const ACTIONS = {
@@ -60,14 +61,14 @@ export function Stock({ api, onExpired }: SectionProps) {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search products"
             aria-label="Search products"
-            className={`${fieldClass} w-full`}
+            className={`${fieldClass} w-full max-w-xl`}
           />
-          <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
+          <ul className={listClass}>
             {shown.map((product) => {
               const quantity = levels.get(product.id);
               const isOpen = openId === product.id;
               return (
-                <li key={product.id} className="p-3 space-y-3">
+                <li key={product.id} className="px-4 py-3.5 space-y-4">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -78,7 +79,7 @@ export function Stock({ api, onExpired }: SectionProps) {
                     <span
                       className={
                         quantity === undefined
-                          ? "text-zinc-500"
+                          ? "text-zinc-400"
                           : quantity <= 0
                             ? "text-amber-300 font-bold"
                             : ""
@@ -223,10 +224,10 @@ function Movements({
   const load = useCallback(() => api.movements(productId), [api, productId]);
   const { data, error } = useServerData(load, onExpired);
   if (error) return <p className="text-red-400">{error}</p>;
-  if (!data) return <p className="text-zinc-500">Loading...</p>;
+  if (!data) return <p className="text-zinc-400">Loading...</p>;
   return (
     <table className="w-full text-left">
-      <thead className="text-zinc-500">
+      <thead className="text-zinc-400">
         <tr>
           <th className="font-normal py-1">When</th>
           <th className="font-normal">Why</th>

@@ -106,7 +106,7 @@ The indicator in every POS header shows **Online**, **Offline**, **Syncing** or 
 
 ### Manager page
 
-**Manager** (`/manager`) needs a connection and a manager's email and password. It opens on any device, also a phone, and does not make that device a terminal: it only talks to the server, so its tabs must not read the terminal's own database. On a connected terminal it accepts only that restaurant's managers. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. There a manager can:
+**Manager** (`/manager`) needs a connection and a manager's email and password. It opens on any device, also a phone, and does not make that device a terminal: it only talks to the server, so its tabs must not read the terminal's own database. On a connected terminal it accepts only that restaurant's managers. The sign-in is kept in memory only and ends when the page is left or after 10 minutes without use. `components/manager/ManagerNav.tsx` lists its parts: a side menu on tablets and computers, a list that opens one part at a time on phones. The browser's back button moves between parts. There a manager can:
 
 - look at flagged sales and mark them as checked;
 - settle card and transfer payments that cashiers saved as not received yet. Confirming needs the transaction number from the slip or bank record. Nothing is charged there;

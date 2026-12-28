@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { buttonClass, fieldClass } from "@/components/manager/shared";
+import { buttonClass, fieldClass } from "@/components/reports/styles";
 import { Pills } from "@/components/reports/PeriodPicker";
 import { ReportPage, useReportScope } from "@/components/reports/ReportPage";
 import type { PaymentMethod } from "@/lib/db/pos-db";

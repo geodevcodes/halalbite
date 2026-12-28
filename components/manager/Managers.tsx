@@ -11,9 +11,9 @@ import {
   OneTimeCode,
   primaryClass,
   Section,
+  type SectionProps,
   useCodeCheck,
   useServerData,
-  type SectionProps,
 } from "./shared";
 
 /** Lets the owner add managers, who choose their own password, and remove them. */
@@ -87,8 +87,8 @@ export function Managers({ api, onExpired }: SectionProps) {
       <ul className="space-y-2">
         {invites.map((invite) => (
           <Card key={invite.id} name={invite.name}>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+              <div className="flex-1 min-w-40 space-y-1">
                 <p className="font-bold break-words">{invite.name}</p>
                 <p className="text-zinc-400 break-all">{invite.email}</p>
                 <p className="text-amber-300">Has not chosen a password yet</p>
@@ -129,13 +129,13 @@ export function Managers({ api, onExpired }: SectionProps) {
         ))}
         {managers.map((manager) => (
           <Card key={manager.id} name={manager.name}>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-full sm:min-w-40 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+              <div className="flex-1 min-w-40 space-y-1">
                 <p className="font-bold break-words">{manager.name}</p>
                 <p className="text-zinc-400 break-all">{manager.email}</p>
               </div>
               {manager.role === "OWNER" ? (
-                <span className="text-emerald-400">Owner</span>
+                <span className="font-semibold text-emerald-400">Owner</span>
               ) : (
                 <ConfirmDelete
                   name={manager.name}

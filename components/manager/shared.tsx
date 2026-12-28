@@ -1,7 +1,23 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, Share2 } from "lucide-react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  CircleCheck,
+  Copy,
+  Pencil,
+  Share2,
+  Trash2,
+} from "lucide-react";
+import { displayFont } from "@/components/brand/font";
 import { ApiError } from "@/lib/catalog/api";
 import { syncCatalog, WrongRestaurantError } from "@/lib/catalog/sync";
 import type { ManagerApi } from "@/lib/manager/api";
@@ -13,11 +29,20 @@ export interface SectionProps {
 }
 
 export const fieldClass =
-  "h-9 px-3 rounded-lg border border-zinc-700 bg-panel text-xs text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
-export const buttonClass =
-  "px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap";
-export const primaryClass =
-  "px-3 py-2 rounded-lg bg-[#0daa2b] hover:bg-[#0c9827] text-black text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap";
+  "h-11 px-3.5 rounded-lg border border-zinc-700 bg-panel text-sm text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
+const anyButton =
+  "h-11 px-4 rounded-lg text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors";
+export const buttonClass = `${anyButton} bg-zinc-800 hover:bg-zinc-700 font-semibold`;
+export const primaryClass = `${anyButton} bg-[#0daa2b] hover:bg-[#0c9827] text-black font-bold`;
+/** A small action in a row, drawn as a picture only. */
+const rowIconClass =
+  "size-10 shrink-0 rounded-lg text-zinc-400 hover:text-ink hover:bg-control-strong flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zinc-400 transition-colors";
+/** A form or a group of facts on its own surface. */
+export const panelClass =
+  "rounded-xl bg-raised border border-line-strong p-4 sm:p-5 text-sm";
+export const listClass =
+  "rounded-xl bg-raised border border-line-strong divide-y divide-line-strong text-sm";
+export const labelClass = "flex flex-col gap-1.5 text-[13px] text-zinc-400";
 
 export function describeError(error: unknown): string {
   if (error instanceof WrongRestaurantError) {
@@ -33,9 +58,23 @@ export function describeError(error: unknown): string {
   return error.message || "That did not work. Please try again.";
 }
 
-/** Shows another part of the manager page, keeping the sign-in. */
-export const openManagerTab = (tab: string) =>
-  window.history.replaceState(null, "", `/manager?tab=${tab}`);
+/**
+ * Shows another part of the manager page, keeping the sign-in. The browser's
+ * back button returns to the part before it instead of leaving the page.
+ */
+export function openManagerTab(tab: string, isFromList = false) {
+  window.history.pushState({ isFromList }, "", `/manager?tab=${tab}`);
+  window.scrollTo(0, 0);
+}
+
+/** On phones, back to the list of all parts. */
+export function openManagerList() {
+  if (window.history.state?.isFromList) window.history.back();
+  else window.history.replaceState(null, "", "/manager");
+}
+
+/** Tells the page that something changed on the server. */
+export const ManagerChanged = createContext<() => void>(() => {});
 
 /** Loads a list from the server, and again after every change. */
 export function useServerData<T>(
@@ -46,6 +85,7 @@ export function useServerData<T>(
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [attempt, setAttempt] = useState<number>(0);
+  const notifyChanged = useContext(ManagerChanged);
 
   const handle = useCallback(
     (cause: unknown) => {
@@ -74,6 +114,7 @@ export function useServerData<T>(
       await work();
       // This terminal learns about it now instead of with the next check.
       void syncCatalog();
+      notifyChanged();
       setData(await load());
       return true;
     } catch (cause) {
@@ -113,13 +154,15 @@ export function Section({
   children?: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="space-y-3">
-      <div className="space-y-1">
-        <h2 className="text-sm font-bold">{title}</h2>
-        <p className="text-xs text-zinc-400">{hint}</p>
+    <section aria-label={title} className="space-y-4">
+      <div className="space-y-1.5 pb-1">
+        <h2 className={`${displayFont.className} text-2xl sm:text-3xl tracking-tight`}>
+          {title}
+        </h2>
+        <p className="max-w-2xl text-sm text-zinc-400 text-pretty">{hint}</p>
       </div>
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-sm text-red-400">
           {error}
         </p>
       )}
@@ -129,12 +172,24 @@ export function Section({
         </button>
       )}
       {isLoading
-        ? !error && <p className="text-xs text-zinc-500">Loading...</p>
-        : emptyText && <p className="text-xs text-emerald-400">{emptyText}</p>}
+        ? !error && <p className="text-sm text-zinc-400">Loading...</p>
+        : emptyText && (
+            <p className={`${panelClass} flex items-center gap-3 font-semibold`}>
+              <CircleCheck size={20} className="shrink-0 text-emerald-400" aria-hidden />
+              {emptyText}
+            </p>
+          )}
       {children}
     </section>
   );
 }
+
+/** Says what is missing and what to do about it. */
+export const EmptyNote = ({ children }: { children: React.ReactNode }) => (
+  <div className="rounded-xl border border-dashed border-line-bold px-6 py-10 text-center text-sm text-zinc-400 space-y-4">
+    {children}
+  </div>
+);
 
 export function Card({
   name,
@@ -146,7 +201,7 @@ export function Card({
   return (
     <li
       aria-label={name}
-      className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs"
+      className={`${panelClass} space-y-3`}
     >
       {children}
     </li>
@@ -175,25 +230,27 @@ export function ConfirmDelete({
       <button
         type="button"
         disabled={isBusy || blockedReason !== undefined}
-        title={blockedReason}
+        title={blockedReason ?? "Delete"}
         onClick={() => setIsAsking(true)}
         aria-label={`Delete ${name}`}
-        className={buttonClass}
+        className={rowIconClass}
       >
-        Delete
+        <Trash2 size={18} aria-hidden />
       </button>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {warning && <p className="w-full text-amber-300">{warning}</p>}
+    <div className="w-full flex flex-wrap items-center justify-end gap-2 pt-1">
+      <p className="flex-1 min-w-full sm:min-w-60 text-amber-300">
+        {warning ?? `Delete ${name}?`}
+      </p>
       <button
         type="button"
         disabled={isBusy}
         onClick={async () => {
           if (!(await onDelete())) setIsAsking(false);
         }}
-        className="px-3 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+        className={`${anyButton} bg-red-700 hover:bg-red-600 text-white font-semibold`}
       >
         Yes, delete
       </button>
@@ -254,8 +311,24 @@ export function RenameForm({
   );
 }
 
-const iconButtonClass =
-  "w-9 h-9 rounded-lg bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default";
+/** Opens the form for one entry of a list. */
+export const EditButton = ({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    className={rowIconClass}
+  >
+    <Pencil size={18} aria-hidden />
+  </button>
+);
 
 /** Moves one entry of a list. The two that change places swap positions. */
 export async function saveMove<T extends { sortOrder: number }>(
@@ -299,18 +372,20 @@ export const MoveButtons = ({
       disabled={isBusy || isFirst}
       onClick={() => onMove(-1)}
       aria-label={`Move ${name} up`}
-      className={iconButtonClass}
+      title="Move up"
+      className={rowIconClass}
     >
-      <ArrowUp size={14} />
+      <ArrowUp size={18} />
     </button>
     <button
       type="button"
       disabled={isBusy || isLast}
       onClick={() => onMove(1)}
       aria-label={`Move ${name} down`}
-      className={iconButtonClass}
+      title="Move down"
+      className={rowIconClass}
     >
-      <ArrowDown size={14} />
+      <ArrowDown size={18} />
     </button>
   </>
 );
@@ -338,10 +413,10 @@ export function OneTimeCode({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-line-strong bg-panel p-4 space-y-2">
+    <div className="rounded-lg border border-line-strong bg-panel p-4 space-y-3">
       <p
         data-testid="connection-code"
-        className="font-mono text-2xl font-bold tracking-widest select-text"
+        className="font-mono text-3xl font-bold tracking-widest select-text"
       >
         {code}
       </p>
@@ -378,9 +453,9 @@ function SendButton({ text }: { text: string }) {
       <button
         type="button"
         onClick={() => void handleClick()}
-        className={`${primaryClass} flex items-center gap-1.5`}
+        className={primaryClass}
       >
-        <Icon size={14} />
+        <Icon size={16} />
         {canShare ? "Send invitation" : "Copy invitation"}
       </button>
       {note && <p role="status" className="text-zinc-300">{note}</p>}

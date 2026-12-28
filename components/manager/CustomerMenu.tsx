@@ -12,10 +12,12 @@ import { QrPoster, QrTableCards } from "./QrSheets";
 import {
   buttonClass,
   fieldClass,
+  labelClass,
+  panelClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** The menu customers open on their own phones, and the codes that lead there. */
@@ -61,8 +63,7 @@ export function CustomerMenu({ api, onExpired }: SectionProps) {
   );
 }
 
-const panelClass =
-  "rounded-lg bg-raised border border-line-strong p-4 space-y-4 text-xs";
+const cardClass = `${panelClass} space-y-4`;
 
 function PageForm({
   page,
@@ -87,7 +88,7 @@ function PageForm({
         event.preventDefault();
         void onSave({ slug, note, isPublished: true });
       }}
-      className={panelClass}
+      className={cardClass}
     >
       <p className="flex items-center gap-2 font-semibold">
         <span
@@ -98,10 +99,10 @@ function PageForm({
           ? "Online: anyone with the link can see your menu"
           : "Hidden: customers cannot see your menu yet"}
       </p>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Address of your menu</span>
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs">
+          <span className="text-sm">
             {menuOrigin().replace(/^https?:\/\//, "")}/m/
           </span>
           <input
@@ -126,7 +127,7 @@ function PageForm({
           </span>
         )}
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Message at the top, such as your opening hours (optional)</span>
         <textarea
           value={note}
@@ -136,7 +137,7 @@ function PageForm({
           className={`${fieldClass} w-full h-auto py-2`}
         />
       </label>
-      <p className="text-[11px] text-zinc-400">
+      <p className="text-[13px] text-zinc-400">
         The restaurant&apos;s name, address and phone number come from Settings.
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -215,17 +216,16 @@ function Codes({
       return next;
     });
 
-  const withIcon = "flex items-center gap-1.5";
   return (
     <>
       {isLocalLink(link) && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
           This is the test version on this computer. Codes made here do not work
           on phones. Print them from the online POS.
         </p>
       )}
-      <section aria-label="Link and QR code" className={panelClass}>
-        <h3 className="text-sm font-bold">Link and QR code</h3>
+      <section aria-label="Link and QR code" className={cardClass}>
+        <h3 className="text-lg font-bold">Link and QR code</h3>
         <div className="flex flex-wrap items-center gap-5">
           <QrCode text={link} className="size-40 shrink-0 rounded-lg" />
           <div className="flex-1 min-w-52 space-y-3">
@@ -236,34 +236,34 @@ function Codes({
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className={`${buttonClass} ${withIcon}`}
+                className={buttonClass}
               >
-                {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                {isCopied ? <Check size={16} /> : <Copy size={16} />}
                 {isCopied ? "Copied" : "Copy link"}
               </button>
               <a
                 href={link}
                 target="_blank"
                 rel="noreferrer"
-                className={`${buttonClass} ${withIcon}`}
+                className={buttonClass}
               >
-                <ExternalLink size={14} /> Open menu
+                <ExternalLink size={16} /> Open menu
               </a>
               <button
                 type="button"
                 onClick={() => void handleDownload()}
-                className={`${buttonClass} ${withIcon}`}
+                className={buttonClass}
               >
-                <Download size={14} /> Download QR code
+                <Download size={16} /> Download QR code
               </button>
               <button
                 type="button"
                 onClick={() =>
                   printPaper(<QrPoster restaurantName={restaurantName} link={link} />)
                 }
-                className={`${buttonClass} ${withIcon}`}
+                className={buttonClass}
               >
-                <Printer size={14} /> Print poster
+                <Printer size={16} /> Print poster
               </button>
             </div>
           </div>
@@ -279,9 +279,9 @@ function Codes({
         </p>
       </section>
 
-      <section aria-label="Table cards" className={panelClass}>
+      <section aria-label="Table cards" className={cardClass}>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold">Table cards</h3>
+          <h3 className="text-lg font-bold">Table cards</h3>
           <p className="text-zinc-400">
             Each table gets its own code, and its name shows on the customer&apos;s
             phone. Six cards fit on one A4 page. Choose an A4 printer, not the
@@ -289,7 +289,7 @@ function Codes({
           </p>
         </div>
         {!tables && (
-          <p className={tablesError ? "text-red-400" : "text-zinc-500"}>
+          <p className={tablesError ? "text-red-400" : "text-zinc-400"}>
             {tablesError ?? "Loading..."}
           </p>
         )}
@@ -329,9 +329,9 @@ function Codes({
                     />,
                   )
                 }
-                className={`${primaryClass} ${withIcon}`}
+                className={primaryClass}
               >
-                <Printer size={14} />
+                <Printer size={16} />
                 {chosen.length === 1 ? "Print 1 card" : `Print ${chosen.length} cards`}
               </button>
               <button

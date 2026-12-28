@@ -3,17 +3,19 @@
 import React, { useCallback, useState } from "react";
 import { Image as ImageIcon, Plus } from "lucide-react";
 import type { MenuProduct } from "@/lib/manager/api";
-import { fromMinor } from "@/lib/orders/totals";
+import { formatMoney } from "@/lib/receipts/receipt";
 import { MenuItemForm } from "./MenuItemForm";
 import {
-  buttonClass,
   ConfirmDelete,
+  EditButton,
+  EmptyNote,
   fieldClass,
+  listClass,
   openManagerTab,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** Everything on the menu: adding, changing, hiding and deleting items. */
@@ -60,7 +62,7 @@ export function MenuItems({ api, onExpired }: SectionProps) {
       onRetry={data ? undefined : reload}
     >
       {data && categories.length === 0 && (
-        <div className="rounded-lg border border-dashed border-line-strong p-6 text-center text-xs text-zinc-400 space-y-3">
+        <EmptyNote>
           <p>Every item belongs to a category, so add a category first.</p>
           <button
             type="button"
@@ -69,7 +71,7 @@ export function MenuItems({ api, onExpired }: SectionProps) {
           >
             Go to categories
           </button>
-        </div>
+        </EmptyNote>
       )}
       {data && categories.length > 0 && (
         <>
@@ -79,13 +81,13 @@ export function MenuItems({ api, onExpired }: SectionProps) {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search menu items"
               aria-label="Search menu items"
-              className={`${fieldClass} flex-1 min-w-40`}
+              className={`${fieldClass} flex-1 min-w-full sm:min-w-40`}
             />
             <select
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
               aria-label="Show category"
-              className={`${fieldClass} max-w-48`}
+              className={`${fieldClass} max-sm:flex-1 min-w-0 sm:max-w-48`}
             >
               <option value="">All categories</option>
               {categories.map((category) => (
@@ -97,32 +99,32 @@ export function MenuItems({ api, onExpired }: SectionProps) {
             <button
               type="button"
               onClick={() => open("new")}
-              className={`${primaryClass} flex items-center gap-1.5`}
+              className={primaryClass}
             >
-              <Plus size={14} /> Add item
+              <Plus size={18} aria-hidden /> Add item
             </button>
           </div>
           {message && (
-            <p role="status" className="text-xs text-emerald-400">
+            <p role="status" className="text-sm text-emerald-400">
               {message}
             </p>
           )}
           {shown.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-xs text-zinc-400">
+            <EmptyNote>
               {products.length === 0
                 ? "The menu is empty. Add the first item."
                 : "No menu items match."}
-            </p>
+            </EmptyNote>
           ) : (
-            <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
+            <ul className={listClass}>
               {shown.map((product) => (
                 <li
                   key={product.id}
                   aria-label={product.name}
-                  className="p-3 flex flex-wrap items-center gap-3"
+                  className="px-4 py-3 flex flex-wrap items-center gap-x-1 gap-y-2"
                 >
                   <Thumbnail url={product.imageUrl} />
-                  <div className="flex-1 min-w-40 space-y-0.5">
+                  <div className="flex-1 min-w-40 px-3 space-y-0.5">
                     <p className="font-semibold break-words">{product.name}</p>
                     {product.description && (
                       <p className="text-zinc-400 line-clamp-2 break-words">
@@ -131,8 +133,8 @@ export function MenuItems({ api, onExpired }: SectionProps) {
                     )}
                     <p className="text-zinc-400">
                       {categoryNames.get(product.categoryId)} ·{" "}
-                      <span className="font-mono text-ink">
-                        ₦{fromMinor(product.priceMinor).toFixed(2)}
+                      <span className="font-semibold text-ink tabular-nums">
+                        {formatMoney(product.priceMinor, "NGN")}
                       </span>
                     </p>
                   </div>
@@ -149,7 +151,7 @@ export function MenuItems({ api, onExpired }: SectionProps) {
                         }),
                       )
                     }
-                    className={`px-2.5 py-2 rounded-lg border font-semibold cursor-pointer disabled:opacity-50 ${
+                    className={`h-9 px-3 max-sm:ml-17 max-sm:mr-auto sm:mr-1 rounded-full border text-[13px] font-semibold cursor-pointer disabled:opacity-50 transition-colors ${
                       product.isAvailable
                         ? "border-success-line bg-success-soft text-success-deep"
                         : "border-line-strong bg-control text-zinc-400"
@@ -157,13 +159,7 @@ export function MenuItems({ api, onExpired }: SectionProps) {
                   >
                     {product.isAvailable ? "Available" : "Unavailable"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => open(product)}
-                    className={buttonClass}
-                  >
-                    Edit
-                  </button>
+                  <EditButton label="Edit" onClick={() => open(product)} />
                   <ConfirmDelete
                     name={product.name}
                     isBusy={isBusy}
@@ -207,7 +203,7 @@ export function MenuItems({ api, onExpired }: SectionProps) {
 
 function Thumbnail({ url }: { url: string | null }) {
   return (
-    <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-control text-zinc-500 flex items-center justify-center">
+    <div className="relative w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-control text-zinc-500 flex items-center justify-center">
       <ImageIcon size={18} className="opacity-50" />
       {url && (
         <div

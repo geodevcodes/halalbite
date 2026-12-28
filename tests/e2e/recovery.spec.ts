@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { card, openPos, readStored, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, syncNow, test, unique, openManager } from "./pos";
+import { card, openPos, readStored, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, syncNow, test, unique, openManager, openPart } from "./pos";
 
 /**
  * Stands in for the print dialog, which tests cannot operate. It keeps what
@@ -138,7 +138,7 @@ test("a manager confirms a card payment the cashier left open, and only then is 
   await expect.poll(async () => (await readStored(page)).syncQueue.every((o) => o.status === "SYNCED")).toBe(true);
 
   await openManager(page, server);
-  await page.getByRole("button", { name: "Payments", exact: true }).click();
+  await openPart(page, "Payments");
   const entry = page.getByRole("listitem").filter({ hasText: `Order #${order.number}` });
   await entry.getByRole("button", { name: "Money was received" }).click();
   await entry.getByLabel("Transaction number").fill(unique("SLIP"));
@@ -167,7 +167,7 @@ test("a manager counts stock and closes the sale that oversold it", async ({ pag
   await expect(page.getByText(`More ${name} was sold`)).toBeHidden();
   await expect.poll(async () => (await readStored(page)).syncQueue.every((o) => o.status === "SYNCED")).toBe(true);
 
-  await page.getByRole("button", { name: "Stock", exact: true }).click();
+  await openPart(page, "Stock");
   await page.getByLabel("Search products").fill(name);
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await page.getByLabel("Quantity").fill("7");

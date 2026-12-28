@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { connectTerminal, cutOff, hardToRead, openManager, openPos, signInAtHome, test } from "./pos";
+import { connectTerminal, cutOff, hardToRead, openManager, openPart, openPos, signInAtHome, test } from "./pos";
 
 // Selling on tablets, held either way.
 test.use({ baseURL: "http://localhost:3210" });
@@ -91,7 +91,7 @@ for (const { name, width, height } of TABLETS) {
       await openManager(page, server, "categories");
       await expect(page.getByRole("listitem", { name: "Drinks", exact: true })).toBeVisible();
       expect(await cutOff(page), "categories").toEqual([]);
-      await page.getByRole("button", { name: "Menu items", exact: true }).tap();
+      await openPart(page, "Menu items");
       await expect(page.getByRole("listitem", { name: "Fried rice", exact: true })).toBeVisible();
       expect(await cutOff(page), "menu items").toEqual([]);
       await page.getByRole("button", { name: "Add item" }).tap();
@@ -110,16 +110,16 @@ for (const { name, width, height } of TABLETS) {
       await page.getByRole("button", { name: "Edit Cashier", exact: true }).tap();
       await expect(page.getByRole("button", { name: "Save cashier" })).toBeInViewport({ ratio: 1 });
       expect(await cutOff(page), "cashiers").toEqual([]);
-      await page.getByRole("button", { name: "Managers", exact: true }).tap();
+      await openPart(page, "Managers");
       await page.getByLabel("New manager's name").fill("Tablet");
       await page.getByLabel("New manager's email").fill(`${randomUUID()}@halalbite.test`);
       await page.getByRole("button", { name: "Add manager" }).tap();
       await expect(page.getByTestId("connection-code")).toBeVisible();
       expect(await cutOff(page), "managers").toEqual([]);
-      await page.getByRole("button", { name: "My PIN", exact: true }).tap();
+      await openPart(page, "My PIN");
       await expect(page.getByRole("button", { name: "Save PIN" })).toBeVisible();
       expect(await cutOff(page), "my pin").toEqual([]);
-      await page.getByRole("button", { name: "Terminals", exact: true }).tap();
+      await openPart(page, "Terminals");
       await page.getByLabel("New terminal").fill("Tablet bar");
       await page.getByRole("button", { name: "Add terminal" }).tap();
       await expect(page.getByTestId("connection-code")).toBeInViewport({ ratio: 1 });

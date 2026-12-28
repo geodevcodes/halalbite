@@ -87,7 +87,7 @@ test("a manager adds an item with a photo, and cashiers sell it offline", async 
   await button(page, "Save item").click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(row(page, dish)).toContainText("With pepper sauce");
-  await expect(row(page, dish)).toContainText("Drinks · ₦1250.50");
+  await expect(row(page, dish)).toContainText("Drinks · ₦1,250.50");
   await expect(row(page, dish).locator("[data-photo]")).toHaveAttribute("data-photo", photo);
   expect(uploads).toHaveLength(1);
   expect(uploads[0].type).toContain("multipart/form-data");

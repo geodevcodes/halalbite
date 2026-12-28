@@ -8,8 +8,8 @@ import {
   Card,
   fieldClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** Sales the server stored but found something odd about. */
@@ -52,11 +52,11 @@ function Sale({
   const [note, setNote] = useState<string>("");
   return (
     <Card>
-      <div className="flex justify-between gap-4">
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-base">
         <span className="font-bold">
           {operationLabel(sale.type, sale.orderNumber)}
         </span>
-        <span className="text-zinc-400">
+        <span className="text-sm text-zinc-400">
           {new Date(sale.createdAt).toLocaleString()}
         </span>
       </div>
@@ -65,14 +65,14 @@ function Sale({
           <li key={index}>{issue.message}</li>
         ))}
       </ul>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={300}
           placeholder="Note (optional)"
           aria-label={`Note for ${sale.orderNumber ? `order ${sale.orderNumber}` : "the cash drawer"}`}
-          className={`${fieldClass} flex-1`}
+          className={`${fieldClass} flex-1 min-w-52`}
         />
         <button
           type="button"

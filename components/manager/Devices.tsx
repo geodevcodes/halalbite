@@ -10,14 +10,15 @@ import {
   Card,
   ConfirmDelete,
   describeTime,
+  EditButton,
   fieldClass,
   OneTimeCode,
   primaryClass,
   RenameForm,
   Section,
+  type SectionProps,
   useCodeCheck,
   useServerData,
-  type SectionProps,
 } from "./shared";
 
 const STATUS: Record<FlaggedSale["status"], [string, string]> = {
@@ -75,11 +76,11 @@ export function Devices({ api, onExpired }: SectionProps) {
       onRetry={data ? undefined : reload}
     >
       {data && (
-        <form onSubmit={handleAdd} className="flex gap-2">
+        <form onSubmit={handleAdd} className="flex gap-2 max-w-xl">
           <input
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
-            placeholder="New terminal, such as Bar"
+            placeholder="Such as Bar"
             aria-label="New terminal"
             required
             pattern=".*\S.*"
@@ -180,14 +181,10 @@ export function Devices({ api, onExpired }: SectionProps) {
                 >
                   {historyId === device.id ? "Hide history" : "Show history"}
                 </button>
-                <button
-                  type="button"
+                <EditButton
+                  label={`Rename ${device.name}`}
                   onClick={() => setEditingId(device.id)}
-                  aria-label={`Rename ${device.name}`}
-                  className={buttonClass}
-                >
-                  Rename
-                </button>
+                />
                 <ConfirmDelete
                   name={device.name}
                   isBusy={isBusy}
@@ -222,7 +219,7 @@ function DeviceHistory({
   const load = useCallback(() => api.deviceHistory(deviceId), [api, deviceId]);
   const { data, error } = useServerData(load, onExpired);
   if (error) return <p className="text-red-400">{error}</p>;
-  if (!data) return <p className="text-zinc-500">Loading...</p>;
+  if (!data) return <p className="text-zinc-400">Loading...</p>;
   if (data.length === 0) return <p className="text-zinc-400">Nothing sent yet.</p>;
   return (
     <ul className="space-y-1.5 max-h-72 overflow-y-auto">

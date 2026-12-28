@@ -5,10 +5,12 @@ import Link from "next/link";
 import { syncCatalog } from "@/lib/catalog/sync";
 import {
   fieldClass,
+  labelClass,
+  panelClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** Lets the owner or manager who is signed in choose the PIN for terminals. */
@@ -41,12 +43,12 @@ export function MyPin({ api, onExpired }: SectionProps) {
       {data && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-lg bg-raised border border-line-strong p-4 space-y-3 text-xs"
+          className={`${panelClass} max-w-2xl space-y-4`}
         >
           <p className={data.hasPin ? "text-emerald-400" : "text-amber-300"}>
             {data.hasPin ? "You have a PIN." : "You have no PIN yet."}
           </p>
-          <label className="block space-y-1 text-[11px] text-zinc-400">
+          <label className={labelClass}>
             <span>New PIN (4 to 8 digits)</span>
             <input
               value={pin}

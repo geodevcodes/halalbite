@@ -6,12 +6,13 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { activateManager, ApiError } from "@/lib/catalog/api";
 import { useTerminal } from "@/lib/catalog/hooks";
-import { primaryClass } from "./shared";
+import { displayFont } from "@/components/brand/font";
+import { labelClass, primaryClass } from "./shared";
 
 const MIN_PASSWORD_LENGTH = 12;
 
 const fieldClass =
-  "w-full h-11 px-3 rounded-lg border border-zinc-700 bg-panel text-base text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
+  "w-full px-3 rounded-lg border border-zinc-700 bg-panel text-base text-ink placeholder-zinc-500 focus:outline-none focus:border-orange-500 select-text";
 
 /**
  * Where a new manager chooses a password and a PIN with the code from the owner. It needs
@@ -35,7 +36,7 @@ export function ActivateScreen() {
         </div>
       </header>
       <main className="flex-1 bg-well p-4 sm:p-6">
-        <div className="max-w-md mx-auto rounded-lg bg-raised border border-line-strong p-5">
+        <div className="max-w-md mx-auto rounded-xl bg-raised border border-line-strong p-5 sm:p-7">
           {isDone ? <Done /> : <ActivateForm onDone={() => setIsDone(true)} />}
         </div>
       </main>
@@ -46,7 +47,7 @@ export function ActivateScreen() {
 function Done() {
   const isConnected = !!useTerminal()?.registration;
   return (
-    <div role="status" className="space-y-3 text-xs text-zinc-300">
+    <div role="status" className="space-y-3 text-sm text-zinc-300">
       <p className="flex items-center gap-2 text-sm font-bold text-emerald-400">
         <CheckCircle2 size={16} />
         Your account is ready
@@ -107,13 +108,13 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-sm font-bold">Choose your password and PIN</h2>
-        <p className="text-xs text-zinc-400">
+        <h2 className={`${displayFont.className} text-2xl tracking-tight`}>Choose your password and PIN</h2>
+        <p className="text-sm text-zinc-400">
           The restaurant&apos;s owner adds you under Manager, Managers, and gives
           you a code.
         </p>
       </div>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Your email</span>
         <input
           name="email"
@@ -123,7 +124,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
           className={fieldClass}
         />
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Code from the owner</span>
         <input
           name="code"
@@ -136,7 +137,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
           className={`${fieldClass} font-mono uppercase tracking-widest`}
         />
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>New password, at least {MIN_PASSWORD_LENGTH} characters</span>
         <input
           name="password"
@@ -148,7 +149,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
           className={fieldClass}
         />
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>New password again</span>
         <input
           name="repeated"
@@ -159,7 +160,7 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
           className={fieldClass}
         />
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>PIN for the tablets and tills, 4 to 8 digits</span>
         <input
           name="pin"
@@ -173,14 +174,14 @@ function ActivateForm({ onDone }: { onDone: () => void }) {
         />
       </label>
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-sm text-red-400">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={isSubmitting}
-        className={`${primaryClass} w-full h-11`}
+        className={`${primaryClass} w-full`}
       >
         {isSubmitting ? "Saving..." : "Create my account"}
       </button>

@@ -1,7 +1,8 @@
 import { bittenStarSvg } from "@/components/opengraph-image/star";
 import { displayFont } from "./font";
 
-const STAR = `data:image/svg+xml,${encodeURIComponent(bittenStarSvg(null))}`;
+/** The bitten star as a picture. */
+export const STAR = `data:image/svg+xml,${encodeURIComponent(bittenStarSvg(null))}`;
 
 /** The name and the bitten star, in the same brown in dark and light. */
 export function BrandPanel({ className = "" }: { className?: string }) {

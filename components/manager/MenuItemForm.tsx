@@ -5,7 +5,12 @@ import { Image as ImageIcon } from "lucide-react";
 import type { MenuCategory, MenuProduct, ProductInput } from "@/lib/manager/api";
 import { shrinkPhoto } from "@/lib/manager/photo";
 import { fromMinor, toMinor } from "@/lib/orders/totals";
-import { buttonClass, fieldClass, primaryClass } from "./shared";
+import {
+  buttonClass,
+  fieldClass,
+  labelClass,
+  primaryClass,
+} from "./shared";
 
 const MAX_PRICE = 20_000_000;
 
@@ -88,7 +93,6 @@ export function MenuItemForm({
     });
   };
 
-  const label = "block space-y-1 text-[11px] text-zinc-400";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm">
       <form
@@ -96,9 +100,9 @@ export function MenuItemForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="menu-item-title"
-        className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-raised border border-zinc-800 p-5 space-y-4 shadow-2xl"
+        className="w-full max-w-lg max-h-full overflow-y-auto rounded-xl bg-raised border border-zinc-800 p-5 space-y-4 shadow-2xl"
       >
-        <h3 id="menu-item-title" className="text-sm font-bold">
+        <h3 id="menu-item-title" className="text-xl font-bold">
           {item ? "Edit menu item" : "New menu item"}
         </h3>
 
@@ -146,18 +150,18 @@ export function MenuItemForm({
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[13px] text-zinc-400">
               Optional. Large photos are made smaller for you.
             </p>
           </div>
         </div>
         {photoError && (
-          <p role="alert" className="text-xs text-red-400">
+          <p role="alert" className="text-sm text-red-400">
             {photoError}
           </p>
         )}
 
-        <label className={label}>
+        <label className={labelClass}>
           <span>Name</span>
           <input
             name="name"
@@ -170,7 +174,7 @@ export function MenuItemForm({
             className={`${fieldClass} w-full`}
           />
         </label>
-        <label className={label}>
+        <label className={labelClass}>
           <span>Description (optional)</span>
           <textarea
             name="description"
@@ -181,7 +185,7 @@ export function MenuItemForm({
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className={label}>
+          <label className={labelClass}>
             <span>Price (₦)</span>
             <input
               name="price"
@@ -195,7 +199,7 @@ export function MenuItemForm({
               className={`${fieldClass} w-full`}
             />
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             <span>Category</span>
             <select
               name="categoryId"
@@ -210,7 +214,7 @@ export function MenuItemForm({
             </select>
           </label>
         </div>
-        <label className="flex items-center gap-2 text-xs cursor-pointer">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input
             name="isAvailable"
             type="checkbox"
@@ -221,7 +225,7 @@ export function MenuItemForm({
         </label>
 
         {error && (
-          <p role="alert" className="text-xs text-red-400">
+          <p role="alert" className="text-sm text-red-400">
             {error}
           </p>
         )}

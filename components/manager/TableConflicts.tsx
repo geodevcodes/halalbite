@@ -5,8 +5,8 @@ import {
   buttonClass,
   Card,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 const RESOLUTIONS = {
@@ -21,6 +21,8 @@ export function TableConflicts({ api, onExpired }: SectionProps) {
     api.tableConflicts,
     onExpired,
   );
+  // Most restaurants never have one, so it only shows up when it happens.
+  if (!error && !data?.length) return null;
   const hasOpen = data?.some((conflict) => conflict.status === "OPEN");
   return (
     <Section
@@ -33,7 +35,7 @@ export function TableConflicts({ api, onExpired }: SectionProps) {
       <ul className="space-y-2">
         {data?.map((conflict) => (
           <Card key={conflict.id}>
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
               <div className="space-y-1">
                 <span className="font-bold">Table {conflict.tableName}</span>
                 <p className="text-zinc-400">

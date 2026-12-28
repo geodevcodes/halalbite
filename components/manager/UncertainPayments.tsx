@@ -10,8 +10,8 @@ import {
   fieldClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** Card and transfer payments the cashier saved as not received yet. */
@@ -60,7 +60,7 @@ function Payment({
   const [reference, setReference] = useState<string>("");
   return (
     <Card>
-      <div className="flex justify-between gap-4">
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-base">
         <span className="font-bold">Order #{payment.orderNumber}</span>
         <span className="font-bold">
           {formatMoney(payment.amountMinor, "NGN")}
@@ -72,7 +72,7 @@ function Payment({
         {payment.deviceName}
       </p>
       {step === "choose" && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setStep("confirm")}
@@ -91,7 +91,7 @@ function Payment({
       )}
       {step === "confirm" && (
         <form
-          className="flex gap-2"
+          className="flex flex-wrap gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             onConfirm(reference.trim());
@@ -105,7 +105,7 @@ function Payment({
             maxLength={80}
             placeholder="Transaction number on the slip or statement"
             aria-label="Transaction number"
-            className={`${fieldClass} flex-1`}
+            className={`${fieldClass} flex-1 min-w-52`}
           />
           <button type="submit" disabled={isBusy} className={primaryClass}>
             Confirm payment
@@ -125,7 +125,7 @@ function Payment({
             The order becomes unpaid and can be paid again. Only continue if you
             are sure, or the customer could pay twice.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={isBusy}

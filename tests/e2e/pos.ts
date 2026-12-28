@@ -105,6 +105,13 @@ export async function openManager(page: Page, server: UnreliableServer, tab = ""
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
+/** Opens a part of the manager page from its menu, or on phones from the list. */
+export async function openPart(page: Page, name: string) {
+  const back = page.getByRole("button", { name: "All manager tools" });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole("navigation", { name: "Manager tools" }).getByRole("button", { name, exact: true }).click();
+}
+
 /** Controls that could not be reached without scrolling sideways. */
 export const cutOff = (page: Page) =>
   page.evaluate(() =>

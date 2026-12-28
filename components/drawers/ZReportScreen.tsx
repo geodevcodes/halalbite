@@ -2,11 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import {
-  buttonClass,
-  describeError,
-  primaryClass,
-} from "@/components/manager/shared";
+import { describeError } from "@/components/manager/shared";
+import { buttonClass, primaryClass } from "@/components/reports/styles";
 import { Panel } from "@/components/reports/parts";
 import { ReportPage, useReportScope } from "@/components/reports/ReportPage";
 import { ApiError } from "@/lib/catalog/api";

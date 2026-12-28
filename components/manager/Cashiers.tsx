@@ -1,15 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
+import { Plus } from "lucide-react";
 import type { StaffMember } from "@/lib/manager/api";
 import {
   buttonClass,
   ConfirmDelete,
+  EditButton,
+  EmptyNote,
   fieldClass,
+  labelClass,
+  listClass,
+  panelClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 /** The people who sign in on the terminals with a PIN. */
@@ -38,7 +44,7 @@ export function Cashiers({ api, onExpired }: SectionProps) {
       onRetry={data ? undefined : reload}
     >
       {data && openId === "new" && (
-        <div className="rounded-lg bg-raised border border-line-strong p-4">
+        <div className={panelClass}>
           <CashierForm
             isBusy={isBusy}
             onCancel={() => open(null)}
@@ -52,18 +58,18 @@ export function Cashiers({ api, onExpired }: SectionProps) {
           onClick={() => open("new")}
           className={primaryClass}
         >
-          Add cashier
+          <Plus size={18} aria-hidden /> Add cashier
         </button>
       )}
       {data?.length === 0 && (
-        <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-xs text-zinc-400">
+        <EmptyNote>
           There are no cashiers yet. Nobody can take orders until you add one.
-        </p>
+        </EmptyNote>
       )}
       {data && data.length > 0 && (
-        <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
+        <ul className={listClass}>
           {data.map((person) => (
-            <li key={person.id} className="p-3" aria-label={person.name}>
+            <li key={person.id} className="px-4 py-3" aria-label={person.name}>
               {openId === person.id ? (
                 <CashierForm
                   person={person}
@@ -76,21 +82,17 @@ export function Cashiers({ api, onExpired }: SectionProps) {
                   }
                 />
               ) : (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
                   <div className="flex-1 min-w-32">
                     <p className="font-semibold break-words">{person.name}</p>
                     {person.role === "MANAGER" && (
                       <p className="text-zinc-400">Manager</p>
                     )}
                   </div>
-                  <button
-                    type="button"
+                  <EditButton
+                    label={`Edit ${person.name}`}
                     onClick={() => open(person.id)}
-                    aria-label={`Edit ${person.name}`}
-                    className={buttonClass}
-                  >
-                    Edit
-                  </button>
+                  />
                   <ConfirmDelete
                     name={person.name}
                     isBusy={isBusy}
@@ -130,7 +132,7 @@ function CashierForm({
       className="space-y-3"
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-1 text-[11px] text-zinc-400">
+        <label className={labelClass}>
           <span>Cashier name</span>
           <input
             value={name}
@@ -143,7 +145,7 @@ function CashierForm({
             className={`${fieldClass} w-full`}
           />
         </label>
-        <label className="block space-y-1 text-[11px] text-zinc-400">
+        <label className={labelClass}>
           <span>
             {person
               ? "New PIN (leave empty to keep the old one)"

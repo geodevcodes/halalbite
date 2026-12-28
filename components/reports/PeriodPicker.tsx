@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fieldClass } from "@/components/manager/shared";
+import { fieldClass } from "@/components/reports/styles";
 import {
   checkDates,
   rangeOf,

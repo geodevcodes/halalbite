@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { Printer, X } from "lucide-react";
-import { buttonClass, primaryClass } from "@/components/manager/shared";
+import { buttonClass, primaryClass } from "@/components/reports/styles";
 import { useSavedOrder } from "@/lib/orders/hooks";
 import { PAYMENT_METHOD_LABELS } from "@/lib/orders/labels";
 import { printOrder } from "@/lib/receipts/print";

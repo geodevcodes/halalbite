@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-  buttonClass,
-  fieldClass,
-  primaryClass,
-} from "@/components/manager/shared";
+import { buttonClass, fieldClass, primaryClass } from "@/components/reports/styles";
 import { toMinor } from "@/lib/orders/totals";
 import { formatMoney } from "@/lib/receipts/receipt";
 

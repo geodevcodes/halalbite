@@ -5,10 +5,12 @@ import { syncCatalog } from "@/lib/catalog/sync";
 import type { ManagerSettings } from "@/lib/manager/api";
 import {
   fieldClass,
+  labelClass,
+  panelClass,
   primaryClass,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 
 const POLICIES: Record<ManagerSettings["negativeStockPolicy"], string> = {
@@ -49,7 +51,6 @@ export function Settings({ api, onExpired }: SectionProps) {
     setIsSaved(isDone);
   };
 
-  const label = "block space-y-1 text-[11px] text-zinc-400";
   return (
     <Section
       title="Settings"
@@ -61,9 +62,9 @@ export function Settings({ api, onExpired }: SectionProps) {
       {settings && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-lg bg-raised border border-line-strong p-4 space-y-4"
+          className={`${panelClass} max-w-2xl space-y-4`}
         >
-          <label className={label}>
+          <label className={labelClass}>
             <span>Restaurant name (on terminals, receipts and reports)</span>
             <input
               name="restaurantName"
@@ -75,7 +76,7 @@ export function Settings({ api, onExpired }: SectionProps) {
               className={`${fieldClass} w-full`}
             />
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             <span>Address on receipts</span>
             <textarea
               name="receiptAddress"
@@ -85,7 +86,7 @@ export function Settings({ api, onExpired }: SectionProps) {
               className={`${fieldClass} w-full h-auto py-2`}
             />
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             <span>Phone on receipts</span>
             <input
               name="receiptPhone"
@@ -94,7 +95,7 @@ export function Settings({ api, onExpired }: SectionProps) {
               className={`${fieldClass} w-full`}
             />
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             <span>Text at the end of receipts</span>
             <textarea
               name="receiptFooter"
@@ -104,7 +105,7 @@ export function Settings({ api, onExpired }: SectionProps) {
               className={`${fieldClass} w-full h-auto py-2`}
             />
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             <span>When stock runs out</span>
             <select
               name="negativeStockPolicy"
@@ -122,7 +123,7 @@ export function Settings({ api, onExpired }: SectionProps) {
             {isBusy ? "Saving..." : "Save settings"}
           </button>
           {isSaved && (
-            <p role="status" className="text-xs text-zinc-300">
+            <p role="status" className="text-sm text-zinc-300">
               Saved. Every terminal receives it within a minute.
             </p>
           )}

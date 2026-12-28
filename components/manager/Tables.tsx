@@ -5,14 +5,16 @@ import { MAX_NEW_TABLES, nextTableNames } from "@/lib/manager/table-names";
 import {
   buttonClass,
   ConfirmDelete,
+  EditButton,
   fieldClass,
+  listClass,
   MoveButtons,
   primaryClass,
   RenameForm,
   saveMove,
   Section,
-  useServerData,
   type SectionProps,
+  useServerData,
 } from "./shared";
 import { TableConflicts } from "./TableConflicts";
 
@@ -21,7 +23,7 @@ const MAX_NAME_LENGTH = 20;
 /** The restaurant's tables, and those that were given out twice. */
 export function Tables(props: SectionProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <TableConflicts {...props} />
       <TableList {...props} />
     </div>
@@ -65,11 +67,11 @@ function TableList({ api, onExpired }: SectionProps) {
     >
       {data && (
         <>
-          <form onSubmit={handleAddOne} className="flex gap-2">
+          <form onSubmit={handleAddOne} className="flex gap-2 max-w-xl">
             <input
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="New table, such as T 5 or Garden 1"
+              placeholder="Such as Garden 1"
               aria-label="New table"
               required
               pattern=".*\S.*"
@@ -83,7 +85,7 @@ function TableList({ api, onExpired }: SectionProps) {
           </form>
           <form
             onSubmit={handleAddMany}
-            className="flex flex-wrap items-center gap-2 text-xs"
+            className="flex flex-wrap items-center gap-2 text-sm"
           >
             <label htmlFor="table-count">Or add several at once:</label>
             <input
@@ -105,7 +107,7 @@ function TableList({ api, onExpired }: SectionProps) {
                   : `Add ${newNames[0]} to ${newNames.at(-1)}`}
             </button>
           </form>
-          <p className="text-xs text-zinc-400">
+          <p className="text-sm text-zinc-400">
             {tables.length === 0
               ? "There are no tables yet. Add the first one above."
               : tables.length === 1
@@ -113,9 +115,9 @@ function TableList({ api, onExpired }: SectionProps) {
                 : `${tables.length} tables`}
           </p>
           {tables.length > 0 && (
-            <ul className="rounded-lg bg-raised border border-line-strong divide-y divide-line-strong text-xs">
+            <ul className={listClass}>
               {tables.map((table, index) => (
-                <li key={table.id} className="p-3" aria-label={table.name}>
+                <li key={table.id} className="px-4 py-3" aria-label={table.name}>
                   {editingId === table.id ? (
                     <RenameForm
                       label="Table name"
@@ -131,8 +133,8 @@ function TableList({ api, onExpired }: SectionProps) {
                       }}
                     />
                   ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex-1 min-w-full sm:min-w-32">
+                    <div className="flex flex-wrap items-center gap-x-0.5 sm:gap-x-1 gap-y-2">
+                      <div className="flex-1 min-w-28">
                         <p className="font-semibold break-words">{table.name}</p>
                         <p className="text-zinc-400">
                           {table.hasOpenOrder ? "Has an unpaid order" : "Free"}
@@ -151,13 +153,7 @@ function TableList({ api, onExpired }: SectionProps) {
                           )
                         }
                       />
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(table.id)}
-                        className={buttonClass}
-                      >
-                        Rename
-                      </button>
+                      <EditButton label="Rename" onClick={() => setEditingId(table.id)} />
                       <ConfirmDelete
                         name={table.name}
                         isBusy={isBusy}

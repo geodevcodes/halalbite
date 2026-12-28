@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Printer } from "lucide-react";
-import { buttonClass, primaryClass } from "@/components/manager/shared";
+import { buttonClass, primaryClass } from "@/components/reports/styles";
 import { Panel } from "@/components/reports/parts";
 import { ReportPage, useReportScope } from "@/components/reports/ReportPage";
 import { db, type LocalDrawer } from "@/lib/db/pos-db";

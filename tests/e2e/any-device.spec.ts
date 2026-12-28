@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { cutOff, hardToRead, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, test, unique } from "./pos";
+import { cutOff, hardToRead, openPart, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD, test, unique } from "./pos";
 
 // The owner's own phone, which was never connected to a restaurant.
 test.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
@@ -72,21 +72,27 @@ test("every manager tab works on a phone", async ({ page, server, manager }) => 
   await signIn(page);
   const tabs = page.getByRole("navigation", { name: "Manager tools" }).getByRole("button");
   await expect(tabs).toHaveCount(12);
-  for (const tab of await tabs.all()) {
-    await tab.tap();
+  expect(await cutOff(page), "list").toEqual([]);
+  expect(await hardToRead(page), "list").toEqual([]);
+  for (const name of await tabs.allTextContents()) {
+    await openPart(page, name);
+    await expect(tabs).toHaveCount(0);
+    await expect(page.locator("main section").first()).toBeVisible();
     await expect(page.getByText("Loading...")).toHaveCount(0);
-    const name = await tab.textContent();
     expect(await cutOff(page), `${name}`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name}`).toBeLessThanOrEqual(375);
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   }
 
   // These two used to come from the terminal's own database.
-  await button(page, "Settings").tap();
+  // The phone's own back button goes to the list and keeps the sign-in.
+  await page.goBack();
+  await expect(tabs).toHaveCount(12);
+  await openPart(page, "Settings");
   await expect(page.getByLabel(/^Restaurant name/)).not.toHaveValue("");
   await button(page, "Save settings").tap();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-  await button(page, "Stock").tap();
+  await openPart(page, "Stock");
   await page.getByLabel("Search products").fill(dish);
   await page.getByRole("button", { name: dish }).tap();
   await page.getByLabel("Quantity").fill("7");

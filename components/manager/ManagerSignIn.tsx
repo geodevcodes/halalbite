@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { db } from "@/lib/db/pos-db";
 import { openManagerSession, type ManagerApi } from "@/lib/manager/api";
-import { describeError, fieldClass, primaryClass } from "./shared";
+import { displayFont } from "@/components/brand/font";
+import { describeError, fieldClass, labelClass, primaryClass } from "./shared";
 
 const IDLE_LIMIT_MS = 10 * 60_000;
 
@@ -97,18 +98,20 @@ export function ManagerSignInForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-md mx-auto rounded-lg bg-raised border border-line-strong p-5 space-y-4"
+      className="max-w-md mx-auto rounded-xl bg-raised border border-line-strong p-5 sm:p-7 space-y-5"
     >
       <div className="space-y-1">
-        <h2 className="text-sm font-bold">Manager sign-in</h2>
-        <p className="text-xs text-zinc-400">
+        <h2 className={`${displayFont.className} text-3xl tracking-tight`}>
+          Manager sign-in
+        </h2>
+        <p className="text-sm text-zinc-400">
           {isOwnDevice
             ? "For the owner and managers, on any phone, tablet or computer. "
             : "Needs a connection. "}
           You are signed out when you leave this page.
         </p>
       </div>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Manager email</span>
         <input
           name="email"
@@ -118,7 +121,7 @@ export function ManagerSignInForm({
           className={`${fieldClass} w-full`}
         />
       </label>
-      <label className="block space-y-1 text-[11px] text-zinc-400">
+      <label className={labelClass}>
         <span>Password</span>
         <input
           name="password"
@@ -129,25 +132,25 @@ export function ManagerSignInForm({
         />
       </label>
       {(error ?? message) && (
-        <p role="alert" className="text-xs text-amber-300">
+        <p role="alert" className="text-sm text-amber-300">
           {error ?? message}
         </p>
       )}
       <button
         type="submit"
         disabled={isSubmitting}
-        className={`${primaryClass} w-full ${isOwnDevice ? "h-11" : ""}`}
+        className={`${primaryClass} w-full`}
       >
         {isSubmitting ? "Signing in..." : "Sign in"}
       </button>
-      <p className="text-xs text-zinc-400 text-center">
+      <p className="text-sm text-zinc-400 text-center">
         New manager?{" "}
         <Link href="/activate" className="text-orange-400 font-semibold">
           Set up your account
         </Link>
       </p>
       {isOwnDevice && (
-        <p className="text-xs text-zinc-400 text-center">
+        <p className="text-sm text-zinc-400 text-center">
           Taking orders on this device?{" "}
           <Link href="/terminal" className="text-orange-400 font-semibold">
             Connect it as a terminal
