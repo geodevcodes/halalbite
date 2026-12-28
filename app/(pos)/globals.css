@@ -336,3 +336,14 @@ body {
 .animate-shake {
   animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
 }
+
+/* The star of the connect screen turns into place once. */
+@keyframes star-settle {
+  from { transform: rotate(-45deg) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-star-settle {
+    animation: star-settle 0.9s cubic-bezier(.2,.8,.2,1);
+  }
+}
